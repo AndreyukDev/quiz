@@ -1265,5 +1265,367 @@
       "by": "adversary-agent",
       "at": "2026-11-09"
     }
+  },
+  {
+    "id": "java-collections-weakhashmap-usage-01",
+    "num": "11.33",
+    "block": "java-collections",
+    "topic": "Выбор коллекции",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "`WeakHashMap` обещает сам удалять записи, когда ключ становится недостижим. Почему «кэш на `WeakHashMap`» обычно течёт, и где эта мапа уместна?",
+    "answer_text": "- Ключ должен потерять все сильные ссылки. Строковый литерал, enum, `Class` или ключ из статического поля как правило, живут столько же, сколько приложение или загрузчик классов: записи практически не удаляются. Это не кэш, а утечка с лишними расходами на `WeakReference` и очередь.\n- Значение мапа держит сильно. Если значение прямо или через цепочку полей ссылается на свой ключ, запись не соберётся. Типичный баг: `map.put(listener, new Registration(listener))`. Javadoc советует оборачивать значение в `WeakReference`.\n- Срок удаления не определён: запись исчезает когда-нибудь после GC. `size()` устаревает, `containsKey` возвращает `true`, а потом `false` — как будто неизвестный поток молча удаляет записи. Тест на это флейкий.\n- Мапа не синхронизирована, итераторы fail-fast.\n- Уместна для данных, привязанных к жизни конкретного объекта: «уже обработанные объекты» при обходе графа, состояние, которое не нужно после смерти владельца.",
+    "explanation": "Ключевое: ключ должен реально стать недостижимым, значение не должно держать ключ, а удаление растянуто во времени. Для кэша по значению ключа нужен обычный кэш с вытеснением, например Caffeine.",
+    "sources": [
+      {
+        "title": "Javadoc: WeakHashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/WeakHashMap.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
+  },
+  {
+    "id": "java-collections-weakhashmap-equal-key-01",
+    "num": "11.34",
+    "block": "java-collections",
+    "topic": "Выбор коллекции",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что напечатает код? Считаем, что GC уже прошёл и слабые ссылки обработаны.",
+    "code": {
+      "lang": "java",
+      "text": [
+        "record Key(String id) {}",
+        "Map<Key, String> m = new WeakHashMap<>();",
+        "Key a = new Key(\"a\");",
+        "m.put(a, \"1\");",
+        "Key b = new Key(\"a\");",
+        "m.put(b, \"2\");",
+        "a = null;",
+        "// ... GC",
+        "System.out.println(m.get(b));"
+      ]
+    },
+    "options": [
+      "null",
+      "2",
+      "1",
+      "Поведение не определено"
+    ],
+    "answer": 0,
+    "explanation": "Как у `HashMap`, `put` с равным ключом (`hashCode` + `equals`) заменяет только значение: объект ключа в записи остаётся прежним, и слабая ссылка по-прежнему ведёт на `a`. Сильных ссылок на `a` не осталось, запись удалена, хотя «свежий» ключ `b` жив.\nЛовушка там, где ключи пересоздают по значению: `map.put(new Key(id), v)` или ключ-параметр метода, который больше никто не держит. Если ключ воссоздаётся по значению, `WeakHashMap` не подходит: нужен обычный кэш с вытеснением.\nНа JDK 21 после GC: `get(b)` → `null`, `size()` → 0.",
+    "sources": [
+      {
+        "title": "Javadoc: WeakHashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/WeakHashMap.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
+  },
+  {
+    "id": "java-collections-identityhashmap-equals-01",
+    "num": "11.35",
+    "block": "java-collections",
+    "topic": "Выбор коллекции",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Map<String, Integer> m = new IdentityHashMap<>();",
+        "m.put(new String(\"a\"), 1);",
+        "m.put(new String(\"a\"), 2);",
+        "System.out.println(m.size() + \" \" + m.get(\"a\"));"
+      ]
+    },
+    "options": [
+      "2 null",
+      "1 2",
+      "2 2",
+      "1 null"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2 null"
+    },
+    "explanation": "`IdentityHashMap` сравнивает ключи по `==` (хеш — `System.identityHashCode`), а не по `equals`. Два `new String(\"a\")` — два разных ключа, а литерал `\"a\"` — третий объект, поэтому `get` по нему даёт `null`. У `HashMap` было бы `1 2`.\nЭто не универсальная `Map`: класс намеренно нарушает контракт интерфейса. Его место — «таблица узлов» при обходе графа (сериализация, глубокое копирование, поиск циклов), где равные по `equals` объекты склеивать нельзя: `Map<Node, Node> visited = new IdentityHashMap<>()`. На `HashMap` такая таблица сольёт два разных узла с одинаковыми полями и исказит граф.",
+    "sources": [
+      {
+        "title": "Javadoc: IdentityHashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
+  },
+  {
+    "id": "java-collections-sublist-view-01",
+    "num": "11.36",
+    "block": "java-collections",
+    "topic": "Неизменяемые коллекции и виды",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "List<Integer> list = new ArrayList<>(List.of(1, 2, 3, 4, 5));",
+        "List<Integer> mid = list.subList(1, 4);",
+        "mid.set(0, 20);",
+        "list.set(4, 50);",
+        "mid.add(40);",
+        "System.out.println(list + \" \" + mid);"
+      ]
+    },
+    "options": [
+      "[1, 20, 3, 4, 40, 50] [20, 3, 4, 40]",
+      "[1, 2, 3, 4, 5] [20, 3, 4, 40]",
+      "[1, 20, 3, 4, 50] [20, 3, 4]",
+      "UnsupportedOperationException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[1, 20, 3, 4, 40, 50] [20, 3, 4, 40]"
+    },
+    "explanation": "`subList(from, to)` — **вид**, а не копия: индексы вида пересчитываются в индексы родителя. `mid.set(0, 20)` — это `list.set(1, 20)`; `list.set(4, 50)` меняет элемент вне вида; `mid.add(40)` вставляет в `list` по индексу 4 — перед элементом `50`.\nПравая граница в диапазон не входит: `subList(1, 4)` — элементы с индексами 1–3.\nНужна независимая копия диапазона — `new ArrayList<>(list.subList(from, to))` или `List.copyOf(list.subList(from, to))`, если в списке нет `null`.",
+    "sources": [
+      {
+        "title": "Javadoc: List.subList",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html#subList(int,int)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
+  },
+  {
+    "id": "java-collections-sublist-page-01",
+    "num": "11.37",
+    "block": "java-collections",
+    "topic": "Неизменяемые коллекции и виды",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Сервис отдаёт страницу каталога так. Какое утверждение об этом коде верно?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "private final List<Item> all = load();   // 1 000 000 элементов",
+        "",
+        "List<Item> page(int from, int size) {",
+        "    return all.subList(from, Math.min(all.size(), from + size));",
+        "}"
+      ]
+    },
+    "options": [
+      "Наружу уходит вид: через страницу меняется `all`, страница держит весь список, после структурной правки `all` — CME",
+      "Код корректен: `subList` возвращает независимую копию диапазона",
+      "Код корректен, если `all` объявить `final` и больше не присваивать",
+      "Код корректен в одном потоке, а в нескольких возвращает устаревшие элементы без исключений"
+    ],
+    "answer": 0,
+    "explanation": "`final` защищает ссылку на список, а не его содержимое. После структурной правки `all` мимо вида (`add`, `remove`, `sort`, даже `replaceAll`) поведение вида не определено; у `ArrayList` любой его метод, включая `size()` и `isEmpty()`, бросает `ConcurrentModificationException`.\nЕщё два следствия. Вид держит сильную ссылку на родителя: закэшированная страница на 20 элементов удерживает миллион. И клиент может менять внутренний список сервиса: `page.set(...)`, `page.remove(...)`.\nСнимок — `List.copyOf(all.subList(from, to))`, и делать его нужно внутри `page()`. Если `all` меняется в другом потоке, замена класса не спасает: вид `CopyOnWriteArrayList.subList` на Java 21 тоже бросает CME после правки родителя. Нужна блокировка вокруг чтения или новый неизменяемый список при каждом обновлении.",
+    "sources": [
+      {
+        "title": "Javadoc: List.subList",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html#subList(int,int)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
+  },
+  {
+    "id": "java-collections-arraydeque-push-pop-01",
+    "num": "11.38",
+    "block": "java-collections",
+    "topic": "Выбор коллекции",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Deque<Integer> dq = new ArrayDeque<>(List.of(1, 2, 3));",
+        "dq.push(0);",
+        "System.out.println(dq.peek() + \" \" + dq.peekLast() + \" \"",
+        "        + dq.pop() + \" \" + dq.pollLast() + \" \" + dq);"
+      ]
+    },
+    "options": [
+      "0 3 0 3 [1, 2]",
+      "1 0 0 3 [1, 2]",
+      "0 3 3 0 []",
+      "0 3 0 3 [1, 2, 3]"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "0 3 0 3 [1, 2]"
+    },
+    "explanation": "Методы стека работают с головой деки: `push` = `addFirst`, `pop` = `removeFirst`, `peek` = `peekFirst`. Методы очереди `add`/`offer` добавляют в хвост, `poll` снимает голову. Поэтому `push(0)` кладёт ноль в начало, `peek()` и `pop()` возвращают его, а `pollLast()` снимает хвост.\nАргументы `println` вычисляются слева направо: два `peek` ничего не меняют, затем `pop` и `pollLast` удаляют по элементу.\nНа пустой деке `peek`/`poll` возвращают `null`, а `pop`/`element`/`remove`/`getFirst` бросают `NoSuchElementException`. `ArrayDeque` не принимает `null` (NPE): он зарезервирован как признак пустоты.",
+    "sources": [
+      {
+        "title": "Javadoc: Deque (таблицы соответствия методов)",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html"
+      },
+      {
+        "title": "Javadoc: ArrayDeque",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
+  },
+  {
+    "id": "java-collections-arraydeque-equals-01",
+    "num": "11.39",
+    "block": "java-collections",
+    "topic": "Выбор коллекции",
+    "type": "tf",
+    "level": "senior",
+    "question": "`new ArrayDeque<>(List.of(1, 2)).equals(new ArrayDeque<>(List.of(1, 2)))` возвращает `true`: у дек с одинаковыми элементами в одном порядке поэлементный `equals`, как у списков.",
+    "answer": false,
+    "explanation": "`ArrayDeque` не переопределяет `equals`/`hashCode` — они наследуются от `Object` и сравнивают ссылки. Два разных дека с одинаковым содержимым не равны; то же у `PriorityQueue`. Javadoc `Deque`: реализации деки, как правило, не определяют поэлементные `equals` и `hashCode`.\nПоследствия: `assertEquals(expected, actual)` падает на одинаковых деках, а `Set<Deque>` и ключи `Map<Deque, …>` работают по идентичности. Сравнивайте `List.copyOf(deque)` или `LinkedList`, у которого `equals` поэлементный.",
+    "sources": [
+      {
+        "title": "Javadoc: Deque",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
+  },
+  {
+    "id": "java-collections-stack-vs-arraydeque-01",
+    "num": "11.40",
+    "block": "java-collections",
+    "topic": "Выбор коллекции",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "В легаси-коде стек — это `java.util.Stack`. Чем он плох и что изменится при замене на `ArrayDeque`?",
+    "answer_text": "- `Stack` наследует `Vector`: его операции синхронизированы, но это не даёт потокобезопасности. Пара «проверил — снял» (`if (!s.empty()) s.pop()`) гоняется, а блокирующего `pop` нет. Зато появляется лишняя работа на каждый вызов.\n- Это `List` со случайным доступом: наружу торчат `get(i)`, `add(i, x)`, `remove(i)`, `insertElementAt` — абстракцию LIFO легко обойти.\n- `null` допускает: `push(null)` работает, и `peek()` возвращает `null` для существующего элемента. Привычная по `Deque` проверка `peek() == null` здесь не годится, а у пустого `Stack` `peek()` бросает `EmptyStackException`.\n- Итерация идёт снизу вверх, в порядке вставки: стек из `a, b, c` печатается `[a, b, c]`. `ArrayDeque` итерируется от вершины: `[c, b, a]`. Логи и тесты, завязанные на порядок, изменятся.\n- При замене: `ArrayDeque.push(null)` бросает NPE; `empty()` → `isEmpty()`; `search` и доступ по индексу придётся переписывать. `ArrayDeque` — не `List`.\n- Для нескольких потоков не годятся оба: `ConcurrentLinkedDeque` или `LinkedBlockingDeque`.",
+    "explanation": "Ключевое: `Stack` — синхронизированный `Vector` без реальной потокобезопасности, с доступом по индексу, `null` и обратным порядком итерации. Javadoc самого `Stack` рекомендует `Deque`.",
+    "sources": [
+      {
+        "title": "Javadoc: Stack",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Stack.html"
+      },
+      {
+        "title": "Javadoc: Deque (использование как стек)",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Deque.html"
+      },
+      {
+        "title": "Javadoc: ArrayDeque",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ArrayDeque.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
+  },
+  {
+    "id": "java-collections-sequenced-map-01",
+    "num": "11.41",
+    "block": "java-collections",
+    "topic": "Выбор коллекции",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код (Java 21)?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "LinkedHashMap<String, Integer> m = new LinkedHashMap<>();",
+        "m.put(\"a\", 1);",
+        "m.put(\"b\", 2);",
+        "m.put(\"c\", 3);",
+        "System.out.println(m.firstEntry() + \" \" + m.reversed().firstEntry()",
+        "        + \" \" + m.pollLastEntry() + \" \" + m.sequencedKeySet());"
+      ]
+    },
+    "options": [
+      "a=1 c=3 c=3 [a, b]",
+      "c=3 a=1 a=1 [b, c]",
+      "a=1 c=3 c=3 [a, b, c]",
+      "a=1 a=1 c=3 [a, b]"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "a=1 c=3 c=3 [a, b]"
+    },
+    "explanation": "С Sequenced Collections (Java 21, JEP 431) у `LinkedHashMap` есть методы `SequencedMap`: `firstEntry`/`lastEntry`, `pollFirstEntry`/`pollLastEntry`, `putFirst`/`putLast`, `sequencedKeySet()`/`sequencedValues()`/`sequencedEntrySet()`.\n`reversed()` — вид в обратном порядке, исходная мапа не меняется. Поэтому `reversed().firstEntry()` — последняя запись, `c=3`. `pollLastEntry()` удаляет и возвращает `c=3`, остаются ключи `[a, b]`.\nНа пустой мапе `firstEntry`/`lastEntry` и `poll*Entry` возвращают `null` — в отличие от `getFirst()` у коллекций, который бросает `NoSuchElementException`.",
+    "sources": [
+      {
+        "title": "Javadoc: SequencedMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/SequencedMap.html"
+      },
+      {
+        "title": "JEP 431: Sequenced Collections",
+        "url": "https://openjdk.org/jeps/431"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
+  },
+  {
+    "id": "java-collections-sequenced-semantics-01",
+    "num": "11.42",
+    "block": "java-collections",
+    "topic": "Выбор коллекции",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Про методы Sequenced Collections (Java 21): `getFirst`/`getLast`, `addFirst`/`addLast`, `removeFirst`/`removeLast`, `reversed()`. Какое утверждение верно?",
+    "options": [
+      "`List.of(1, 2).reversed()` и `getFirst()` работают, а `addFirst(0)` и `removeFirst()` бросают `UnsupportedOperationException`",
+      "Неизменяемые списки не поддерживают эти методы целиком: `getFirst()` и `reversed()` тоже бросают исключение",
+      "`getFirst()` пустого `ArrayList` возвращает `null`",
+      "`new HashSet<>(List.of(1, 2)).getFirst()` возвращает первый вставленный элемент",
+      "`ArrayList.addFirst(x)` работает за O(1), как `LinkedList.addFirst(x)`"
+    ],
+    "answer": 0,
+    "explanation": "Неизменяемые списки (`List.of`, `List.copyOf`, `unmodifiableList`) поддерживают чтение — `getFirst`, `getLast`, `reversed`, — а меняющие методы (`addFirst`, `addLast`, `removeFirst`, `removeLast`) бросают UOE, в том числе через `reversed()`.\n`getFirst()` пустой коллекции — `NoSuchElementException`, не `null`.\n`HashSet` — не `SequencedCollection`: порядка обхода у него нет, метода `getFirst` нет, код не компилируется. `SequencedSet` — это `LinkedHashSet`, `TreeSet` и `ConcurrentSkipListSet`.\n`ArrayList.addFirst` — вставка в начало массива со сдвигом, O(n); у `LinkedList` и `ArrayDeque` — O(1).",
+    "sources": [
+      {
+        "title": "Javadoc: SequencedCollection",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/SequencedCollection.html"
+      },
+      {
+        "title": "JEP 431: Sequenced Collections",
+        "url": "https://openjdk.org/jeps/431"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-25"
+    }
   }
 ]
