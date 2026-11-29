@@ -142,9 +142,11 @@ def load_all():
     questions = []
     seen_blocks = set()
     for b in blocks:
-        if not (isinstance(b, dict) and set(b) == {"id", "title", "icon", "order"}):
-            errors.append(f"blocks.json: {{id, title, icon, order}}, получено {b!r}")
+        if not (isinstance(b, dict) and set(b) == {"id", "title", "icon", "order", "direction"}):
+            errors.append(f"blocks.json: {{id, title, icon, order, direction}}, получено {b!r}")
             continue
+        if b["direction"] not in ("java", "system-design"):
+            errors.append(f"{b['id']}: неизвестное направление {b['direction']!r}")
         if b["id"] in seen_blocks:
             errors.append(f"blocks.json: повтор блока {b['id']}")
         seen_blocks.add(b["id"])

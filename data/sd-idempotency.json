@@ -1,0 +1,627 @@
+[
+  {
+    "id": "sd-idempotency-lost-response",
+    "num": "14.1",
+    "block": "sd-idempotency",
+    "topic": "Неизвестный результат",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Клиент отправил POST для создания платежа с ключом K. Ответ потерялся. API гарантирует дедупликацию в течение 24 часов, прошло 10 секунд. Как повторить попытку?",
+    "core": true,
+    "options": [
+      "Отправить те же параметры с ключом K",
+      "Создать новый ключ, потому что первый ответ не получен",
+      "Сначала отменить платёж по номеру заказа, затем повторить с новым ключом",
+      "Увеличить таймаут и отправить POST без ключа"
+    ],
+    "answer": 0,
+    "explanation": "Таймаут говорит только об отсутствии ответа. Сервер мог зафиксировать платёж. Повтор с K и теми же параметрами выражает прежнее намерение, поэтому сервер может вернуть уже созданный платёж.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Stripe API: Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-intent",
+    "num": "14.2",
+    "block": "sd-idempotency",
+    "topic": "Ключ операции",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Клиент дважды сознательно покупает одинаковый товар по одной цене. Как отличить вторую покупку от сетевого повтора первой?",
+    "core": true,
+    "options": [
+      "Дать каждой покупке свой ключ и повторять запросы каждой покупки с её ключом",
+      "Использовать хеш тела запроса вместо ключа",
+      "Использовать один ключ на клиента до конца дня",
+      "Менять ключ при каждой отправке HTTP-запроса"
+    ],
+    "answer": 0,
+    "explanation": "Ключ идентифицирует намерение. Клиент создаёт отдельный ключ для каждой самостоятельной покупки и сохраняет его для всех её повторов. Одинаковое тело запроса само по себе ничего не говорит о намерении.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-atomic-local",
+    "num": "14.3",
+    "block": "sd-idempotency",
+    "topic": "Атомарность",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Списание меняет баланс в той же БД, в которой хранится ключ. Внешних вызовов нет. Как убрать окно, в котором деньги уже списаны, а после перезапуска сервер снова считает запрос новым?",
+    "core": true,
+    "options": [
+      "Захватить уникальный ключ, списать средства и сохранить ссылку на результат в одной транзакции",
+      "Сначала зафиксировать ключ отдельной транзакцией и считать любое его наличие успехом",
+      "Сначала списать средства, а ключ записать в конце обработчика",
+      "Проверить наличие ключа перед списанием, а результат сохранить в памяти инстанса"
+    ],
+    "answer": 0,
+    "explanation": "Уникальность определяет, какая попытка имеет право создать платёж, а общая транзакция связывает захват ключа со списанием и сохранением ссылки на результат. После сбоя видны либо обе записи, либо ни одной.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "PostgreSQL: Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-external-unknown",
+    "num": "14.4",
+    "block": "sd-idempotency",
+    "topic": "Внешний провайдер",
+    "type": "recall",
+    "level": "senior",
+    "question": "Сервис сохранил ID попытки, передал его платёжному провайдеру как ключ и упал после списания, но до локального коммита результата. У провайдера есть поиск статуса именно по этому ID и действующее окно дедупликации. Как восстановиться?",
+    "core": true,
+    "answer_text": "Поднять сохранённую попытку и запросить статус у провайдера. При подтверждённом списании записать результат локально. Если требуется повторить вызов в пределах окна гарантии, передать тот же ключ и параметры. Пока исход неизвестен, оставить попытку в состоянии ожидания сверки. Новый ключ мог бы создать второе списание.",
+    "explanation": "Локальный статус не доказывает, был ли внешний эффект. Нужны сохранённый ID и контракт провайдера. Локальная транзакция сама по себе не охватывает внешнее списание.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Stripe API: Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      },
+      {
+        "title": "Stripe API: Advanced error handling",
+        "url": "https://docs.stripe.com/error-low-level"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-changed-amount",
+    "num": "14.5",
+    "block": "sd-idempotency",
+    "topic": "Конфликт параметров",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Ключ уже связан с оплатой на 100 рублей. Приходит запрос с тем же ключом, но на 900 рублей. API обещает проверять совпадение параметров операции. Что вернуть?",
+    "options": [
+      "Ошибку несовпадения параметров, не запуская списание",
+      "Успешный ответ исходного платежа, игнорируя новую сумму",
+      "Результат второго списания, потому что тело изменилось",
+      "Исходный ответ с подставленной новой суммой"
+    ],
+    "answer": 0,
+    "explanation": "Повтор с изменёнными параметрами нарушает контракт. Сервер возвращает ошибку несовпадения. Новое намерение оформляется новым ключом; изменение уже созданного платежа зависит от его статуса и отдельного API.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Stripe API: Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-race",
+    "num": "14.6",
+    "block": "sd-idempotency",
+    "topic": "Параллельные попытки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два инстанса одновременно видят, что ключа K нет. Первый запрос ещё обрабатывается, а второму нельзя ждать из-за его дедлайна. Какой контракт обработает эту гонку?",
+    "options": [
+      "Атомарно захватить ключ с ограниченным ожиданием и вернуть предусмотренный статус, если попытка уже выполняется",
+      "Разрешить оба списания, а после выбрать результат с меньшей задержкой",
+      "Держать mutex на каждом инстансе отдельно и считать ключ проверенным",
+      "Попросить клиента немедленно повторить второй запрос под новым ключом"
+    ],
+    "answer": 0,
+    "explanation": "Атомарный захват ключа назначает одного исполнителя. Захват должен завершиться в пределах дедлайна: например, вставка с уникальным индексом может ждать чужой коммит. Ответ «в обработке» или временный конфликт позволяет сохранить тот же ключ для следующей попытки.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Stripe API: Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      },
+      {
+        "title": "Stripe API: Advanced error handling",
+        "url": "https://docs.stripe.com/error-low-level"
+      },
+      {
+        "title": "PostgreSQL: Index Uniqueness Checks",
+        "url": "https://www.postgresql.org/docs/current/index-unique-checks.html"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-expiry",
+    "num": "14.7",
+    "block": "sd-idempotency",
+    "topic": "Срок гарантии",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Клиент оплатил заказ или получил неизвестный исход. Через двое суток он повторяет запрос, а API уже удалил запись ключа. Какую гарантию даёт тот же ключ?",
+    "options": [
+      "Запрос может стать новой операцией. Сначала нужно сверить статус исходной попытки",
+      "Тот же ключ навсегда исключает повторную обработку",
+      "Просроченный ключ всегда отклоняется, даже если запись удалена и контракт этого не обещает",
+      "После истечения срока можно считать первую попытку отменённой"
+    ],
+    "answer": 0,
+    "explanation": "Дедупликация действует, пока сервер может связать ключ с прошлой операцией. За пределами окна нужна долговечная связь с бизнес-операцией и атомарная проверка уникальности либо подтверждённый окончательный исход предыдущей попытки перед решением о повторе.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Stripe API: Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-effect-vs-response",
+    "num": "14.8",
+    "block": "sd-idempotency",
+    "topic": "HTTP-семантика",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Первый DELETE вернул 204, повтор вернул 404. Ресурс отсутствует, других запрошенных эффектов нет. Нарушена ли идемпотентность?",
+    "options": [
+      "Нет, запрошенный эффект тот же: ресурс отсутствует",
+      "Да, обязаны совпадать HTTP-статусы",
+      "Да, идемпотентными бывают только методы чтения",
+      "Да, без Idempotency-Key метод DELETE не может быть идемпотентным"
+    ],
+    "answer": 0,
+    "explanation": "Идемпотентность HTTP-метода относится к запрошенному эффекту на сервере. API может отдельно гарантировать повтор исходного ответа, если клиентам нужна именно такая гарантия.",
+    "sources": [
+      {
+        "title": "RFC 9110 §9.2.2: Idempotent Methods",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2"
+      },
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-key-scope",
+    "num": "14.9",
+    "block": "sd-idempotency",
+    "topic": "Область ключа",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два магазина независимо сгенерировали одинаковый ключ. Что должно входить в область уникальности, чтобы запрос второго магазина не получил результат первого?",
+    "options": [
+      "Идентификатор владельца из авторизованного контекста и ключ в объявленной области API",
+      "Только ключ, одинаковые значения можно считать повторами",
+      "Ключ и IP-адрес отправителя",
+      "Ключ и сумма платежа"
+    ],
+    "answer": 0,
+    "explanation": "Повтор связывается с аутентифицированным владельцем операции. Уникальность можно задать по владельцу, типу операции и ключу, если контракт определяет такую область. Сам ключ не является доказательством права доступа к результату.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-retry-budget",
+    "num": "14.10",
+    "block": "sd-idempotency",
+    "topic": "Политика повторов",
+    "type": "recall",
+    "level": "senior",
+    "question": "Платёжный API защищён ключом. При краткой перегрузке SDK, шлюз и сервис всё равно начинают многократно повторять одни и те же вызовы. Что изменить?",
+    "answer_text": "Назначить уровень, который отвечает за повторы этого вызова. Ограничить число попыток и общий дедлайн, повторять только ошибки, которые контракт считает временными. Между попытками использовать backoff с jitter и сохранять тот же ключ. Если дедлайн истёк при неизвестном статусе, перейти к сверке вместо бесконечных повторов.",
+    "explanation": "Идемпотентность ограничивает бизнес-эффект, но каждый ретрай потребляет ресурсы. Согласованная политика ограничивает рост числа вызовов, а jitter разносит их по времени.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Timeouts, retries, and backoff with jitter",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-restart",
+    "num": "14.11",
+    "block": "sd-idempotency",
+    "topic": "Восстановление ключа",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Мобильное приложение упало после отправки заявки на бронирование и не успело получить ответ. Как дать ему возможность безопасно продолжить именно эту заявку после перезапуска?",
+    "core": true,
+    "options": [
+      "Перед отправкой сохранить черновик заявки вместе с ключом и параметрами в долговечном хранилище",
+      "Сохранять ключ только после первого успешного ответа",
+      "После каждого запуска вычислять ключ из текущего времени и номера места",
+      "Держать ключ в памяти SDK до завершения сетевого вызова"
+    ],
+    "answer": 0,
+    "explanation": "Сохрани идентификатор намерения, ключ и существенные параметры до первого сетевого вызова. После перезапуска восстанови состояние через статус заявки или повтори тот же запрос с сохранённым ключом в пределах гарантии API.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Stripe API: Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-retry-classification",
+    "num": "14.12",
+    "block": "sd-idempotency",
+    "topic": "Классификация ошибок",
+    "type": "recall",
+    "level": "senior",
+    "question": "Контракт платёжного API различает отказ валидации до выполнения, временную перегрузку с разрешением повтора, таймаут без ответа и окончательный отказ провайдера с подтверждением, что списания не было. Что делать в каждом случае?",
+    "core": true,
+    "answer_text": "Отказ валидации: остановиться, исправить ввод и соблюдать контракт ключа для изменённых параметров. Перегрузка: если API разрешает повтор, повторять с тем же ключом в пределах дедлайна, учитывая предложенную задержку. Таймаут: выяснить статус или повторить тот же запрос в пределах гарантии ключа. Если окно истекло и статус неизвестен, перейти к сверке. Окончательный отказ: закрыть попытку без автоматического повтора. Новую попытку начать по контракту после изменения условий, например когда пользователь сменит способ оплаты.",
+    "explanation": "Сначала выясни, началось ли выполнение и известен ли его исход. Перегрузка допускает ограниченный повтор по контракту, а сетевой таймаут оставляет результат неизвестным. Подтверждённый окончательный отказ завершает попытку.",
+    "sources": [
+      {
+        "title": "Stripe API: Advanced error handling",
+        "url": "https://docs.stripe.com/error-low-level"
+      },
+      {
+        "title": "AWS Builders’ Library: Timeouts, retries, and backoff with jitter",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      },
+      {
+        "title": "Stripe: Card declines",
+        "url": "https://docs.stripe.com/declines/card"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-two-keys-one-booking",
+    "num": "14.13",
+    "block": "sd-idempotency",
+    "topic": "Бизнес-уникальность",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два клиента от имени одного покупателя одновременно подтверждают один и тот же черновик брони B, но присылают разные ключи HTTP-запросов. По бизнес-правилу у B может быть одна подтверждённая бронь. Внешних действий нет. Что защищает этот инвариант?",
+    "core": true,
+    "options": [
+      "Атомарно подтвердить черновик B один раз, используя уникальность брони по B",
+      "Сделать уникальной пару из B и HTTP-ключа",
+      "Добавить предварительное чтение статуса B перед каждой независимой записью",
+      "Принимать один запрос на HTTP-ключ, увеличив срок хранения ключей"
+    ],
+    "answer": 0,
+    "explanation": "Один ключ связывает сетевые повторы одного запроса. Разные ключи могут относиться к одной заявке. Уникальность по B защищает допустимый бизнес-результат и атомарно блокирует второе подтверждение.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "PostgreSQL: Unique constraints",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS"
+      },
+      {
+        "title": "PostgreSQL: Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-stuck-pending",
+    "num": "14.14",
+    "block": "sd-idempotency",
+    "topic": "Зависшая попытка",
+    "type": "recall",
+    "level": "senior",
+    "question": "Воркер записал IN_PROGRESS и исчез. Он мог вызвать внешнего провайдера. Истёк срок владения попыткой, а сохранённый внешний ID позволяет проверить её результат. Как передать работу дальше?",
+    "answer_text": "Новый воркер атомарно перехватывает владение той же попыткой, меняя её версию. Он проверяет внешний статус по сохранённому ID. Если операция завершена, записывает результат. Если статус всё ещё неизвестен, сохраняет состояние для сверки. Повторяет внешний вызов только с тем же ключом и в рамках гарантии провайдера. Старый воркер не должен иметь право зафиксировать результат после перехвата.",
+    "explanation": "Истёкшее владение разрешает восстановление процесса. Оно не доказывает отсутствие списания. Сохраняй историю попытки и сверяй внешний результат перед решением о новом действии.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "AWS Builders’ Library: Leader Election in Distributed Systems",
+        "url": "https://aws.amazon.com/builders-library/leader-election-in-distributed-systems/"
+      },
+      {
+        "title": "Stripe API: Advanced error handling",
+        "url": "https://docs.stripe.com/error-low-level"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-fencing",
+    "num": "14.15",
+    "block": "sd-idempotency",
+    "topic": "Устаревший исполнитель",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Воркер A получил версию владения 41 и завис. Воркер B атомарно сменил версию в БД на 42. После этого A ожил. Как защитить запись результата в той же БД?",
+    "options": [
+      "Атомарно записывать результат только при совпадении версии в БД с версией воркера",
+      "Проверить версию перед расчётом, затем записать результат без условий",
+      "Сравнить измеренный воркером возраст lease с таймаутом HTTP-запроса",
+      "Сохранить номера версий в логах и разрешить обеим попыткам записать результат"
+    ],
+    "answer": 0,
+    "explanation": "Хранилище проверяет версию в самой операции записи. Если внешняя система тоже принимает изменения, ей нужна собственная защита от повторного или устаревшего вызова. Проверка локальной БД на неё не распространяется.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Leader Election in Distributed Systems",
+        "url": "https://aws.amazon.com/builders-library/leader-election-in-distributed-systems/"
+      },
+      {
+        "title": "Google Research: The Chubby lock service, §2.4",
+        "url": "https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/"
+      },
+      {
+        "title": "PostgreSQL: Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-regional-race",
+    "num": "14.16",
+    "block": "sd-idempotency",
+    "topic": "Ключ в двух регионах",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два региона принимают запись в свои БД с асинхронной репликацией. Один и тот же ключ может попасть одновременно в оба региона. Что нужно для глобального запрета дублей при записи между регионами?",
+    "options": [
+      "Общий атомарный захват ключа либо маршрутизация каждой операции к единственному авторитету записи",
+      "Держать уникальный индекс в каждом регионе и разрешать независимые записи при потере связи",
+      "Увеличить TTL, сохранив независимые проверки в регионах",
+      "Генерировать UUID для ключа, не меняя поведение репликации"
+    ],
+    "answer": 0,
+    "explanation": "Локальный индекс защищает только свою БД. Общий авторитет должен атомарно связать захват ключа с созданием единственной операции. При переключении важно исключить двух писателей для одного ключа. Если согласованный захват недоступен, строгая гарантия может потребовать отложить или отклонить запись.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Google Research: Spanner, globally distributed transactions",
+        "url": "https://research.google/pubs/spanner-googles-globally-distributed-database-2/"
+      },
+      {
+        "title": "Amazon EC2: idempotency scopes",
+        "url": "https://docs.aws.amazon.com/ec2/latest/devguide/ec2-api-idempotency.html"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-expired-indeterminate",
+    "num": "14.17",
+    "block": "sd-idempotency",
+    "topic": "Сверка после TTL",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Ключ платёжного провайдера удалён. Ответа о первой попытке нет, а провайдер пока не может подтвердить, было ли списание. Как действовать, если двойное списание запрещено?",
+    "options": [
+      "Оставить исход неизвестным и сверять его по долговечному ID или реестру расчётов до решения о новой попытке",
+      "Отправить старый ключ, поскольку совпадение строки гарантирует дедупликацию после удаления записи",
+      "Отправить новый ключ, поскольку первая попытка больше не видна",
+      "После истечения TTL отметить списание отменённым без подтверждения"
+    ],
+    "answer": 0,
+    "explanation": "После истечения гарантии старый ключ может быть принят как новый. При отсутствии достоверных сведений одновременно обещать немедленный повтор и отсутствие дубля нельзя.",
+    "sources": [
+      {
+        "title": "Stripe API: Advanced error handling",
+        "url": "https://docs.stripe.com/error-low-level"
+      },
+      {
+        "title": "Stripe API: Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-cached-error",
+    "num": "14.18",
+    "block": "sd-idempotency",
+    "topic": "Повтор ответа об ошибке",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Провайдер сохраняет первый HTTP 500 после начала обработки и возвращает его при повторе с тем же ключом в пределах окна дедупликации. Клиент повторил запрос в этом окне и снова получил HTTP 500. Что это означает для исхода платежа?",
+    "options": [
+      "Это сохранённый ответ. Было ли списание, выясняют по отдельному источнику состояния",
+      "Провайдер заново выполнил платёж и снова завершил его с ошибкой",
+      "Первый платёж не мог изменить состояние, поэтому можно сразу создать новый ключ",
+      "Совпадение HTTP-статуса подтверждает успешное списание"
+    ],
+    "answer": 0,
+    "explanation": "По заданному контракту повтор возвращает сохранённый статус. Этот статус не показывает, было ли списание. Фактический результат нужно сверить отдельно.",
+    "sources": [
+      {
+        "title": "Stripe API: Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      },
+      {
+        "title": "Stripe API: Advanced error handling",
+        "url": "https://docs.stripe.com/error-low-level"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-two-notification-paths",
+    "num": "14.19",
+    "block": "sd-idempotency",
+    "topic": "Один эффект из разных каналов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Ответ API и webhook с разными ID сообщений подтверждают одну успешную оплату. Доступ выдаётся созданием строки в общей для обоих обработчиков БД. Как выдать доступ один раз?",
+    "options": [
+      "Связать оба сигнала с одним ID платежа и атомарно создать не более одной записи о выдаче доступа для этого ID",
+      "Дедуплицировать только по ID входящего сообщения, а доступ выдавать для каждого уникального сообщения",
+      "Обрабатывать только первый сигнал на каждом инстансе, запомнив его в памяти",
+      "Сначала выдавать доступ, а ID сообщения сохранять отдельной транзакцией"
+    ],
+    "answer": 0,
+    "explanation": "Дедупликация по ID сообщения ловит повторы доставки одного сообщения. Оба канала должны сходиться к одному бизнес-переходу, где изменение состояния и уникальная запись о выдаче фиксируются атомарно.",
+    "sources": [
+      {
+        "title": "Stripe: Handle duplicate events",
+        "url": "https://docs.stripe.com/webhooks#handle-duplicate-events"
+      },
+      {
+        "title": "PostgreSQL: Unique constraints",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS"
+      },
+      {
+        "title": "PostgreSQL: Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-booking-case",
+    "num": "14.20",
+    "block": "sd-idempotency",
+    "topic": "Сквозной кейс: бронирование",
+    "type": "recall",
+    "level": "senior",
+    "question": "Клиент отправил запрос на бронь последнего места и потерял ответ. Одновременно другой клиент с другой заявкой тоже бронирует это место. Все записи в одной БД. API обещает возвращать исходный окончательный результат в пределах окна дедупликации. Какие две гарантии нужны и что возвращать первому клиенту при повторе в этом окне?",
+    "answer_text": "Обеспечить не более одной брони на заявку и не более одной активной брони на место. Использовать ключ, привязанный к клиенту и исходной заявке, и атомарно защитить место, например уникальной записью активной брони. Зафиксировать окончательный результат для ключа: успех в одной транзакции с бронью или отказ без брони. Повтор с тем же ключом возвращает соответствующий исход, даже если место позднее стало доступно.",
+    "explanation": "Уникальность операции отвечает за повтор одной заявки. Уникальность занятого места отвечает за конкуренцию разных заявок. Обе проверки должны работать атомарно вместе с записью результата.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "PostgreSQL: Unique constraints",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS"
+      },
+      {
+        "title": "PostgreSQL: Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  }
+]

@@ -51,6 +51,12 @@ function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+const directions = [
+  {id: 'java', title: 'Java', icon: '☕'},
+  {id: 'system-design', title: 'System Design', icon: '🏗️'},
+];
+const directionRoute = id => '#/d/' + id;
+const blocksIn = id => blocks.filter(b => b.direction === id);
 const blockById = new Map(blocks.map(b => [b.id, b]));
 const codeText = c => Array.isArray(c.text) ? c.text.join('\n') : c.text;
 
@@ -171,7 +177,11 @@ function render() {
   else if (h.startsWith('#/b/') && blockById.has(h.slice(4))) renderBlock(h.slice(4));
   else if (h === '#/stats') renderStats();
   else if (h === '#/backup') renderBackup();
-  else renderHome();
+  else {
+    const direction = directions.find(d => directionRoute(d.id) === h);
+    if (direction) renderDirection(direction);
+    else renderHome();
+  }
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 
@@ -182,10 +192,10 @@ function blockQuestions(sel) {
   const set = new Set([].concat(sel));
   return questions.filter(q => set.has(q.block));
 }
-// выбранные для случайного режима блоки (по умолчанию — все)
-function picked() {
-  const ids = (store.settings.pick || blocks.map(b => b.id)).filter(id => blockById.has(id));
-  return ids;
+// Старые настройки хранили единый список, который относился только к Java.
+function picksByDirection() {
+  const pick = store.settings.pick;
+  return Array.isArray(pick) ? {java: pick} : (pick || {});
 }
 function counts(qs) {
   const now = Date.now();
@@ -208,9 +218,10 @@ const coreOf = qs => qs.filter(q => q.core);
 // core: только вопросы ядра
 function startSession(blockId, early = false, random = false, core = false) {
   const now = Date.now(), size = store.settings.size;
+  const returnHash = location.hash === '#/q' ? session?.returnHash : location.hash;
   const pool = core ? coreOf(blockQuestions(blockId)) : blockQuestions(blockId);
   if (random) {
-    session = {blockId, items: shuffle(pool.slice()).slice(0, size), i: 0, state: [], early, random, core};
+    session = {blockId, returnHash, items: shuffle(pool.slice()).slice(0, size), i: 0, state: [], early, random, core};
     go('#/q');
     return;
   }
@@ -222,15 +233,42 @@ function startSession(blockId, early = false, random = false, core = false) {
   due.sort((a, b) => P(a).b - P(b).b || P(a).d - P(b).d);
   let items = due.concat(shuffle(fresh)).slice(0, size);
   if (!items.length && early) items = later.sort((a, b) => P(a).d - P(b).d).slice(0, size);
-  session = {blockId, items: shuffle(items), i: 0, state: [], early, core};
+  session = {blockId, returnHash, items: shuffle(items), i: 0, state: [], early, core};
   go('#/q');
 }
 
 // ---------- экраны ----------
+function leaveSession() {
+  const back = session?.returnHash || '#/';
+  session = null;
+  go(back);
+}
+
 function renderHome() {
-  const all = counts(questions);
-  const pick = picked(), pickN = blockQuestions(pick).length;
-  const blockRows = blocks.map(b => {
+  view(`<div class="fade"><h1>Теория в тонусе</h1>
+    ${directions.map(d => {
+      const c = counts(blockQuestions(blocksIn(d.id).map(b => b.id)));
+      return `<button class="btn block" data-act="direction" data-id="${esc(d.id)}">
+        <span class="ico">${esc(d.icon)}</span>
+        <span class="meta"><span class="title">${esc(d.title)}</span><br>
+        <span class="muted">${c.total} карт. · к повторению ${c.due} · выучено ${c.learned}</span></span>
+        <span aria-hidden="true">›</span></button>`;
+    }).join('')}
+    <div class="row"><button class="btn ghost" data-act="stats">📊 Статистика</button><button class="btn ghost" data-act="backup">💾 Копия</button></div>
+    <p class="muted" style="text-align:center">версия ${esc(VERSION)}</p></div>`, {
+    direction: el => go(directionRoute(el.dataset.id)),
+    stats: () => go('#/stats'),
+    backup: () => go('#/backup'),
+  });
+}
+
+function renderDirection(direction) {
+  const list = blocksIn(direction.id), ids = list.map(b => b.id);
+  const all = counts(blockQuestions(ids));
+  const selected = picksByDirection()[direction.id];
+  const pick = Array.isArray(selected) ? ids.filter(id => selected.includes(id)) : ids;
+  const pickN = blockQuestions(pick).length;
+  const blockRows = list.map(b => {
     const c = counts(blockQuestions(b.id));
     const badge = c.due ? `<span class="badge">${c.due}</span>` : `<span class="badge zero">${c.fresh ? 'новые' : '✓'}</span>`;
     return `<button class="btn block" data-act="block" data-id="${esc(b.id)}">
@@ -239,29 +277,28 @@ function renderHome() {
       <span class="muted">${c.total} карт. · новых ${c.fresh} · выучено ${c.learned}</span></span>${badge}</button>`;
   }).join('');
   view(`<div class="fade">
-    <h1>Теория в тонусе</h1>
+    <div class="top"><button class="x" data-act="home" aria-label="Назад">←</button><h1 style="margin:0">${esc(direction.icon)} ${esc(direction.title)}</h1></div>
     <button class="btn primary" data-act="mix">Микс недели · ${Math.min(store.settings.size, all.due + all.fresh) || 'всё повторено'}</button>
     ${all.core ? `<button class="btn" data-act="mixcore" style="text-align:center">★ Микс недели · только ядро</button>` : ''}
     <p class="muted">К повторению: ${all.due} · новых: ${all.fresh} · выучено: ${all.learned} из ${all.total}</p>
     <h2>Блоки</h2>${blockRows}
     <div class="card"><div class="muted" style="margin-bottom:8px">Случайный режим: вопросы вперемешку из отмеченных разделов, без учёта расписания</div>
-      <div class="chips">${blocks.map(b => `<button class="chip${pick.includes(b.id) ? ' on' : ''}" data-act="toggle" data-id="${esc(b.id)}" aria-pressed="${pick.includes(b.id)}">${esc(b.icon)} ${esc(b.title)}</button>`).join('')}</div>
+      <div class="chips">${list.map(b => `<button class="chip${pick.includes(b.id) ? ' on' : ''}" data-act="toggle" data-id="${esc(b.id)}" aria-pressed="${pick.includes(b.id)}">${esc(b.icon)} ${esc(b.title)}</button>`).join('')}</div>
       <button class="btn" data-act="random" style="text-align:center;margin:12px 0 0"${pickN ? '' : ' disabled'}>🎲 Случайно · ${pickN ? pickN + ' карт.' : 'отметь разделы'}</button></div>
     <div class="card settings"><span>Карточек в сессии</span>
       <select id="size">${SIZES.map(s => `<option${s === store.settings.size ? ' selected' : ''}>${s}</option>`).join('')}</select></div>
-    <div class="row"><button class="btn ghost" data-act="stats">📊 Статистика</button><button class="btn ghost" data-act="backup">💾 Копия</button></div>
-    <p class="muted" style="text-align:center">версия ${esc(VERSION)}</p></div>`, {
-    mix: () => startSession(null),
-    mixcore: () => startSession(null, false, false, true),
+    </div>`, {
+    home: () => go('#/'),
+    mix: () => startSession(ids),
+    mixcore: () => startSession(ids, false, false, true),
     block: el => go('#/b/' + el.dataset.id),
     toggle: el => {
-      const id = el.dataset.id, cur = picked();
-      store.settings.pick = cur.includes(id) ? cur.filter(x => x !== id) : cur.concat(id);
+      const id = el.dataset.id;
+      store.settings.pick = {...picksByDirection(), [direction.id]: pick.includes(id)
+        ? pick.filter(x => x !== id) : pick.concat(id)};
       save(); render();
     },
     random: () => { if (pick.length) startSession(pick, false, true); },
-    stats: () => go('#/stats'),
-    backup: () => go('#/backup'),
   });
 }
 
@@ -298,7 +335,7 @@ function renderQuiz() {
       <div id="opts">${opts}</div>
       <div id="fb"></div>
     </section>`, {
-    quit: () => { session = null; go('#/'); },
+    quit: leaveSession,
     pick: el => answer(q, el.dataset.i),
     tf: el => answer(q, el.dataset.v),
     show: () => { st.shown = true; reveal(q, st); },
@@ -372,14 +409,15 @@ function feedback(html, scroll = true) {
 }
 
 function renderEmpty() {
-  const c = counts(blockQuestions(session.blockId));
+  const qs = blockQuestions(session.blockId);
+  const c = counts(session.core ? coreOf(qs) : qs);
   view(`<div class="card fade" style="text-align:center">
       <div class="big">✓</div><h2>Всё повторено</h2>
       <p class="muted">Ближайшее повторение: ${fmtDue(c.next)}</p>
       <button class="btn primary" data-act="early">Повторить досрочно</button>
-      <button class="btn ghost" data-act="home">Домой</button></div>`, {
+      <button class="btn ghost" data-act="home">Назад</button></div>`, {
     early: () => startSession(session.blockId, true, false, session.core),
-    home: () => { session = null; go('#/'); },
+    home: leaveSession,
   });
 }
 
@@ -396,10 +434,10 @@ function renderDone() {
     </div>
     ${skipped ? `<button class="btn" data-act="back" style="text-align:center">‹ К пропущенным</button>` : ''}
     <button class="btn primary" data-act="again">Ещё сессия</button>
-    <button class="btn ghost" data-act="home">Домой</button>`, {
+    <button class="btn ghost" data-act="home">Назад</button>`, {
     back: () => { session.i = session.items.findIndex((_, i) => !(session.state[i] && session.state[i].res)); render(); window.scrollTo(0, 0); },
     again: () => startSession(session.blockId, false, session.random, session.core),
-    home: () => { session = null; go('#/'); },
+    home: leaveSession,
   }, e => { if (e.key === 'Enter') { e.preventDefault(); startSession(session.blockId, false, session.random, session.core); } });
 }
 
@@ -411,7 +449,7 @@ function renderBlock(id) {
     <button class="btn primary" data-act="all">Все вопросы · ${label(c)}</button>
     ${c.core ? `<button class="btn" data-act="core" style="text-align:center">★ Только ядро · ${cc.total} карт. · ${label(cc)}</button>` : ''}
     ${theory[id] ? `<button class="btn" data-act="theory" style="text-align:center">📖 Теория раздела</button>` : ''}</div>`, {
-    home: () => go('#/'),
+    home: () => go(directionRoute(b.direction)),
     all: () => startSession(id),
     core: () => startSession(id, false, false, true),
     theory: () => openTheory(id),
