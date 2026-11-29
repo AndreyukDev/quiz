@@ -617,5 +617,139 @@
       "by": "adversary-agent",
       "at": "2026-11-29"
     }
+  },
+  {
+    "id": "gitlab-ci-diagnose-three-layers",
+    "num": "15.19",
+    "block": "gitlab-ci",
+    "topic": "От события до Runner",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Три инцидента: A — после push pipeline не появился. B — pipeline есть, но job test вообще нет. C — job test есть и уже в pending, а лог выполнения пуст. С чего начать в каждом случае?",
+    "options": [
+      "A — событие, workflow и наличие jobs для запуска; B — rules у test; C — доступные runner, их теги и состояние",
+      "A — runner tags; B — executor; C — workflow",
+      "A — script у test; B — stages; C — повторный push",
+      "A — cache; B — срок хранения artifacts; C — rules у test"
+    ],
+    "answer": 0,
+    "explanation": "Раздели создание запуска, включение работы и назначение исполнителя. Отсутствующая job и job в pending — разные состояния. Pending означает, что работа уже в очереди и ждёт runner.",
+    "sources": [
+      {
+        "title": "GitLab Docs: workflow",
+        "url": "https://docs.gitlab.com/ci/yaml/workflow/"
+      },
+      {
+        "title": "GitLab Docs: job rules",
+        "url": "https://docs.gitlab.com/ci/jobs/job_rules/"
+      },
+      {
+        "title": "GitLab Docs: job status",
+        "url": "https://docs.gitlab.com/ci/jobs/"
+      },
+      {
+        "title": "GitLab Docs: runner configuration",
+        "url": "https://docs.gitlab.com/ci/runners/configure_runners/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-dependencies-then-runner",
+    "num": "15.20",
+    "block": "gitlab-ci",
+    "topic": "От события до Runner",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Job package зависит через needs только от build, а другая job того же предыдущего stage ещё выполняется. Первый снимок: build тоже выполняется. Второй снимок: build завершилась успешно, package в pending, подходящий runner занят. Что задерживает package на каждом снимке?",
+    "options": [
+      "Сначала зависимость build, затем ожидание свободного runner",
+      "В обоих случаях завершение всех jobs предыдущего stage",
+      "Сначала занятый runner, затем rules у job package",
+      "На обоих снимках workflow ещё решает, создавать ли pipeline"
+    ],
+    "answer": 0,
+    "explanation": "needs позволяет перейти к очереди после выполнения заданной зависимости. Даже когда зависимость готова, job не начинает script до назначения свободного runner. Независимая job предыдущего stage этому не мешает.",
+    "sources": [
+      {
+        "title": "GitLab Docs: needs",
+        "url": "https://docs.gitlab.com/ci/yaml/needs/"
+      },
+      {
+        "title": "GitLab Docs: job status",
+        "url": "https://docs.gitlab.com/ci/jobs/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-tag-vs-executor",
+    "num": "15.21",
+    "block": "gitlab-ci",
+    "topic": "От события до Runner",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Job уже забрал runner с тегом docker. В логе написано Using Shell executor, и job запускает команды на хосте. Почему тег docker не дал контейнер?",
+    "options": [
+      "Тег только участвует в выборе runner, а среду запуска задаёт его executor",
+      "Тег docker должен переключить Shell executor на Docker, но только после первой job",
+      "Executor автоматически выбирается по названию stage",
+      "Тег docker включает контейнер только в merge request pipeline"
+    ],
+    "answer": 0,
+    "explanation": "Раннер с подходящими тегами может использовать любой назначенный ему executor. Для контейнера проверь, что job действительно забирает runner, настроенный на Docker или другую нужную контейнерную среду.",
+    "sources": [
+      {
+        "title": "GitLab Docs: runner configuration",
+        "url": "https://docs.gitlab.com/ci/runners/configure_runners/"
+      },
+      {
+        "title": "GitLab Docs: executors",
+        "url": "https://docs.gitlab.com/runner/executors/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-trigger-vs-script",
+    "num": "15.22",
+    "block": "gitlab-ci",
+    "topic": "От события до Runner",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В основном pipeline есть job с trigger:include. Подключённый YAML корректен, разрешает запуск с источником parent_pipeline и включает обычную job test со script. Что произойдёт, когда GitLab начнёт выполнять trigger job?",
+    "options": [
+      "GitLab создаст дочерний pipeline, а его обычная job test будет ждать подходящий runner",
+      "Runner получит trigger:include как shell-команду и выполнит её",
+      "Задача test станет обычной job основного pipeline на том же этапе",
+      "Тег runner сам переключит GitLab на дочерний YAML"
+    ],
+    "answer": 0,
+    "explanation": "Trigger job запускает отдельный pipeline через GitLab. Для самого запуска дочернего pipeline script и runner не нужны. Обычная script job дочернего запуска проходит собственные правила и получает исполнителя.",
+    "sources": [
+      {
+        "title": "GitLab Docs: downstream pipelines",
+        "url": "https://docs.gitlab.com/ci/pipelines/downstream_pipelines/"
+      },
+      {
+        "title": "GitLab Docs: YAML trigger",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
   }
 ]
