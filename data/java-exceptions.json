@@ -59,7 +59,7 @@
     "java_version": "21",
     "verified": {
       "by": "adversary-agent",
-      "at": "2026-11-09"
+      "at": "2026-11-29"
     }
   },
   {
@@ -108,7 +108,7 @@
     "java_version": "21",
     "verified": {
       "by": "adversary-agent",
-      "at": "2026-11-09"
+      "at": "2026-11-29"
     }
   },
   {
@@ -145,7 +145,7 @@
     "expect": {
       "stdout": "ExceptionInInitializerError\nNoClassDefFoundError"
     },
-    "explanation": "Исключение в статическом инициализаторе оборачивается в `ExceptionInInitializerError`, а класс навсегда помечается как ошибочный. Повторная попытка инициализации сразу бросает `NoClassDefFoundError: Could not initialize class …`.\nВ логах прода часто видят именно NCDFE, а настоящая причина случилась раньше. С JDK 18 у NCDFE есть `cause` — синтетический `ExceptionInInitializerError` с текстом и стектрейсом исходного исключения (`Caused by: … [in thread \"main\"]`). Сам объект исходного исключения в цепочке не сохраняется.",
+    "explanation": "Если инициализация класса бросает не `Error`, исключение оборачивается в `ExceptionInInitializerError`; `Error` пробрасывается напрямую. Класс помечается ошибочным для данного загрузчика классов. Повторная попытка инициализации сразу бросает `NoClassDefFoundError: Could not initialize class …`.\nВ логах прода часто видят именно NCDFE, а настоящая причина случилась раньше. С JDK 18 у NCDFE есть `cause` — синтетический `ExceptionInInitializerError` с текстом и стектрейсом исходного исключения (`Caused by: … [in thread \"main\"]`). Сам объект исходного исключения в цепочке не сохраняется.",
     "sources": [
       {
         "title": "JLS §12.4.2 Detailed Initialization Procedure",
@@ -159,7 +159,7 @@
     "java_version": "21",
     "verified": {
       "by": "adversary-agent",
-      "at": "2026-11-09"
+      "at": "2026-11-29"
     }
   },
   {
@@ -169,10 +169,11 @@
     "topic": "Исключения",
     "type": "recall",
     "level": "senior",
-    "question": "Почему этот код компилируется, хотя ловим `Exception`, а метод объявляет только `throws IOException`?",
+    "question": "Почему код компилируется, хотя catch ловит Exception, а run объявляет только throws IOException? Метод log показан и не бросает checked-исключений.",
     "code": {
       "lang": "java",
       "text": [
+        "void log(Exception e) { System.out.println(e.getClass().getSimpleName()); }",
         "void io() throws IOException { /* ... */ }",
         "",
         "void run() throws IOException {",
@@ -196,7 +197,7 @@
     "java_version": "21",
     "verified": {
       "by": "adversary-agent",
-      "at": "2026-11-09"
+      "at": "2026-11-29"
     }
   },
   {
@@ -248,7 +249,7 @@
     "java_version": "21",
     "verified": {
       "by": "adversary-agent",
-      "at": "2026-11-10"
+      "at": "2026-11-29"
     }
   },
   {
@@ -292,7 +293,7 @@
     "java_version": "21",
     "verified": {
       "by": "adversary-agent",
-      "at": "2026-11-10"
+      "at": "2026-11-29"
     }
   },
   {
@@ -302,10 +303,10 @@
     "topic": "Исключения",
     "type": "mcq",
     "level": "senior",
-    "question": "В логах прода NPE без стектрейса: только `java.lang.NullPointerException` и ни одной строки `at …`. Первые часы после деплоя стектрейсы были. Почему?",
+    "question": "В логах NPE без стектрейса: только java.lang.NullPointerException. Первые часы после деплоя стек был. Какой механизм HotSpot может объяснить это при неизменной конфигурации логгера?",
     "options": [
       "HotSpot (`OmitStackTraceInFastThrow`, включён по умолчанию): после многократного броска в скомпилированном коде C2 подменяет исключение заранее созданным, без стека",
-      "Логгер обрезает стектрейсы, когда в секунду их больше определённого числа",
+      "HotSpot автоматически переключает логгер приложения в режим без стектрейсов при высокой частоте ошибок",
       "У NPE из нативного кода не бывает стека",
       "Helpful NullPointerExceptions (JEP 358) заменяют стек на подробное сообщение"
     ],
@@ -314,7 +315,7 @@
     "sources": [
       {
         "title": "OpenJDK 21: globals.hpp — OmitStackTraceInFastThrow",
-        "url": "https://github.com/openjdk/jdk21u/blob/master/src/hotspot/share/runtime/globals.hpp"
+        "url": "https://raw.githubusercontent.com/openjdk/jdk21u/master/src/hotspot/share/runtime/globals.hpp"
       },
       {
         "title": "JEP 358: Helpful NullPointerExceptions",
@@ -324,7 +325,1482 @@
     "java_version": "21",
     "verified": {
       "by": "adversary-agent",
-      "at": "2026-11-10"
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-hierarchy-01",
+    "num": "8.8",
+    "block": "java-exceptions",
+    "topic": "Checked и unchecked",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какое утверждение об иерархии исключений верно?",
+    "explanation": "`RuntimeException` и `Error` со всеми подклассами — unchecked. Остальные подклассы `Throwable`, включая сам `Throwable` и прямого наследника без связи с `Exception`, — checked. `catch (Exception)` не ловит `Error`; unchecked означает отсутствие обязательной проверки компилятором, а не невозможность перехвата.",
+    "sources": [
+      {
+        "title": "JLS §11.1.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.1.1"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "options": [
+      "Прямой наследник Throwable, отличный от Error и Exception, — checked",
+      "Все наследники Throwable — unchecked",
+      "Checked — только наследники IOException",
+      "Error нельзя поймать через catch"
+    ],
+    "answer": 0,
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-static-throws-01",
+    "num": "8.9",
+    "block": "java-exceptions",
+    "topic": "Checked и unchecked",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "explanation": "Проверка checked-исключений использует объявление вызываемого метода и статический тип ссылки. Реальный `Impl` ничего не бросает, но вызов через `Api` требует обработать `IOException`. `throws` — контракт возможного выхода, а не обещание обязательно бросить исключение.",
+    "sources": [
+      {
+        "title": "JLS §11.2.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.3"
+      },
+      {
+        "title": "JLS §15.12.2.6",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.2.6"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "code": {
+      "lang": "java",
+      "text": [
+        "interface Api { void run() throws IOException; }",
+        "class Impl implements Api { public void run() {} }",
+        "Api a = new Impl();",
+        "Runnable task = () -> a.run();"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: IOException не обработан внутри Runnable",
+      "Скомпилируется: Impl.run не бросает исключений",
+      "Не скомпилируется: реализация обязана повторить throws",
+      "Скомпилируется, IOException автоматически станет RuntimeException"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-catch-order-01",
+    "num": "8.10",
+    "block": "java-exceptions",
+    "topic": "Обработчики catch",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "explanation": "Первый подходящий обработчик выбирается сверху вниз. `FileNotFoundException` — подкласс `IOException`, поэтому второй обработчик уже недостижим. Обратный порядок допустим.",
+    "sources": [
+      {
+        "title": "JLS §11.2.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.3"
+      },
+      {
+        "title": "JLS §14.20.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.1"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "code": {
+      "lang": "java",
+      "text": [
+        "try {",
+        "    new FileInputStream(\"missing\");",
+        "} catch (IOException e) {",
+        "    System.out.println(\"io\");",
+        "} catch (FileNotFoundException e) {",
+        "    System.out.println(\"missing\");",
+        "}"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: FileNotFoundException уже перехвачен",
+      "Напечатает missing",
+      "Напечатает io",
+      "Напечатает io и missing"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-multicatch-subtypes-01",
+    "num": "8.11",
+    "block": "java-exceptions",
+    "topic": "Обработчики catch",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли multi-catch?",
+    "explanation": "Альтернативы multi-catch не могут быть подтипами друг друга. Здесь `IOException` уже включает `FileNotFoundException`. Разные несвязанные типы, например `IOException | IllegalArgumentException`, разрешены.",
+    "sources": [
+      {
+        "title": "JLS §14.20",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "try {",
+        "    new FileInputStream(\"missing\");",
+        "} catch (IOException | FileNotFoundException e) {",
+        "    System.out.println(\"caught\");",
+        "}"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: альтернативы связаны наследованием",
+      "Напечатает caught",
+      "Скомпилируется с предупреждением",
+      "Не скомпилируется: multi-catch запрещает checked-исключения"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-multicatch-final-01",
+    "num": "8.12",
+    "block": "java-exceptions",
+    "topic": "Обработчики catch",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "explanation": "Параметр multi-catch неявно `final`, поэтому переприсваивание запрещено. У обычного `catch (Exception e)` такого общего запрета нет; однако присваивание лишает precise rethrow.",
+    "sources": [
+      {
+        "title": "JLS §14.20",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "try {",
+        "    if (System.nanoTime() != 0) throw new IOException();",
+        "    throw new IllegalArgumentException();",
+        "} catch (IOException | IllegalArgumentException e) {",
+        "    e = null;",
+        "}"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: параметр multi-catch неявно final",
+      "Скомпилируется: null подходит обоим типам",
+      "Не скомпилируется: checked и unchecked нельзя объединять",
+      "Скомпилируется, но присваивание бросит NPE"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-sibling-catch-01",
+    "num": "8.13",
+    "block": "java-exceptions",
+    "topic": "Обработчики catch",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "Соседние `catch` обрабатывают исключение из исходного `try`, а не друг из друга. Исключение из первого `catch` выходит наружу; перед этим выполняется `finally` внутреннего оператора.",
+    "sources": [
+      {
+        "title": "JLS §14.20.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.2"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "code": {
+      "lang": "java",
+      "text": [
+        "try {",
+        "    try {",
+        "        throw new IllegalArgumentException();",
+        "    } catch (IllegalArgumentException e) {",
+        "        throw new IllegalStateException();",
+        "    } catch (IllegalStateException e) {",
+        "        System.out.print(\"sibling \");",
+        "    } finally {",
+        "        System.out.print(\"finally \");",
+        "    }",
+        "} catch (IllegalStateException e) {",
+        "    System.out.print(\"outer\");",
+        "}"
+      ]
+    },
+    "options": [
+      "finally outer",
+      "sibling finally",
+      "finally",
+      "outer finally"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "finally outer"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-throw-null-01",
+    "num": "8.14",
+    "block": "java-exceptions",
+    "topic": "Редкие случаи",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "`throw null` компилируется: null совместим с ссылочным типом исключения. При выполнении JVM вместо него бросает `NullPointerException`. Текст helpful NPE не нужен для ответа и зависит от контекста.",
+    "sources": [
+      {
+        "title": "JLS §14.18",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.18"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "try {",
+        "    throw null;",
+        "} catch (Exception e) {",
+        "    System.out.println(e.getClass().getSimpleName());",
+        "}"
+      ]
+    },
+    "options": [
+      "NullPointerException",
+      "null",
+      "Не скомпилируется",
+      "Exception"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "NullPointerException"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-finally-break-01",
+    "num": "8.15",
+    "block": "java-exceptions",
+    "topic": "finally",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "Не только `return` и `throw`: `break` из `finally` тоже заменяет предыдущую причину резкого завершения. Исключение из `try` теряется, цикл завершается через `break`. То же правило действует для выходящего из `finally` `continue`.",
+    "sources": [
+      {
+        "title": "JLS §14.20.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.2"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "for (int i = 0; i < 1; i++) {",
+        "    try {",
+        "        throw new IllegalStateException();",
+        "    } finally {",
+        "        break;",
+        "    }",
+        "}",
+        "System.out.println(\"done\");"
+      ]
+    },
+    "options": [
+      "done",
+      "IllegalStateException",
+      "Не скомпилируется",
+      "Ничего"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "done"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-finally-reference-01",
+    "num": "8.16",
+    "block": "java-exceptions",
+    "topic": "finally",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает программа?",
+    "explanation": "До входа в `finally` сохраняется значение возвращаемой ссылки. `append` меняет объект по этой ссылке, поэтому результат — `AB`. Последующее присваивание локальной переменной нового объекта не меняет сохранённую ссылку.",
+    "sources": [
+      {
+        "title": "JLS §14.17",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.17"
+      },
+      {
+        "title": "JLS §14.20.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.2"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    static StringBuilder f() {",
+        "        StringBuilder b = new StringBuilder(\"A\");",
+        "        try { return b; }",
+        "        finally {",
+        "            b.append(\"B\");",
+        "            b = new StringBuilder(\"C\");",
+        "        }",
+        "    }",
+        "    public static void main(String[] args) { System.out.println(f()); }",
+        "}"
+      ]
+    },
+    "options": [
+      "AB",
+      "A",
+      "C",
+      "ABC"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "AB"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-finally-guarantees-01",
+    "num": "8.17",
+    "block": "java-exceptions",
+    "topic": "finally",
+    "type": "recall",
+    "level": "senior",
+    "question": "Гарантирует ли finally освобождение ресурса при любом завершении программы?",
+    "explanation": "`finally` — правило управления потоком внутри выполняющейся Java-программы, а не гарантия на случай остановки процесса.",
+    "sources": [
+      {
+        "title": "JLS §14.20.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.2"
+      },
+      {
+        "title": "Java 21: Runtime",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "answer_text": "Нет. При обычном выходе из `try` через завершение тела, `return`, исключение, `break` или `continue` управление проходит через `finally`. Но завершение JVM через успешный `System.exit`, `Runtime.halt`, авария или принудительное убийство процесса обходят такое разматывание стека. Если выполнение из `try` вообще не выходит (например, бесконечный цикл), до `finally` тоже не дойдёт. Для обычного освобождения ресурсов нужен try-with-resources; устойчивость к падению процесса обеспечивается отдельно.",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-twr-multiple-failures-01",
+    "num": "8.18",
+    "block": "java-exceptions",
+    "topic": "try-with-resources",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "Ресурсы закрываются справа налево. Когда тело успешно, первая ошибка закрытия (`B`) становится основной, последующая (`A`) — suppressed. Ошибка `B` не мешает попытке закрыть `A`.",
+    "sources": [
+      {
+        "title": "JLS §14.20.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "code": {
+      "lang": "java",
+      "text": [
+        "record R(String name) implements AutoCloseable {",
+        "    public void close() { throw new IllegalStateException(name); }",
+        "}",
+        "try (var a = new R(\"A\"); var b = new R(\"B\")) {",
+        "    System.out.print(\"body \");",
+        "} catch (Exception e) {",
+        "    System.out.print(e.getMessage() + \" \" + e.getSuppressed()[0].getMessage());",
+        "}"
+      ]
+    },
+    "options": [
+      "body B A",
+      "body A B",
+      "body B",
+      "body A"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "body B A"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-twr-null-01",
+    "num": "8.19",
+    "block": "java-exceptions",
+    "topic": "try-with-resources",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "В развёртке try-with-resources перед `close()` есть проверка на null. Null-ресурс допустим и не закрывается; это не делает безопасным обращение к нему внутри тела.",
+    "sources": [
+      {
+        "title": "JLS §14.20.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "AutoCloseable r = null;",
+        "try (r) {",
+        "    System.out.println(\"body\");",
+        "}"
+      ]
+    },
+    "options": [
+      "body",
+      "NullPointerException",
+      "Не скомпилируется",
+      "Ничего"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "body"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-twr-effectively-final-01",
+    "num": "8.20",
+    "block": "java-exceptions",
+    "topic": "try-with-resources",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "explanation": "Готовая локальная переменная в `try (r)` должна быть final или effectively final. Присваивание `r = null` после оператора также нарушает effectively final: анализируется переменная, а не только её значение в момент открытия.",
+    "sources": [
+      {
+        "title": "JLS §14.20.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3"
+      },
+      {
+        "title": "JLS §4.12.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.4"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "AutoCloseable r = () -> {};",
+        "try (r) {",
+        "    System.out.println(\"body\");",
+        "}",
+        "r = null;"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: r не effectively final",
+      "Напечатает body",
+      "Скомпилируется: присваивание сделано после закрытия",
+      "Бросит NullPointerException"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-twr-same-resource-01",
+    "num": "8.21",
+    "block": "java-exceptions",
+    "topic": "try-with-resources",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "Try-with-resources не удаляет дубли по идентичности. Здесь оба ресурса указывают на один объект, и `close()` вызывается дважды. `AutoCloseable` не требует идемпотентного закрытия, поэтому такие алиасы опасны.",
+    "sources": [
+      {
+        "title": "JLS §14.20.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3"
+      },
+      {
+        "title": "Java 21: AutoCloseable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/AutoCloseable.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class R implements AutoCloseable {",
+        "    int count;",
+        "    public void close() { System.out.print(++count + \" \"); }",
+        "}",
+        "R r = new R();",
+        "try (r; R alias = r) {",
+        "    System.out.print(\"body \");",
+        "}"
+      ]
+    },
+    "options": [
+      "body 1 2",
+      "body 1",
+      "body 2 1",
+      "Не скомпилируется"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "body 1 2"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-closeable-contract-01",
+    "num": "8.22",
+    "block": "java-exceptions",
+    "topic": "try-with-resources",
+    "type": "recall",
+    "level": "senior",
+    "question": "Чем отличаются контракты Closeable.close() и AutoCloseable.close()?",
+    "explanation": "Различаются объявленные checked-исключения и требование повторного закрытия; try-with-resources работает с обоими.",
+    "sources": [
+      {
+        "title": "Java 21: Closeable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/Closeable.html"
+      },
+      {
+        "title": "Java 21: AutoCloseable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/AutoCloseable.html"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "answer_text": "`Closeable` расширяет `AutoCloseable`: его `close()` объявляет `IOException`, а повторное закрытие уже закрытого ресурса по контракту ничего не делает. `AutoCloseable.close()` объявляет `Exception` и не требует идемпотентности (хотя она рекомендуется). Реализация может сузить throws или убрать его. Исключения при закрытии анализируются по статическому типу ресурса. Для AutoCloseable не рекомендуется бросать InterruptedException: механизм suppression может скрыть сигнал прерывания.",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-files-lines-01",
+    "num": "8.23",
+    "block": "java-exceptions",
+    "topic": "Освобождение ресурсов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В чём дефект метода?",
+    "explanation": "Стрим из `Files.lines` владеет открытым файлом. Терминальная операция `count()` не вызывает `close()`. Нужен `try (var lines = Files.lines(path)) { return lines.count(); }`. Ошибка открытия — `IOException`, ошибка чтения при обходе — `UncheckedIOException`.",
+    "sources": [
+      {
+        "title": "Java 21: Files",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+      },
+      {
+        "title": "Java 21: BaseStream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/BaseStream.html"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "options": [
+      "Терминальная операция не закрывает файловый Stream: нужен try-with-resources",
+      "count всегда загружает весь файл в память",
+      "Files.lines никогда не бросает IOException",
+      "Утечки нет: count автоматически вызывает close"
+    ],
+    "answer": 0,
+    "code": {
+      "lang": "java",
+      "text": [
+        "long count(java.nio.file.Path path) throws IOException {",
+        "    return java.nio.file.Files.lines(path).count();",
+        "}"
+      ]
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-cause-versus-suppressed-01",
+    "num": "8.24",
+    "block": "java-exceptions",
+    "topic": "Устройство Throwable",
+    "type": "recall",
+    "level": "senior",
+    "question": "Чем cause отличается от suppressed и как правильно оборачивать исключение?",
+    "explanation": "Причина описывает происхождение ошибки; suppressed сохраняют сопутствующие ошибки, которые нельзя бросить вместо основной.",
+    "sources": [
+      {
+        "title": "Java 21: Throwable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "answer_text": "`cause` — причина текущего исключения, например IOException внутри ServiceException. `suppressed` — отдельные сопутствующие ошибки: например, сбой close при уже упавшем теле try. Оборачивать нужно с причиной: `new ServiceException(\"Не удалось сохранить\", e)`, а не только с `e.getMessage()`. Проброс `throw e` сохраняет сам объект и его стек. Обёртка создаёт собственный стек и цепочку причин; suppressed исходного объекта остаются на исходном объекте, автоматически на обёртку не копируются.",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-stack-captured-01",
+    "num": "8.25",
+    "block": "java-exceptions",
+    "topic": "Устройство Throwable",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает программа?",
+    "explanation": "Обычный конструктор Throwable заполняет стек при создании объекта. Сам по себе `throw e` стек не переснимает. Поэтому верхний кадр указывает на `make`, а не на `raise`. Повторный бросок того же объекта сохраняет тот же стек.",
+    "sources": [
+      {
+        "title": "Java 21: Throwable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    static RuntimeException make() { return new RuntimeException(); }",
+        "    static void raise(RuntimeException e) { throw e; }",
+        "    public static void main(String[] args) {",
+        "        RuntimeException e = make();",
+        "        try { raise(e); }",
+        "        catch (RuntimeException caught) {",
+        "            System.out.println(caught.getStackTrace()[0].getMethodName());",
+        "        }",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "make",
+      "raise",
+      "main",
+      "fillInStackTrace"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "make"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-fill-stack-01",
+    "num": "8.26",
+    "block": "java-exceptions",
+    "topic": "Устройство Throwable",
+    "type": "recall",
+    "level": "senior",
+    "question": "Что делают fillInStackTrace(), setStackTrace() и writableStackTrace=false?",
+    "explanation": "Стектрейс — состояние объекта Throwable; бросок объекта и запись стека — разные операции.",
+    "sources": [
+      {
+        "title": "Java 21: Throwable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html"
+      }
+    ],
+    "java_version": "21",
+    "answer_text": "`fillInStackTrace()` записывает текущие кадры в существующий объект и возвращает этот объект. `setStackTrace()` заменяет кадры переданным массивом (с защитным копированием), не меняя cause или suppressed. Защищённый конструктор Throwable с `writableStackTrace=false` отключает запись: стек пуст, последующие fillInStackTrace/setStackTrace не заполняют его. Это отдельный механизм от HotSpot FastThrow. Отключение стека уменьшает диагностическую информацию; это сознательный компромисс, а не универсальная оптимизация.",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-suppression-disabled-01",
+    "num": "8.27",
+    "block": "java-exceptions",
+    "topic": "Устройство Throwable",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "Suppression можно отключить защищённым конструктором. TWR всё равно пытается прикрепить ошибку close, но список остаётся пустым. Поэтому обещание «try-with-resources никогда не теряет исключения» слишком сильное.",
+    "sources": [
+      {
+        "title": "Java 21: Throwable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html"
+      },
+      {
+        "title": "JLS §14.20.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class Primary extends Exception {",
+        "    Primary() { super(\"body\", null, false, true); }",
+        "}",
+        "class R implements AutoCloseable {",
+        "    public void close() { throw new IllegalStateException(\"close\"); }",
+        "}",
+        "try (var r = new R()) {",
+        "    throw new Primary();",
+        "} catch (Exception e) {",
+        "    System.out.println(e.getMessage() + \" \" + e.getSuppressed().length);",
+        "}"
+      ]
+    },
+    "options": [
+      "body 0",
+      "body 1",
+      "close 1",
+      "IllegalStateException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "body 0"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-self-suppression-01",
+    "num": "8.28",
+    "block": "java-exceptions",
+    "topic": "Редкие случаи",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "`addSuppressed` запрещает подавлять сам объект собой (`IllegalArgumentException`) и добавлять null (`NullPointerException`). Это проверки аргументов, а не свойства основного исключения.",
+    "sources": [
+      {
+        "title": "Java 21: Throwable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Exception e = new Exception();",
+        "try { e.addSuppressed(e); }",
+        "catch (Exception x) { System.out.print(x.getClass().getSimpleName() + \" \"); }",
+        "try { e.addSuppressed(null); }",
+        "catch (Exception x) { System.out.print(x.getClass().getSimpleName()); }"
+      ]
+    },
+    "options": [
+      "IllegalArgumentException NullPointerException",
+      "NullPointerException IllegalArgumentException",
+      "0 0",
+      "Ничего"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "IllegalArgumentException NullPointerException"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-initcause-once-01",
+    "num": "8.29",
+    "block": "java-exceptions",
+    "topic": "Устройство Throwable",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "`initCause` разрешён не более одного раза; причиной нельзя назначить сам объект. Здесь первый вызов успешен, второй даёт IllegalStateException. Чтобы сохранить причину, проще передавать её конструктору обёртки.",
+    "sources": [
+      {
+        "title": "Java 21: Throwable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Exception e = new Exception(\"top\");",
+        "e.initCause(new IOException(\"root\"));",
+        "try { e.initCause(new IOException(\"other\")); }",
+        "catch (Exception x) {",
+        "    System.out.println(e.getCause().getMessage() + \" \" + x.getClass().getSimpleName());",
+        "}"
+      ]
+    },
+    "options": [
+      "root IllegalStateException",
+      "other IllegalStateException",
+      "other IOException",
+      "root IllegalArgumentException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "root IllegalStateException"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-sneaky-throw-01",
+    "num": "8.30",
+    "block": "java-exceptions",
+    "topic": "Редкие случаи",
+    "type": "recall",
+    "level": "senior",
+    "question": "Может ли checked-исключение выйти из метода без throws? Что меняет sneaky throw?",
+    "explanation": "Checked — проверка языка при компиляции, а не ограничение механизма броска в JVM. Приём не меняет реальный класс исключения.",
+    "sources": [
+      {
+        "title": "JLS §11.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2"
+      },
+      {
+        "title": "JLS §18.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.4"
+      },
+      {
+        "title": "JLS §18.2.5",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-18.html#jls-18.2.5"
+      }
+    ],
+    "java_version": "21",
+    "answer_text": "Да: generic-приём sneaky throw позволяет обойти проверку checked-исключения (с unchecked cast), а байткод JVM не требует throws-декларации. Реальный объект остаётся, например, IOException: catch(Exception) его поймает, RuntimeException-обёртка не появляется. Но непосредственный catch(IOException) вокруг вызова метода без соответствующего throws может быть отвергнут компилятором как недостижимый. Приём скрывает контракт API. Запрет generic-подкласса Throwable и разрешённый параметр типа в throws разобраны отдельно в Generics.",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-cleaner-lifecycle-01",
+    "num": "8.31",
+    "block": "java-exceptions",
+    "topic": "Освобождение ресурсов",
+    "type": "recall",
+    "level": "senior",
+    "question": "Может ли Cleaner заменить close() и try-with-resources?",
+    "explanation": "Cleaner — страховка для забытых ресурсов, а не механизм своевременного освобождения.",
+    "sources": [
+      {
+        "title": "Java 21: Cleaner",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ref/Cleaner.html"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "answer_text": "Нет. Автоматическая очистка зависит от достижимости объекта и обработки GC; срок её выполнения не гарантируется, при завершении JVM выполнение тоже не гарантировано. Основной путь — явный close, обычно через try-with-resources. Cleanable.clean() можно вызвать явно; действие выполняется не более одного раза. Исключения действия автоматической очистки игнорируются, а не приходят в catch пользовательского потока. Cleanup должен быть коротким и не держать ссылку на очищаемый объект.",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-cleaner-capture-01",
+    "num": "8.32",
+    "block": "java-exceptions",
+    "topic": "Освобождение ресурсов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему Cleaner может никогда автоматически не вызвать очистку в этом конструкторе?",
+    "explanation": "Лямбда `() -> this.release()` удерживает `this`. Зарегистрированное действие не должно ссылаться на очищаемый объект: обычно состояние выносят в отдельный static nested класс. Речь об автоматической очистке; явный вызов clean() не зависит от недостижимости.",
+    "sources": [
+      {
+        "title": "Java 21: Cleaner",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ref/Cleaner.html"
+      }
+    ],
+    "java_version": "21",
+    "options": [
+      "Действие удерживает this, и объект не становится phantom reachable",
+      "Cleaner не поддерживает лямбды",
+      "register обязательно сразу вызывает release",
+      "Cleaner работает только с checked-исключениями"
+    ],
+    "answer": 0,
+    "code": {
+      "lang": "java",
+      "text": [
+        "Resource() {",
+        "    cleanable = CLEANER.register(this, () -> this.release());",
+        "}"
+      ]
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-finalization-01",
+    "num": "8.33",
+    "block": "java-exceptions",
+    "topic": "Освобождение ресурсов",
+    "type": "recall",
+    "level": "senior",
+    "question": "Почему finalize() не подходит для освобождения ресурсов и что использовать вместо него?",
+    "explanation": "Финализация ненадёжна по времени, допускает resurrection и создаёт проблемы безопасности. Cleaner тоже не даёт сроков, но позволяет отделить состояние очистки.",
+    "sources": [
+      {
+        "title": "JEP 421: Deprecate Finalization for Removal",
+        "url": "https://openjdk.org/jeps/421"
+      },
+      {
+        "title": "Java 21: Object",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html"
+      },
+      {
+        "title": "Java 21: Cleaner",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ref/Cleaner.html"
+      }
+    ],
+    "java_version": "21",
+    "answer_text": "В Java 21 finalize deprecated for removal: нельзя рассчитывать, что он выполнится своевременно или вообще выполнится до завершения процесса. Финализатор может воскресить объект; автоматическая финализация одного объекта вызывается JVM не более одного раза. С Java 18 финализацию можно отключить параметром --finalization=disabled. Основной вариант для ресурса — AutoCloseable и try-with-resources, резервный — Cleaner с отдельным состоянием без ссылки на владельца. System.gc() не превращает финализацию в гарантированный протокол освобождения.",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-checked-catch-unreachable-01",
+    "num": "8.34",
+    "block": "java-exceptions",
+    "topic": "Обработчики catch",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "explanation": "Этот try не может бросить IOException по правилам анализа checked-исключений, поэтому такой catch запрещён. Для Exception и его супертипов есть специальное исключение из этого правила; unchecked-типы тоже можно ловить без явного throw в try.",
+    "sources": [
+      {
+        "title": "JLS §11.2.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.3"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "try {",
+        "    System.out.println(\"ok\");",
+        "} catch (IOException e) {",
+        "    System.out.println(\"io\");",
+        "}"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: IOException не может быть брошен из try",
+      "Напечатает ok",
+      "Напечатает ok и io",
+      "Скомпилируется с предупреждением"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-precise-rethrow-assignment-01",
+    "num": "8.35",
+    "block": "java-exceptions",
+    "topic": "Обработчики catch",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли программа?",
+    "explanation": "Присваивание catch-параметру лишает его effectively final и отключает precise rethrow. Теперь `throw e` анализируется по типу Exception, а метод объявляет лишь IOException. Само присваивание в обычном catch разрешено.",
+    "sources": [
+      {
+        "title": "JLS §11.2.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.2"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    static void io() throws IOException {}",
+        "    static void run() throws IOException {",
+        "        try { io(); }",
+        "        catch (Exception e) {",
+        "            e = new IOException(\"replaced\");",
+        "            throw e;",
+        "        }",
+        "    }",
+        "    public static void main(String[] args) throws Exception { run(); }",
+        "}"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: throw e требует обработать Exception",
+      "Скомпилируется: e содержит IOException",
+      "Не скомпилируется: любой catch-параметр final",
+      "Напечатает replaced"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-close-static-type-01",
+    "num": "8.36",
+    "block": "java-exceptions",
+    "topic": "try-with-resources",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли программа?",
+    "explanation": "Тип переменной `r` — AutoCloseable, и его close объявляет Exception. Уточнённый метод реального R без throws не меняет статический контракт вызова close в TWR. Объявления IOException недостаточно.",
+    "sources": [
+      {
+        "title": "JLS §14.20.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3"
+      },
+      {
+        "title": "Java 21: AutoCloseable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/AutoCloseable.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    static class R implements AutoCloseable { public void close() {} }",
+        "    static void run() throws IOException {",
+        "        AutoCloseable r = new R();",
+        "        try (r) { System.out.println(\"body\"); }",
+        "    }",
+        "    public static void main(String[] args) throws Exception { run(); }",
+        "}"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: не обработан Exception от close",
+      "Напечатает body",
+      "Скомпилируется: реальный close не имеет throws",
+      "Не скомпилируется: AutoCloseable нельзя объявлять локально"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-cause-null-initialized-01",
+    "num": "8.37",
+    "block": "java-exceptions",
+    "topic": "Редкие случаи",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "Конструктор с параметром cause уже устанавливает причину, даже когда передан null. После него initCause запрещён. Конструктор без cause оставляет возможность один раз вызвать initCause.",
+    "sources": [
+      {
+        "title": "Java 21: Throwable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Exception e = new Exception(\"top\", null);",
+        "try { e.initCause(new IOException(\"root\")); }",
+        "catch (Exception x) { System.out.println(x.getClass().getSimpleName()); }"
+      ]
+    },
+    "options": [
+      "IllegalStateException",
+      "IllegalArgumentException",
+      "NullPointerException",
+      "Ничего"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "IllegalStateException"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-interface-throws-intersection-01",
+    "num": "8.38",
+    "block": "java-exceptions",
+    "topic": "Редкие случаи",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли программа?",
+    "explanation": "Одна реализация обязана удовлетворять обоим интерфейсам. IOException не разрешён контрактом B, SQLException — контрактом A. Из этих двух checked-типов нельзя объявить ни один; реализация без checked throws допустима. Unchecked это ограничение не затрагивает.",
+    "sources": [
+      {
+        "title": "JLS §11.2.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.3"
+      },
+      {
+        "title": "JLS §8.4.8.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.8.3"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    interface A { void run() throws IOException; }",
+        "    interface B { void run() throws java.sql.SQLException; }",
+        "    static class C implements A, B {",
+        "        public void run() throws IOException {}",
+        "    }",
+        "    public static void main(String[] args) {}",
+        "}"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: IOException нарушает контракт B",
+      "Скомпилируется: достаточно удовлетворить A",
+      "Не скомпилируется: класс вообще не может реализовать A и B",
+      "Скомпилируется: throws не участвует в проверке переопределения"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-initializer-error-direct-01",
+    "num": "8.39",
+    "block": "java-exceptions",
+    "topic": "Ошибки инициализации",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "При инициализации класса Error и его подклассы не оборачиваются в ExceptionInInitializerError. Класс всё равно помечается ошибочным; повторное обращение через тот же загрузчик даёт NoClassDefFoundError. Checked исключение напрямую из static-инициализатора выпустить нельзя.",
+    "sources": [
+      {
+        "title": "JLS §12.4.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.2"
+      },
+      {
+        "title": "JLS §11.2.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.3"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class Broken {",
+        "    static int value = fail();",
+        "    static int fail() { throw new AssertionError(\"boom\"); }",
+        "}",
+        "for (int i = 0; i < 2; i++) {",
+        "    try { System.out.println(Broken.value); }",
+        "    catch (Throwable e) { System.out.println(e.getClass().getSimpleName()); }",
+        "}"
+      ]
+    },
+    "options": [
+      "AssertionError\nNoClassDefFoundError",
+      "ExceptionInInitializerError\nNoClassDefFoundError",
+      "AssertionError\nAssertionError",
+      "ExceptionInInitializerError\nExceptionInInitializerError"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "AssertionError\nNoClassDefFoundError"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-instance-initializer-checked-01",
+    "num": "8.40",
+    "block": "java-exceptions",
+    "topic": "Редкие случаи",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли программа?",
+    "explanation": "Checked-исключение из instance initializer именованного класса должно быть разрешено throws каждого явно объявленного конструктора. Одного конструктора с IOException недостаточно. У анонимного класса исключения его instance initializer учитываются в неявном конструкторе; обработка нужна в месте создания.",
+    "sources": [
+      {
+        "title": "JLS §11.2.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.2.3"
+      },
+      {
+        "title": "JLS §8.8.7",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.7"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    static class C {",
+        "        { if (System.nanoTime() != 0) throw new IOException(); }",
+        "        C() throws IOException {}",
+        "        C(int ignored) {}",
+        "    }",
+        "    public static void main(String[] args) {}",
+        "}"
+      ]
+    },
+    "options": [
+      "Не скомпилируется: C(int) не объявляет IOException",
+      "Скомпилируется: C() уже объявил IOException",
+      "Не скомпилируется: instance initializer вообще не может бросать checked",
+      "Скомпилируется: initializer считается частью только первого конструктора"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-twr-self-suppression-01",
+    "num": "8.41",
+    "block": "java-exceptions",
+    "topic": "Редкие случаи",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "Тело и close бросают один объект. TWR вызывает `e.addSuppressed(e)`, что запрещено и бросает IllegalArgumentException. Именно оно выходит в catch, заменяя основной выход. Не следует повторно использовать один объект исключения для разных сбоев.",
+    "sources": [
+      {
+        "title": "JLS §14.20.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3"
+      },
+      {
+        "title": "Java 21: Throwable",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Throwable.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class R implements AutoCloseable {",
+        "    final RuntimeException failure = new RuntimeException(\"same\");",
+        "    public void close() { throw failure; }",
+        "}",
+        "try (var r = new R()) {",
+        "    throw r.failure;",
+        "} catch (Exception e) {",
+        "    System.out.println(e.getClass().getSimpleName());",
+        "}"
+      ]
+    },
+    "options": [
+      "IllegalArgumentException",
+      "RuntimeException",
+      "StackOverflowError",
+      "Ничего"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "IllegalArgumentException"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-constructor-partial-resource-01",
+    "num": "8.42",
+    "block": "java-exceptions",
+    "topic": "Освобождение ресурсов",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "Объект, чей конструктор упал, не стал успешно инициализированным ресурсом TWR. Его close не вызывается. Если конструктор успел захватить внутренний ресурс, при ошибке он сам должен его освободить; иначе будет утечка.",
+    "sources": [
+      {
+        "title": "JLS §14.20.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.20.3"
+      },
+      {
+        "title": "JLS §12.5",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.5"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "code": {
+      "lang": "java",
+      "text": [
+        "class R implements AutoCloseable {",
+        "    R() {",
+        "        System.out.print(\"acquire \");",
+        "        throw new IllegalStateException();",
+        "    }",
+        "    public void close() { System.out.print(\"close \"); }",
+        "}",
+        "try (var r = new R()) {",
+        "    System.out.print(\"body \");",
+        "} catch (Exception e) {",
+        "    System.out.print(\"catch\");",
+        "}"
+      ]
+    },
+    "options": [
+      "acquire catch",
+      "acquire close catch",
+      "acquire body close catch",
+      "catch"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "acquire catch"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-exceptions-no-state-rollback-01",
+    "num": "8.43",
+    "block": "java-exceptions",
+    "topic": "Обработка исключений",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "explanation": "Бросок исключения не откатывает уже выполненные записи и другие побочные эффекты. Прекращаются оставшиеся действия текущего пути. Для сильной гарантии исключений код должен сам сначала проверить условия и подготовить результат, а затем менять состояние либо явно компенсировать изменения.",
+    "sources": [
+      {
+        "title": "JLS §11.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-11.html#jls-11.3"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "code": {
+      "lang": "java",
+      "text": [
+        "var values = new ArrayList<String>();",
+        "try {",
+        "    values.add(\"saved\");",
+        "    Integer.parseInt(\"not-a-number\");",
+        "    values.clear();",
+        "} catch (NumberFormatException e) {",
+        "    System.out.println(values);",
+        "}"
+      ]
+    },
+    "options": [
+      "[saved]",
+      "[]",
+      "[not-a-number]",
+      "Ничего"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[saved]"
+    },
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
     }
   }
 ]
