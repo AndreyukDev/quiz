@@ -7,7 +7,7 @@
     "type": "output",
     "level": "senior",
     "core": true,
-    "question": "Что напечатает код?",
+    "question": "Что напечатает код в OpenJDK 21?",
     "code": {
       "lang": "java",
       "text": [
@@ -28,7 +28,7 @@
     "expect": {
       "stdout": "f1 f2 m2 20"
     },
-    "explanation": "Стрим проводит элементы через весь конвейер по одному («вертикально»), а не этап за этапом. `findFirst` — короткозамыкающая операция: как только `2` прошёл фильтр и `map`, результат найден, и `3`, `4` не трогаются вовсе.\nБез терминальной операции не выполнилось бы ничего. Исключение — stateful-операции вроде `sorted()`: им нужно увидеть все элементы, прежде чем выдать первый.",
+    "explanation": "Этот простой последовательный стрим проводит элементы через весь конвейер по одному («вертикально»), а не этап за этапом. `findFirst` — короткозамыкающая операция: как только `2` прошёл фильтр и `map`, результат найден, и `3`, `4` не трогаются вовсе.\nБез терминальной операции не выполнилось бы ничего. Исключение — stateful-операции вроде `sorted()`: им нужно увидеть все элементы, прежде чем выдать первый.",
     "sources": [
       {
         "title": "Javadoc: package java.util.stream (laziness, short-circuiting)",
@@ -48,7 +48,7 @@
     "topic": "Stream API",
     "type": "output",
     "level": "senior",
-    "question": "Что произойдёт?",
+    "question": "Что произойдёт в OpenJDK 21?",
     "code": {
       "lang": "java",
       "text": [
@@ -68,7 +68,7 @@
       "stdout": "3",
       "exception": "java.lang.IllegalStateException"
     },
-    "explanation": "Стрим одноразовый: после терминальной операции повторное использование бросает `IllegalStateException: stream has already been operated upon or closed`. Хранить стрим в поле для повторного прохода — ошибка; храни источник или `Supplier<Stream<T>>`.\nЛюбопытно: с Java 9 `count()` может вообще не обходить элементы, если размер известен заранее, — но стрим всё равно считается использованным.",
+    "explanation": "Стрим одноразовый. В этом примере OpenJDK обнаруживает повторное использование после терминальной операции и бросает `IllegalStateException: stream has already been operated upon or closed`. Хранить стрим в поле для повторного прохода — ошибка; храни источник или `Supplier<Stream<T>>`.\nЛюбопытно: с Java 9 `count()` может вообще не обходить элементы, если размер известен заранее, — но стрим всё равно считается использованным.",
     "sources": [
       {
         "title": "Javadoc: Stream (count, повторное использование)",
@@ -130,7 +130,7 @@
     "level": "senior",
     "question": "`sorted()` — промежуточная операция, поэтому в общем случае, как и `map`, пропускает элементы дальше по одному, не дожидаясь конца стрима.",
     "answer": false,
-    "explanation": "`sorted()` — stateful-операция: чтобы выдать первый элемент, ей нужно получить все. Поэтому `peek` до `sorted` отработает для всех элементов раньше, чем что-либо пройдёт после него, а на бесконечном стриме `sorted()` не завершится.\nИсключение — источник, уже отсортированный в натуральном порядке (`TreeSet`, флаг `SORTED`): тогда `sorted()` без компаратора — no-op.\n`distinct()` тоже stateful (помнит увиденное), но в последовательном стриме выдаёт элементы сразу.",
+    "explanation": "sorted — stateful-операция. При обычном последовательном обходе неотсортированного источника терминальной операцией, которой нужны элементы, сортировка должна накопить их перед выдачей результата. На бесконечной последовательности это блокирует выдачу. Если результат терминала не зависит от порядка, реализация может опустить сортировку и другие стадии. distinct тоже stateful, но в последовательном потоке может выдавать уникальные элементы по мере чтения.",
     "sources": [
       {
         "title": "Javadoc: package java.util.stream (stateless vs stateful)",
@@ -152,8 +152,8 @@
     "level": "senior",
     "core": true,
     "question": "Когда `parallelStream()` вредит, а не помогает?",
-    "answer_text": "- Все параллельные стримы по умолчанию делят один `ForkJoinPool.commonPool()` (параллелизм ≈ числу ядер − 1). Блокирующий IO в нём тормозит параллельные операции всего приложения, включая `CompletableFuture` без своего executor'а.\n- Мало данных или дешёвая операция на элемент — накладные расходы на разбиение и слияние больше выигрыша.\n- Плохо делимые источники: `LinkedList`, `Stream.iterate`, IO. Хорошо делятся `ArrayList`, массивы, `IntStream.range`.\n- Порядок дорог: `findFirst`, `limit`, `forEachOrdered` на упорядоченном стриме; иногда помогают `unordered()` и `findAny`.\n- Побочные эффекты и общий изменяемый state в лямбдах (`list.add` в `forEach`) — гонки. Функции должны быть stateless и non-interfering, собирать — через `collect`.\n- `reduce` требует ассоциативной функции и настоящего identity, иначе результат зависит от разбиения.",
-    "explanation": "Ключевое: общий `ForkJoinPool.commonPool()`, стоимость разбиения, плохие источники, порядок и побочные эффекты.",
+    "answer_text": "- В обычном внешнем вызове на OpenJDK parallel stream часто использует ForkJoinPool.commonPool. Это деталь реализации, а настройки и способ вызова могут влиять на рабочий пул. Блокирующий I/O там может занять потоки, нужные другим задачам.\n- Мало данных или дешёвая операция на элемент — накладные расходы на разбиение и слияние больше выигрыша.\n- Плохо делимые источники: `LinkedList`, `Stream.iterate`, IO. Хорошо делятся `ArrayList`, массивы, `IntStream.range`.\n- Порядок дорог: `findFirst`, `limit`, `forEachOrdered` на упорядоченном стриме; иногда помогают `unordered()` и `findAny`.\n- Побочные эффекты и общий изменяемый state в лямбдах (`list.add` в `forEach`) — гонки. Функции должны быть stateless и non-interfering, собирать — через `collect`.\n- `reduce` требует ассоциативной функции и настоящего identity, иначе результат зависит от разбиения.",
+    "explanation": "Ключевое: цена разбиения, порядок, побочные эффекты и конкуренция за ресурсы. В типичном запуске OpenJDK параллельная работа может делить commonPool с другими задачами. Это деталь реализации, а не гарантия интерфейса Stream.",
     "sources": [
       {
         "title": "Javadoc: package java.util.stream (Parallelism, Non-interference)",
@@ -197,7 +197,7 @@
     "expect": {
       "stdout": "{a=2, b=2, c=1}"
     },
-    "explanation": "`groupingBy` собирает элементы с одинаковым ключом в группу, а downstream-коллектор (`counting`) сворачивает группу в значение — `Long`, не `int`. `toMap` с теми же функциями упал бы на дубликате ключа.\nФабрика `TreeMap::new` нужна ради порядка: тип мапы по умолчанию не гарантирован (на практике `HashMap`, порядок не определён). Другие полезные downstream: `mapping(f, toSet())`, `summingInt`, `maxBy`.",
+    "explanation": "`groupingBy` собирает элементы с одинаковым ключом в группу, а downstream-коллектор (`counting`) сворачивает группу в значение — `Long`, не `int`. Двухаргументный `toMap` с тем же ключом не обработал бы дубликат.\nФабрика `TreeMap::new` нужна ради порядка: тип мапы по умолчанию не гарантирован (на практике `HashMap`, порядок не определён). Другие полезные downstream: `mapping(f, toSet())`, `summingInt`, `maxBy`.",
     "sources": [
       {
         "title": "Javadoc: Collectors",
@@ -223,7 +223,7 @@
       "text": [
         "Map<Boolean, List<Integer>> m = Stream.of(1, 3, 5)",
         "    .collect(Collectors.partitioningBy(x -> x % 2 == 0));",
-        "System.out.println(m);"
+        "System.out.println(new TreeMap<>(m));"
       ]
     },
     "options": [
@@ -236,7 +236,7 @@
     "expect": {
       "stdout": "{false=[1, 3, 5], true=[]}"
     },
-    "explanation": "`partitioningBy` всегда возвращает мапу с обоими ключами, `false` и `true`, даже если одна из групп пуста. `groupingBy(x -> x % 2 == 0)` дал бы `{false=[1, 3, 5]}` — без ключа `true`, и `m.get(true)` вернул бы `null`.\nПоэтому для деления на два по предикату берут `partitioningBy`: не нужно проверять `null`. Порядок вывода `false`, затем `true` — особенность реализации, а не контракт.",
+    "explanation": "`partitioningBy` всегда возвращает мапу с обоими ключами, `false` и `true`, даже если одна из групп пуста. `groupingBy(x -> x % 2 == 0)` дал бы `{false=[1, 3, 5]}` — без ключа `true`, и `m.get(true)` вернул бы `null`.\nПоэтому для деления на два по предикату берут `partitioningBy`: не нужно проверять `null`. В примере порядок вывода задаёт TreeMap, поэтому он не зависит от реализации карты partitioningBy.",
     "sources": [
       {
         "title": "Javadoc: Collectors",
@@ -423,7 +423,7 @@
     "level": "senior",
     "core": true,
     "question": "Почему лямбда не может изменить захваченную локальную переменную, и чем плох обход через `int[] counter = {0}`?",
-    "answer_text": "Лямбда (и анонимный класс) захватывает **копию значения** локальной переменной: сама переменная живёт в кадре стека метода, а лямбда может пережить этот кадр и выполниться в другом потоке. Разрешить изменение значило бы создать иллюзию общей переменной — поэтому JLS требует, чтобы захваченные локальные переменные были final или effectively final.\n\nОбход `int[] counter = {0}` (или поле) компилируется: меняется элемент массива в куче, а не локальная переменная. Но так возвращается общее изменяемое состояние без синхронизации. В parallel-стриме, `CompletableFuture` или пуле потоков это гонка: `counter[0]++` теряет инкременты, и нет гарантий видимости.\n\nДаже в последовательном стриме побочные эффекты ненадёжны: с Java 9 `count()` может вообще не выполнить `peek`/`map`, если размер известен заранее.\n\nПравильно — считать без побочных эффектов (`count()`, `reduce`, `collect`), а если счётчик действительно общий между потоками — `AtomicInteger`/`LongAdder`.",
+    "answer_text": "Лямбда (и анонимный класс) захватывает **копию значения** локальной переменной: сама переменная живёт в кадре стека метода, а лямбда может пережить этот кадр и выполниться в другом потоке. Разрешить изменение значило бы создать иллюзию общей переменной — поэтому JLS требует, чтобы захваченные локальные переменные были final или effectively final.\n\nОбход `int[] counter = {0}` (или поле) компилируется: меняется элемент массива в куче, а не локальная переменная. Но так возвращается общее изменяемое состояние без синхронизации. В parallel-стриме, `CompletableFuture` или пуле потоков это гонка: `counter[0]++` неатомарен, и потоки могут терять обновления.\n\nДаже в последовательном стриме побочные эффекты ненадёжны: с Java 9 `count()` может вообще не выполнить `peek`/`map`, если размер известен заранее.\n\nПравильно — считать без побочных эффектов (`count()`, `reduce`, `collect`), а если счётчик действительно общий между потоками — `AtomicInteger`/`LongAdder`.",
     "explanation": "Ключевое: лямбда захватывает значение, а не переменную; обход через массив возвращает изменяемое общее состояние со всеми гонками.",
     "sources": [
       {
@@ -439,6 +439,1406 @@
     "verified": {
       "by": "adversary-agent",
       "at": "2026-11-09"
+    }
+  },
+  {
+    "id": "java-streams-prefix-v-filter",
+    "num": "12.13",
+    "block": "java-streams",
+    "topic": "Конвейер и порядок",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var xs = List.of(1, 2, 5, 1);",
+        "System.out.println(xs.stream().takeWhile(x -> x < 3).toList());",
+        "System.out.println(xs.stream().dropWhile(x -> x < 3).toList());",
+        "System.out.println(xs.stream().filter(x -> x < 3).toList());"
+      ]
+    },
+    "options": [
+      "[1, 2]\n[5, 1]\n[1, 2, 1]",
+      "[1, 2, 1]\n[5]\n[1, 2, 1]",
+      "[1, 2]\n[5]\n[1, 2, 1]",
+      "[1, 2]\n[5, 1]\n[1, 2]"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[1, 2]\n[5, 1]\n[1, 2, 1]"
+    },
+    "explanation": "Для упорядоченного потока takeWhile берёт подходящий префикс, dropWhile убирает его, а filter проверяет каждый элемент. Элемент 1 после 5 входит в хвост и отдельно проходит фильтр.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-infinite-order",
+    "num": "12.14",
+    "block": "java-streams",
+    "topic": "Конвейер и порядок",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Упорядоченный последовательный поток целых не заканчивается. Нужно отсортировать его первые 100 элементов, сохраняя повторы. Как расположить операции?",
+    "options": [
+      "Сначала limit(100), затем sorted()",
+      "Сначала sorted(), затем limit(100)",
+      "Сначала distinct(), затем limit(100), затем sorted()",
+      "Сначала sorted(), затем parallel(), затем limit(100)"
+    ],
+    "answer": 0,
+    "explanation": "limit перед sorted ограничивает его вход. sorted перед limit на таком бесконечном источнике должна увидеть все элементы, чтобы найти первый, поэтому этот порядок не позволяет получить конечный результат.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21: Stream package semantics",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-iterate-generate",
+    "num": "12.15",
+    "block": "java-streams",
+    "topic": "Конвейер и порядок",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "System.out.println(Stream.iterate(1, n -> n < 7, n -> n * 2).toList());",
+        "System.out.println(Stream.generate(() -> 7).limit(3).toList());"
+      ]
+    },
+    "options": [
+      "[1, 2, 4]\n[7, 7, 7]",
+      "[1, 2, 4, 8]\n[7, 7, 7]",
+      "[2, 4]\n[7, 7, 7]",
+      "[1, 2, 4]\n[7]"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[1, 2, 4]\n[7, 7, 7]"
+    },
+    "explanation": "Ограниченная форма iterate сначала проверяет предикат и выдаёт элементы, как цикл for. generate получает очередное значение от Supplier, поэтому для остановки здесь нужен limit. Обе ветки в примере конечны.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-count-elision",
+    "num": "12.16",
+    "block": "java-streams",
+    "topic": "Конвейер и порядок",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает этот код в OpenJDK 21?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "long count = List.of(10, 20).stream()",
+        "    .map(n -> { System.out.print(\"map \"); return n * 2; })",
+        "    .count();",
+        "System.out.println(count);"
+      ]
+    },
+    "options": [
+      "2",
+      "map map 2",
+      "map 2",
+      "4"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2"
+    },
+    "explanation": "В OpenJDK 21 размер List известен, а map не меняет число элементов. count использует размер и не вызывает map. Спецификация допускает такое исключение стадий. Побочный эффект в map или peek не является гарантированным действием.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21: Stream package semantics",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-flatmap-mapmulti",
+    "num": "12.17",
+    "block": "java-streams",
+    "topic": "Конвейер и порядок",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var xs = Stream.of(\"ab\", \"\", \"c\")",
+        "    .<String>mapMulti((s, emit) -> {",
+        "        if (!s.isEmpty()) emit.accept(s);",
+        "        if (s.length() == 2) emit.accept(s.toUpperCase(Locale.ROOT));",
+        "    }).toList();",
+        "System.out.println(xs);"
+      ]
+    },
+    "options": [
+      "[ab, AB, c]",
+      "[ab, , c]",
+      "[AB, c]",
+      "[ab, AB, , c]"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[ab, AB, c]"
+    },
+    "explanation": "flatMap получает для каждого элемента поток результатов. mapMulti вызывает переданный приёмник ноль или несколько раз. Не сохраняй приёмник после возврата из mapper. У mapMulti иногда нужна явная подсказка типа результата.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-flatmap-closes",
+    "num": "12.18",
+    "block": "java-streams",
+    "topic": "Конвейер и порядок",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает этот последовательный пример в OpenJDK 21?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var flat = Stream.of(\"a\", \"b\").flatMap(s ->",
+        "    Stream.of(s).onClose(() -> System.out.print(\"close-\" + s + \" \")));",
+        "System.out.println(flat.toList());"
+      ]
+    },
+    "options": [
+      "close-a close-b [a, b]",
+      "[a, b]",
+      "close-b close-a [a, b]",
+      "[a, b] close-a close-b"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "close-a close-b [a, b]"
+    },
+    "explanation": "flatMap закрывает поток, полученный из mapper, после использования его содержимого. Это не освобождает вызывающий код от закрытия внешнего потока, если тот сам владеет ресурсом.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21 API: java.util.stream.BaseStream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/BaseStream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-ordered-find",
+    "num": "12.19",
+    "block": "java-streams",
+    "topic": "Конвейер и порядок",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "List.of(10, 20, 30).parallelStream() упорядочен. Что гарантировано для двух независимых запусков findFirst и findAny?",
+    "options": [
+      "findFirst вернёт 10; findAny может вернуть 10, 20 или 30",
+      "Оба гарантированно вернут 10",
+      "findAny гарантированно вернёт элемент, отличный от 10",
+      "В параллельном потоке ни один метод не может вернуть 10"
+    ],
+    "answer": 0,
+    "explanation": "findFirst учитывает encounter order при его наличии, findAny разрешает выбрать любой элемент. Даже в параллельном потоке findAny не обещает случайность и может вернуть первый элемент.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21: Stream package semantics",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-parallel-order",
+    "num": "12.20",
+    "block": "java-streams",
+    "topic": "Конвейер и порядок",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как параллельно преобразовать упорядоченный List и затем выполнить одно терминальное действие на элемент в порядке встречи?",
+    "options": [
+      "Вызвать map, затем forEachOrdered",
+      "Вызвать map и обычный forEach: он наследует порядок List",
+      "Вызвать unordered и обычный forEach",
+      "Добавить synchronized внутри каждого вызова forEach: это восстановит исходный порядок"
+    ],
+    "answer": 0,
+    "explanation": "Параллельные вычисления не гарантируют порядок вызовов forEach. forEachOrdered выполняет терминальное действие по encounter order, если он определён. toList тоже сохраняет encounter order, но это ничего не обещает о порядке вызовов map.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21: Stream package semantics",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-primitive-statistics",
+    "num": "12.21",
+    "block": "java-streams",
+    "topic": "Конвейер и порядок",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var lengths = List.of(\"aa\", \"bbb\");",
+        "System.out.println(lengths.stream().mapToInt(String::length).average().orElse(-1));",
+        "System.out.println(IntStream.empty().max().orElse(-1));"
+      ]
+    },
+    "options": [
+      "2.5\n-1",
+      "2.0\n-1",
+      "2.5\n0",
+      "5.0\n-1"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2.5\n-1"
+    },
+    "explanation": "Преобразование в IntStream убирает необходимость упаковывать результаты mapToInt. average возвращает OptionalDouble, max — OptionalInt. Пустой примитивный поток без среднего даёт пустое значение.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21 API: java.util.stream.IntStream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/IntStream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-reduce-overloads",
+    "num": "12.22",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "System.out.println(Stream.<Integer>empty().reduce(Integer::sum).isEmpty());",
+        "System.out.println(Stream.<Integer>empty().reduce(0, Integer::sum));",
+        "System.out.println(Stream.of(2, 3).reduce(0, Integer::sum));"
+      ]
+    },
+    "options": [
+      "true\n0\n5",
+      "false\n0\n5",
+      "true\n1\n5",
+      "true\n0\n6"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "true\n0\n5"
+    },
+    "explanation": "reduce без identity возвращает Optional: пустой поток не содержит результата. Перегрузка с нейтральным элементом возвращает его, если ничего не обработано.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-reduce-identity",
+    "num": "12.23",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Нужно добавить 10 к сумме элементов ровно один раз для любого разбиения параллельного потока. Какая запись удовлетворяет контракту reduce?",
+    "options": [
+      "10 + stream.reduce(0, Integer::sum)",
+      "stream.reduce(10, Integer::sum)",
+      "stream.reduce(0, (a, b) -> a + b + 10)",
+      "stream.reduce(10, (a, b) -> a - b)"
+    ],
+    "answer": 0,
+    "explanation": "Identity может участвовать при вычислении каждой части. Чтобы добавить начальные 10 ровно один раз, суммируй с 0, затем добавь 10. Фиксированный результат некорректной параллельной редукции не следует из контракта.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21: Stream package semantics",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-reduce-combiner",
+    "num": "12.24",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "recall",
+    "level": "senior",
+    "question": "В Stream<String>.reduce identity равен 0, accumulator складывает текущий int и длину строки. Как выбрать combiner для корректной параллельной суммы?",
+    "answer_text": "Использовать Integer::sum. Каждая часть получает 0 и накапливает сумму длин, поэтому объединение должно сложить результаты. Совместимость: объединение частичной суммы с результатом обработки одного элемента должно совпасть с добавлением этого элемента в частичную сумму. Math.max или вычитание это условие нарушают.",
+    "explanation": "Трёхаргументный reduce требует совместимого ассоциативного combiner. Для любого частичного u и элемента t должно быть combiner(u, accumulator(identity,t)) равно accumulator(u,t). При сумме длин combiner складывает частичные суммы.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21: Stream package semantics",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-mutable-collect",
+    "num": "12.25",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Как в параллельном Stream<String> собрать изменяемый ArrayList без общего списка и без поломки reduce?",
+    "options": [
+      "collect(ArrayList::new, ArrayList::add, ArrayList::addAll)",
+      "reduce(new ArrayList<>(), ...) с добавлением в общий identity",
+      "parallel forEach во внешний ArrayList",
+      "toList(), затем вызвать add у результата"
+    ],
+    "answer": 0,
+    "explanation": "Функция collect получает поставщика новых контейнеров. Параллельная реализация может накапливать элементы в отдельных списках и затем объединять их. У reduce с мутацией общей identity такой изоляции нет.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21: Stream package semantics",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-tomap-merge-factory",
+    "num": "12.26",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var m = Stream.of(\"bb\", \"a\", \"aaa\").collect(",
+        "    Collectors.toMap(s -> s.charAt(0), String::length, Integer::sum, TreeMap::new));",
+        "System.out.println(m);"
+      ]
+    },
+    "options": [
+      "{a=4, b=2}",
+      "{a=3, b=2}",
+      "{b=2, a=4}",
+      "IllegalStateException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "{a=4, b=2}"
+    },
+    "explanation": "Третий аргумент toMap решает конфликт значений одного ключа. Четвёртый создаёт итоговую карту. TreeMap упорядочивает Character-ключи по натуральному порядку.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Collectors",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Collectors.html"
+      },
+      {
+        "title": "Java 21 API: java.util.TreeMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-group-downstream",
+    "num": "12.27",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var m = Stream.of(\"bb\", \"a\", \"aaa\").collect(Collectors.groupingBy(",
+        "    s -> s.charAt(0), TreeMap::new,",
+        "    Collectors.mapping(s -> s.toUpperCase(Locale.ROOT), Collectors.joining(\"/\"))));",
+        "System.out.println(m);"
+      ]
+    },
+    "options": [
+      "{a=A/AAA, b=BB}",
+      "{a=[a, aaa], b=[bb]}",
+      "{a=AAA/A, b=BB}",
+      "{a=A, b=BB}"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "{a=A/AAA, b=BB}"
+    },
+    "explanation": "groupingBy определяет ключ. mapping преобразует элементы внутри группы, а joining объединяет готовые значения группы. Фабрика TreeMap фиксирует порядок ключей.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Collectors",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Collectors.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-partition-downstream",
+    "num": "12.28",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var p = Stream.of(1, 3, 5).collect(Collectors.partitioningBy(",
+        "    n -> n % 2 == 0, Collectors.counting()));",
+        "System.out.println(p.get(true) + \" \" + p.get(false));"
+      ]
+    },
+    "options": [
+      "0 3",
+      "null 3",
+      "3 0",
+      "IllegalStateException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "0 3"
+    },
+    "explanation": "partitioningBy даёт обе группы даже если подходящих элементов нет. counting сворачивает пустую группу в 0L. Тип и порядок обхода результирующей карты здесь не нужны.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Collectors",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Collectors.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-teeing",
+    "num": "12.29",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String summary = Stream.of(2, 4, 6).collect(Collectors.teeing(",
+        "    Collectors.summingInt(Integer::intValue), Collectors.counting(),",
+        "    (sum, count) -> sum + \"/\" + count));",
+        "System.out.println(summary);"
+      ]
+    },
+    "options": [
+      "12/3",
+      "12/12",
+      "3/12",
+      "4/3"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "12/3"
+    },
+    "explanation": "Каждый входной элемент получает каждый downstream. В конце merger объединяет два готовых результата. В примере сумма 12, количество 3.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Collectors",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Collectors.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-mean-summary",
+    "num": "12.30",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var stats = Stream.of(\"a\", \"bbbb\").collect(Collectors.summarizingInt(String::length));",
+        "double emptyAverage = Stream.<String>empty().collect(Collectors.averagingInt(String::length));",
+        "System.out.println(stats.getSum() + \" \" + stats.getAverage() + \" \" + emptyAverage);"
+      ]
+    },
+    "options": [
+      "5 2.5 0.0",
+      "5 2.0 0.0",
+      "5 2.5 NaN",
+      "2 2.5 0.0"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "5 2.5 0.0"
+    },
+    "explanation": "averagingInt возвращает 0.0 на пустом входе. IntStream.average возвращает пустой OptionalDouble. summarizingInt даёт сводку с count, sum, min, max и average.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Collectors",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Collectors.html"
+      },
+      {
+        "title": "Java 21 API: java.util.stream.IntStream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/IntStream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-list-contracts",
+    "num": "12.31",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Нужен изменяемый ArrayList из результата конвейера. Какой контракт это гарантирует?",
+    "options": [
+      "collect(Collectors.toCollection(ArrayList::new))",
+      "toList() и потом add",
+      "collect(Collectors.toList()) и полагаться на фактический тип",
+      "collect(Collectors.toUnmodifiableList()) и потом add"
+    ],
+    "answer": 0,
+    "explanation": "Stream.toList гарантирует неизменяемость и в OpenJDK 21 допускает null. Collectors.toList не обещает изменяемость или тип. Collectors.toUnmodifiableList запрещает null, а toCollection(ArrayList::new) явно даёт ArrayList.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21 API: java.util.stream.Collectors",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Collectors.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-collecting-and-then",
+    "num": "12.32",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var list = Stream.of(\"a\", \"b\").collect(",
+        "    Collectors.collectingAndThen(Collectors.toList(), List::copyOf));",
+        "try { list.add(\"c\"); }",
+        "catch (UnsupportedOperationException e) { System.out.println(list); }"
+      ]
+    },
+    "options": [
+      "[a, b]",
+      "[a, b, c]",
+      "Ничего",
+      "NullPointerException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[a, b]"
+    },
+    "explanation": "collectingAndThen запускает downstream, затем один раз применяет finisher к его результату. List.copyOf превращает накопленный список в неизменяемый.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Collectors",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Collectors.html"
+      },
+      {
+        "title": "Java 21 API: java.util.List",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-collector-characteristics",
+    "num": "12.33",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "recall",
+    "level": "senior",
+    "question": "Гарантирует ли parallel().collect(...) один общий контейнер? Когда параллельное накопление в нём допустимо?",
+    "answer_text": "Сам parallel этого не гарантирует. Обычный collector получает изолированные частичные контейнеры и объединяет их combiner. Для конкурентной редукции коллектор должен поддерживать CONCURRENT, а поток или коллектор не требовать encounter order. Container и accumulator должны выполнять контракт конкурентного накопления.",
+    "explanation": "CONCURRENT допускает одновременное накопление в одном контейнере. Такой путь возможен для параллельного потока с неупорядоченным источником либо коллектором UNORDERED. Обычный parallel collect может питать отдельные контейнеры и объединять их.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      },
+      {
+        "title": "Java 21 API: java.util.stream.Collector",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Collector.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-gatherers-version",
+    "num": "12.34",
+    "block": "java-streams",
+    "topic": "Reduce и коллекторы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На Java 25 нужно разделить поток на окна по три элемента, а затем продолжить конвейер. Какой API решает именно промежуточное преобразование?",
+    "options": [
+      "Stream.gather(Gatherers.windowFixed(3))",
+      "Collectors.groupingBy(...), после которого прежний поток остаётся открытым",
+      "Stream.limit(3), он разобьёт весь поток на окна",
+      "Optional.stream(), он объединит элементы в тройки"
+    ],
+    "answer": 0,
+    "explanation": "В Java 25 gather с Gatherer реализует промежуточное преобразование и оставляет результат потоком. Стандартный windowFixed(n) группирует в неперекрывающиеся окна, последнее может быть короче. Gatherers финализированы в JDK 24 и недоступны на Java 21.",
+    "sources": [
+      {
+        "title": "Java 25 API: java.util.stream.Gatherers",
+        "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Gatherers.html"
+      },
+      {
+        "title": "Java 25 API: java.util.stream.Gatherer",
+        "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/stream/Gatherer.html"
+      },
+      {
+        "title": "OpenJDK JEP 485: Stream Gatherers",
+        "url": "https://openjdk.org/jeps/485"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-optional-factory",
+    "num": "12.35",
+    "block": "java-streams",
+    "topic": "Optional",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String x = null;",
+        "System.out.print(Optional.ofNullable(x).isEmpty() + \" \");",
+        "try { Optional.of(x); } catch (NullPointerException e) { System.out.println(\"NPE\"); }"
+      ]
+    },
+    "options": [
+      "true NPE",
+      "false NPE",
+      "true true",
+      "NPE"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "true NPE"
+    },
+    "explanation": "of выражает контракт non-null и при нарушении бросает NPE. ofNullable переводит null в empty. Переменная типа Optional сама должна ссылаться на Optional, даже если значения нет.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Optional",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-optional-flatmap",
+    "num": "12.36",
+    "block": "java-streams",
+    "topic": "Optional",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Function<String, Optional<Integer>> lookup = s -> Optional.empty();",
+        "var id = Optional.of(\"missing\");",
+        "System.out.println(id.map(lookup).isPresent() + \" \" + id.flatMap(lookup).isPresent());"
+      ]
+    },
+    "options": [
+      "true false",
+      "false false",
+      "true true",
+      "false true"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "true false"
+    },
+    "explanation": "Когда mapper сам возвращает Optional, flatMap использует его как результат. map заворачивает такой результат ещё раз, даже если внутренний Optional пуст.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Optional",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-optional-flatmap-null",
+    "num": "12.37",
+    "block": "java-streams",
+    "topic": "Optional",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "System.out.print(Optional.of(1).map(x -> null).isEmpty() + \" \");",
+        "try { Optional.of(1).flatMap(x -> null); }",
+        "catch (NullPointerException ex) { System.out.println(\"NPE\"); }"
+      ]
+    },
+    "options": [
+      "true NPE",
+      "true empty",
+      "false NPE",
+      "NPE"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "true NPE"
+    },
+    "explanation": "map преобразует null в empty, а flatMap требует, чтобы функция вернула настоящий Optional. Возврат null в flatMap — нарушение контракта и NPE при наличии исходного значения.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Optional",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-optional-or-lazy",
+    "num": "12.38",
+    "block": "java-streams",
+    "topic": "Optional",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var present = Optional.of(\"primary\").or(() -> {",
+        "    System.out.print(\"fallback \");",
+        "    return Optional.of(\"cache\");",
+        "});",
+        "var empty = Optional.<String>empty().or(() -> Optional.of(\"cache\"));",
+        "System.out.println(present.orElse(\"-\") + \" \" + empty.orElse(\"-\"));"
+      ]
+    },
+    "options": [
+      "primary cache",
+      "fallback primary cache",
+      "primary -",
+      "cache cache"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "primary cache"
+    },
+    "explanation": "or принимает поставщика Optional и вызывает его только если исходник пуст. Возвращается Optional, поэтому можно продолжать цепочку fallback. orElseGet возвращает само значение.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Optional",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-optional-stream",
+    "num": "12.39",
+    "block": "java-streams",
+    "topic": "Optional",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var values = Stream.of(Optional.of(\"a\"), Optional.<String>empty(), Optional.of(\"b\"));",
+        "System.out.println(values.flatMap(Optional::stream).toList());"
+      ]
+    },
+    "options": [
+      "[a, b]",
+      "[Optional[a], Optional[b]]",
+      "[a, null, b]",
+      "[a]"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[a, b]"
+    },
+    "explanation": "Optional.stream даёт ноль или один элемент. flatMap убирает внешний слой, пустые значения исчезают. Encounter order исходного потока здесь сохраняется.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Optional",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+      },
+      {
+        "title": "Java 21 API: java.util.stream.Stream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/stream/Stream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-optional-filter-throw",
+    "num": "12.40",
+    "block": "java-streams",
+    "topic": "Optional",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "try {",
+        "    int n = Optional.of(2).filter(x -> x > 3)",
+        "        .orElseThrow(() -> new IllegalArgumentException(\"invalid\"));",
+        "    System.out.println(n);",
+        "} catch (IllegalArgumentException e) {",
+        "    System.out.println(e.getMessage());",
+        "}"
+      ]
+    },
+    "options": [
+      "invalid",
+      "2",
+      "0",
+      "NoSuchElementException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "invalid"
+    },
+    "explanation": "filter сохраняет значение только при истинном предикате. orElseThrow вызовет поставщика исключения лишь на пустом результате. Сначала отделяй отсутствие значения от неподходящего значения, если это разные ошибки API.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Optional",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-optional-null-contract",
+    "num": "12.41",
+    "block": "java-streams",
+    "topic": "Optional",
+    "type": "recall",
+    "level": "senior",
+    "question": "Как спроектировать findUser(id), если «пользователь не найден» — обычный исход, а недоступная БД — ошибка?",
+    "answer_text": "Вернуть Optional<User> с объектом или Optional.empty() для «не найден». Сбой БД должен выйти отдельной ошибкой, если контракт не задаёт другой явный способ её представить. Не возвращать null вместо Optional и не ловить все исключения с подстановкой empty.",
+    "explanation": "Optional удобен как возвращаемое значение для нормального отсутствия результата. Возвращай empty, а не null. Если операция упала, не прячь ошибку под видом отсутствия результата.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Optional",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Optional.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-bound-unbound-constructor",
+    "num": "12.42",
+    "block": "java-streams",
+    "topic": "Лямбды и ссылки на методы",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String base = \"abcd\";",
+        "ToIntFunction<String> unbound = String::length;",
+        "IntSupplier bound = base::length;",
+        "Supplier<ArrayList<String>> ctor = ArrayList::new;",
+        "System.out.println(unbound.applyAsInt(\"x\") + \" \" + bound.getAsInt() + \" \" + ctor.get().size());"
+      ]
+    },
+    "options": [
+      "1 4 0",
+      "4 1 0",
+      "1 4 1",
+      "Не скомпилируется"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "1 4 0"
+    },
+    "explanation": "У String::length первый аргумент функции — получатель. У base::length получатель уже выбран, поэтому аргументов нет. ArrayList::new использует конструктор, совместимый с целевым Supplier.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.13",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.13"
+      },
+      {
+        "title": "Java 21 API: java.util.function.Function",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/Function.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-receiver-evaluation",
+    "num": "12.43",
+    "block": "java-streams",
+    "topic": "Лямбды и ссылки на методы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var n = new AtomicInteger();",
+        "Supplier<String> get = () -> \"x\".repeat(n.incrementAndGet());",
+        "IntSupplier ref = get.get()::length;",
+        "IntSupplier lambda = () -> get.get().length();",
+        "System.out.println(ref.getAsInt() + \" \" + ref.getAsInt()",
+        "    + \" \" + lambda.getAsInt() + \" \" + lambda.getAsInt());"
+      ]
+    },
+    "options": [
+      "1 1 2 3",
+      "1 2 3 4",
+      "1 1 1 1",
+      "2 2 3 4"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "1 1 2 3"
+    },
+    "explanation": "У связанной ссылки выражение получателя вычисляется при создании ссылки ровно один раз. Тело лямбды вызывает выражение при каждом вызове, поэтому два вызова дважды меняют счётчик.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.13.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.13.3"
+      },
+      {
+        "title": "JLS 21 §15.27.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.27.4"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-lambda-target-type",
+    "num": "12.44",
+    "block": "java-streams",
+    "topic": "Лямбды и ссылки на методы",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var f = (String s) -> s.length();"
+      ]
+    },
+    "options": [
+      "Нет: лямбде нужен целевой функциональный тип",
+      "Да: var выведет Function<String,Integer>",
+      "Да: var выведет ToIntFunction<String>",
+      "Нет: лямбда с возвращаемым int запрещена"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "explanation": "Лямбда получает тип из контекста. var выводит тип из инициализатора, но не создаёт целевой функциональный интерфейс для лямбды. Нужно написать, например, Function<String,Integer> f.",
+    "sources": [
+      {
+        "title": "JLS 21 §14.4.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.4.1"
+      },
+      {
+        "title": "JLS 21 §15.27.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.27.3"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-sam-object-default",
+    "num": "12.45",
+    "block": "java-streams",
+    "topic": "Лямбды и ссылки на методы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "@FunctionalInterface",
+        "interface Job {",
+        "    void run();",
+        "    boolean equals(Object other);",
+        "    default String label() { return \"job\"; }",
+        "}",
+        "Job j = () -> System.out.print(\"run \");",
+        "j.run();",
+        "System.out.println(j.label());"
+      ]
+    },
+    "options": [
+      "run job",
+      "run",
+      "job",
+      "Не скомпилируется: equals — второй абстрактный метод"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "run job"
+    },
+    "explanation": "При подсчёте абстрактных методов SAM декларации, совпадающие с публичными методами Object, не учитываются. Default имеет реализацию. Здесь единственный требуемый метод — run.",
+    "sources": [
+      {
+        "title": "JLS 21 §9.8",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.8"
+      },
+      {
+        "title": "Java 21 API: java.lang.FunctionalInterface",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/FunctionalInterface.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-lambda-shadowing",
+    "num": "12.46",
+    "block": "java-streams",
+    "topic": "Лямбды и ссылки на методы",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String key = \"outer\";",
+        "Function<String, Integer> f = key -> key.length();"
+      ]
+    },
+    "options": [
+      "Нет: параметр лямбды не может повторно объявить имя видимой локальной переменной key",
+      "Да: параметр лямбды затенит внешний key",
+      "Да: лямбда захватит внешний key, игнорируя параметр",
+      "Нет: результат int нельзя упаковать в Integer"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "explanation": "Лямбда не создаёт отдельную для имён локального контекста область, в которой можно объявить одноимённый параметр. Переименуй параметр. Метод анонимного класса, напротив, может иметь одноимённый параметр. Возвращаемый int здесь можно упаковать в Integer.",
+    "sources": [
+      {
+        "title": "JLS 21 §6.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.4"
+      },
+      {
+        "title": "JLS 21 §15.27.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.27.1"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-function-composition",
+    "num": "12.47",
+    "block": "java-streams",
+    "topic": "Лямбды и ссылки на методы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Function<Integer, Integer> plusOne = x -> x + 1;",
+        "Function<Integer, Integer> timesTwo = x -> x * 2;",
+        "System.out.println(plusOne.andThen(timesTwo).apply(3) + \" \"",
+        "    + plusOne.compose(timesTwo).apply(3));"
+      ]
+    },
+    "options": [
+      "8 7",
+      "7 8",
+      "8 8",
+      "7 7"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "8 7"
+    },
+    "explanation": "andThen сначала вызывает исходную функцию, затем следующую. compose сначала применяет полученную функцию, затем исходную. Это порядок преобразований, он может менять результат.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.function.Function",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/Function.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-streams-predicate-short-circuit",
+    "num": "12.48",
+    "block": "java-streams",
+    "topic": "Лямбды и ссылки на методы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Predicate<String> exists = Objects::nonNull;",
+        "Predicate<String> longEnough = s -> s.length() > 2;",
+        "System.out.println(exists.and(longEnough).test(null) + \" \"",
+        "    + exists.and(longEnough).test(\"abcd\"));"
+      ]
+    },
+    "options": [
+      "false true",
+      "NullPointerException",
+      "true true",
+      "false false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false true"
+    },
+    "explanation": "Predicate.and короткозамыкается: если первая проверка false, вторая не вызывается. Это позволяет проверить null перед разыменованием. При or вторая проверка пропускается после true.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.function.Predicate",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/function/Predicate.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
     }
   }
 ]

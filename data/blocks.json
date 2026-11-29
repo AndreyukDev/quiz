@@ -10,7 +10,7 @@
   {"id": "java-class", "title": "Class и instanceof", "icon": "🔍", "direction": "java", "order": 9, "complete": true},
   {"id": "java-generics", "title": "Generics", "icon": "🧩", "direction": "java", "order": 10, "complete": true},
   {"id": "java-collections", "title": "Коллекции", "icon": "🗂️", "direction": "java", "order": 11, "complete": true},
-  {"id": "java-streams", "title": "Stream API и лямбды", "icon": "🌊", "direction": "java", "order": 12},
+  {"id": "java-streams", "title": "Stream API, Optional и лямбды", "icon": "🌊", "direction": "java", "order": 12, "complete": true},
   {"id": "java-modern", "title": "Современная Java", "icon": "✨", "direction": "java", "order": 13},
   {"id": "sd-idempotency", "title": "Идемпотентность и ретраи", "icon": "🔁", "direction": "system-design", "order": 14, "complete": true},
   {"id": "gitlab-ci", "title": "GitLab CI", "icon": "⚙️", "direction": "git-gitlab", "order": 15, "complete": true},
