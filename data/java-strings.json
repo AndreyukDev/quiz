@@ -85,7 +85,7 @@
     "expect": {
       "stdout": "true false true"
     },
-    "explanation": "Строковые литералы с одинаковым содержимым — один объект, даже в разных классах и пакетах: JVM интернирует их в общий пул → `true`. `new String(\"hi\")` всегда создаёт новый объект → `false`. `intern()` возвращает экземпляр из пула, тот же, что у литерала → `true`.\nНа это нельзя опираться в логике: строки из ввода, БД, `substring` и конкатенации в рантайме в пул не попадают.",
+    "explanation": "Строковые литералы с одинаковым содержимым — один объект, даже в разных классах и пакетах: JVM интернирует их в общий пул → `true`. `new String(\"hi\")` всегда создаёт новый объект → `false`. `intern()` возвращает экземпляр из пула, тот же, что у литерала → `true`.\nНа это нельзя опираться в логике: для строк из ввода, БД или других вычислений идентичность с литералом не гарантирована.",
     "sources": [
       {
         "title": "JLS §3.10.5 String Literals",
@@ -110,15 +110,15 @@
     "type": "mcq",
     "level": "middle",
     "core": true,
-    "question": "`if (order.getStatus() == \"PAID\") ship(order);` В юнит-тесте с `new Order(\"PAID\")` заказ отгружается, а в проде, где статус пришёл из БД, — никогда. Почему?",
+    "question": "`if (order.getStatus() == \"PAID\") ship(order);` В юнит-тесте с `new Order(\"PAID\")` заказ отгружается, а в проде, где статус пришёл из БД, — может пропускаться даже со значением PAID. Почему?",
     "options": [
       "JDBC-драйвер переводит строки в верхний регистр",
-      "`==` сравнивает ссылки: в тесте оба `\"PAID\"` — один литерал из пула, а строка из БД — новый объект с тем же содержимым",
+      "`==` сравнивает ссылки: в тесте оба `\"PAID\"` — один литерал из пула, а строка из БД может быть другим объектом с тем же содержимым",
       "Строки из БД хранятся в другой кодировке, и символы различаются",
       "`==` для `String` сравнивает `hashCode`, а он зависит от источника строки"
     ],
     "answer": 1,
-    "explanation": "`==` на ссылках сравнивает адреса. Литералы `\"PAID\"` в тесте и в коде — один объект из пула, поэтому тест проходит. Строку из `ResultSet` или JSON создают в рантайме — объект другой.\nПравильно: `\"PAID\".equals(order.getStatus())` (null-safe) или вообще `enum` для статуса.",
+    "explanation": "`==` на ссылках проверяет идентичность объектов. Литералы `\"PAID\"` в тесте и в коде — один объект из пула, поэтому тест проходит. Строку из `ResultSet` или JSON не обязаны возвращать как объект из пула.\nПравильно: `\"PAID\".equals(order.getStatus())` (null-safe) или вообще `enum` для статуса.",
     "sources": [
       {
         "title": "JLS §15.21.3 Reference Equality Operators == and !=",
@@ -143,8 +143,8 @@
     "type": "recall",
     "level": "senior",
     "question": "Где в HotSpot живёт пул строк, и стоит ли вручную вызывать `intern()` ради экономии памяти?",
-    "answer_text": "С JDK 7 интернированные строки лежат в обычной куче (раньше — в PermGen) и собираются обычными циклами GC. Сам пул — нативная хеш-таблица; с JDK 11 она конкурентная и сама меняет размер (`-XX:StringTableSize` задаёт начальный).\n\nРучной `intern()` — компромисс: экономит память на дубликатах, но каждый вызов — поиск в глобальной таблице, и её же обходит GC. Обычно лучше свой дедуплицирующий кеш в нужном месте или `-XX:+UseStringDeduplication` (JEP 192, изначально только G1, с JDK 18 — все сборщики): GC сам делает одинаковые строки общими по массиву байтов, не меняя семантику `==`.",
-    "explanation": "Ключевое: пул в куче (с JDK 7) и собирается GC; ручной `intern()` — компромисс, альтернатива — дедупликация силами GC.",
+    "answer_text": "В HotSpot интернированные объекты String с JDK 7 хранятся в куче. Если на строку нет сильных ссылок, GC может её собрать. Таблица интернирования — внутренняя структура JVM, отдельно от самих строк.\n\nРучной intern экономит память при многократном повторе значений, но требует обращения к таблице. Сначала измерь объём дубликатов и цену интернирования. Дедупликация строк в поддерживающих её сборщиках может разделить внутренние массивы без объединения объектов String, поэтому ссылочное == не меняется.",
+    "explanation": "Ключевое: интернированные объекты String в HotSpot хранятся в куче с JDK 7 и могут собираться GC, когда недостижимы. Саму таблицу интернирования создаёт JVM, её внутреннее устройство отдельно. Стоимость ручного intern сравнивай с результатом замеров.",
     "sources": [
       {
         "title": "JDK 7 Release Notes (interned strings в куче)",
@@ -172,7 +172,7 @@
     "topic": "Конкатенация и методы String",
     "type": "mcq",
     "level": "senior",
-    "question": "Как `javac` (Java 9+) компилирует конкатенацию `\"id=\" + id + \", name=\" + name` с не-константными операндами?",
+    "question": "Как `javac` (JDK 21, обычная компиляция) компилирует конкатенацию `\"id=\" + id + \", name=\" + name` с не-константными операндами?",
     "options": [
       "В `invokedynamic`, который связывается через `StringConcatFactory`; реализацию склейки определяет JDK при линковке, а не javac",
       "В цепочку `new StringBuilder().append(...).append(...).toString()`",
@@ -237,6 +237,1337 @@
     "verified": {
       "by": "adversary-agent",
       "at": "2026-11-09"
+    }
+  },
+  {
+    "id": "java-strings-char-v-code-point",
+    "num": "3.7",
+    "block": "java-strings",
+    "topic": "Unicode и регистр",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"A😀\";",
+        "System.out.println(s.length() + \" \" + s.chars().count() + \" \" + s.codePoints().count());"
+      ]
+    },
+    "options": [
+      "3 3 2",
+      "2 2 2",
+      "3 2 3",
+      "3 3 3"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "3 3 2"
+    },
+    "explanation": "length и chars считают 16-битные единицы UTF-16. codePointCount и codePoints объединяют корректную пару суррогатов в одну кодовую точку.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.Character",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Character.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-safe-prefix",
+    "num": "3.8",
+    "block": "java-strings",
+    "topic": "Unicode и регистр",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"A😀B\";",
+        "String a = s.substring(0, 2);",
+        "String b = s.substring(0, s.offsetByCodePoints(0, 2));",
+        "System.out.println(Character.isHighSurrogate(a.charAt(1)) + \" \" + b);"
+      ]
+    },
+    "options": [
+      "true A😀",
+      "false A😀",
+      "true A",
+      "StringIndexOutOfBoundsException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "true A😀"
+    },
+    "explanation": "Индексы substring выражены в char. offsetByCodePoints возвращает нужную границу без разрезания корректной пары. Это граница кодовой точки, а не обязательно видимого символа.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-builder-append-code-point",
+    "num": "3.9",
+    "block": "java-strings",
+    "topic": "Unicode и регистр",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "int cp = 0x1F600;",
+        "var a = new StringBuilder().append(cp);",
+        "var b = new StringBuilder().appendCodePoint(cp);",
+        "System.out.println(a + \" \" + b.length() + \" \" + b.codePoints().count());"
+      ]
+    },
+    "options": [
+      "128512 2 1",
+      "😀 2 1",
+      "128512 1 1",
+      "128512 2 2"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "128512 2 1"
+    },
+    "explanation": "append(int) записывает десятичные цифры. appendCodePoint(int) записывает символ как одну или две единицы UTF-16.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.StringBuilder",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuilder.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-canonical-equivalence",
+    "num": "3.10",
+    "block": "java-strings",
+    "topic": "Unicode и регистр",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String a = \"\\u00e9\", b = \"e\\u0301\";",
+        "boolean eq = java.text.Normalizer.normalize(b, java.text.Normalizer.Form.NFC).equals(a);",
+        "System.out.println(a.equals(b) + \" \" + b.length() + \" \" + eq);"
+      ]
+    },
+    "options": [
+      "false 2 true",
+      "true 2 true",
+      "false 1 true",
+      "false 2 false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false 2 true"
+    },
+    "explanation": "equals проверяет точную последовательность единиц UTF-16. NFC сводит эти канонически эквивалентные формы к одному виду. Правило нормализации нужно выбирать по контракту обработки текста.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.text.Normalizer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/Normalizer.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-grapheme-cluster",
+    "num": "3.11",
+    "block": "java-strings",
+    "topic": "Unicode и регистр",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"e\\u0301\";",
+        "long clusters = java.util.regex.Pattern.compile(\"\\\\X\").matcher(s).results().count();",
+        "System.out.println(s.codePoints().count() + \" \" + clusters);"
+      ]
+    },
+    "options": [
+      "2 1",
+      "1 1",
+      "2 2",
+      "PatternSyntaxException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2 1"
+    },
+    "explanation": "Кодовая точка и расширенный графемный кластер — разные единицы. Например, буква и комбинируемый акцент образуют один кластер. Pattern поддерживает \\X для расширенных графемных кластеров.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-turkish-locale",
+    "num": "3.12",
+    "block": "java-strings",
+    "topic": "Unicode и регистр",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"title\";",
+        "System.out.println(s.toUpperCase(Locale.forLanguageTag(\"tr\")) + \" \" + s.toUpperCase(Locale.ROOT));"
+      ]
+    },
+    "options": [
+      "TİTLE TITLE",
+      "TITLE TITLE",
+      "TITLE TİTLE",
+      "TİTLE TİTLE"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "TİTLE TITLE"
+    },
+    "explanation": "Форма верхнего регистра буквы i зависит от локали. Для внутренних идентификаторов используй Locale.ROOT. Для текста пользователю передавай нужную локаль.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.util.Locale",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Locale.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-case-expansion",
+    "num": "3.13",
+    "block": "java-strings",
+    "topic": "Unicode и регистр",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"\\u00df\";",
+        "System.out.println(s.toUpperCase(Locale.ROOT) + \" \" + s.equalsIgnoreCase(\"SS\"));"
+      ]
+    },
+    "options": [
+      "SS false",
+      "SS true",
+      "ẞ true",
+      "ẞ false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "SS false"
+    },
+    "explanation": "toUpperCase может заменить одну букву несколькими, поэтому длина иногда меняется. equalsIgnoreCase не выполняет такие многоступенчатые преобразования и не учитывает локаль.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.Character",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Character.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-nbsp-v-blank",
+    "num": "3.14",
+    "block": "java-strings",
+    "topic": "Unicode и регистр",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"\\u00a0\";",
+        "System.out.println(s.isBlank() + \" \" + s.strip().length() + \" \" + Character.isSpaceChar(s.charAt(0)));"
+      ]
+    },
+    "options": [
+      "false 1 true",
+      "true 0 true",
+      "false 1 false",
+      "true 1 true"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false 1 true"
+    },
+    "explanation": "Character.isWhitespace исключает неразрывные пробелы. Поэтому isBlank и strip оставляют U+00A0. Character.isSpaceChar включает эту категорию и отвечает на другой вопрос.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.Character",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Character.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-bytes-v-length",
+    "num": "3.15",
+    "block": "java-strings",
+    "topic": "Кодировки",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"A😀\";",
+        "System.out.println(s.length() + \" \" + s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length);"
+      ]
+    },
+    "options": [
+      "3 5",
+      "3 3",
+      "2 5",
+      "3 6"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "3 5"
+    },
+    "explanation": "Длина String — число единиц UTF-16. В UTF-8 A занимает байт, 😀 — четыре. Для лимита API в байтах проверяй фактическую кодировку на границе.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.nio.charset.StandardCharsets",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/charset/StandardCharsets.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-jdk-default-charset",
+    "num": "3.16",
+    "block": "java-strings",
+    "topic": "Кодировки",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "На JDK 21 без переопределения file.encoding. Что следует из JEP 400?",
+    "options": [
+      "Charset.defaultCharset() — UTF-8, но кодировка консольного I/O может отличаться",
+      "Default charset обязательно совпадает с кодировкой консоли",
+      "Default charset всегда выбирается по локали ОС, как до JDK 18",
+      "Все методы с явно переданной кодировкой всё равно используют UTF-8"
+    ],
+    "answer": 0,
+    "explanation": "Начиная с JDK 18 стандартный default charset — UTF-8. Режим совместимости file.encoding=COMPAT возвращает прежний выбор. У консольного I/O отдельные правила, поэтому defaultCharset не отвечает за все потоки.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 400",
+        "url": "https://openjdk.org/jeps/400"
+      },
+      {
+        "title": "Java 21 API: java.nio.charset.Charset",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/charset/Charset.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-mixed-charset",
+    "num": "3.17",
+    "block": "java-strings",
+    "topic": "Кодировки",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "byte[] b = \"\\u00e9\".getBytes(java.nio.charset.StandardCharsets.UTF_8);",
+        "System.out.println(new String(b, java.nio.charset.StandardCharsets.ISO_8859_1).length() + \" \"",
+        "    + new String(b, java.nio.charset.StandardCharsets.UTF_8).length());"
+      ]
+    },
+    "options": [
+      "2 1",
+      "1 1",
+      "2 2",
+      "1 2"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2 1"
+    },
+    "explanation": "Одинаковые байты могут представлять разный текст в разных кодировках. Кодирование и декодирование на границе выполняй по одному контракту.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.nio.charset.StandardCharsets",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/charset/StandardCharsets.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-strict-decoder",
+    "num": "3.18",
+    "block": "java-strings",
+    "topic": "Кодировки",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "byte[] invalid = {(byte) 0x80};",
+        "var utf8 = java.nio.charset.StandardCharsets.UTF_8;",
+        "System.out.print(Integer.toHexString(new String(invalid, utf8).codePointAt(0)) + \" \");",
+        "try { utf8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)",
+        "          .decode(java.nio.ByteBuffer.wrap(invalid)); }",
+        "catch (java.nio.charset.CharacterCodingException e) { System.out.println(\"rejected\"); }"
+      ]
+    },
+    "options": [
+      "fffd rejected",
+      "80 rejected",
+      "fffd accepted",
+      "IllegalArgumentException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "fffd rejected"
+    },
+    "explanation": "new String(bytes, Charset) заменяет ошибочные последовательности. CharsetDecoder с REPORT позволяет обнаружить ошибку и отклонить импорт.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.nio.charset.CharsetDecoder",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/charset/CharsetDecoder.html"
+      },
+      {
+        "title": "Java 21 API: java.nio.charset.CodingErrorAction",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/charset/CodingErrorAction.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-utf8-bom",
+    "num": "3.19",
+    "block": "java-strings",
+    "topic": "Кодировки",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "byte[] file = {(byte)0xef, (byte)0xbb, (byte)0xbf, 65};",
+        "String s = new String(file, java.nio.charset.StandardCharsets.UTF_8);",
+        "System.out.println(s.length() + \" \" + Integer.toHexString(s.codePointAt(0)));"
+      ]
+    },
+    "options": [
+      "2 feff",
+      "1 41",
+      "4 ef",
+      "2 fffd"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2 feff"
+    },
+    "explanation": "При декодировании заданных байтов через UTF-8 последовательность EF BB BF даёт U+FEFF. String не удаляет её автоматически. Обработку BOM задаёт контракт формата или слой чтения.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.nio.charset.StandardCharsets",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/charset/StandardCharsets.html"
+      },
+      {
+        "title": "Unicode: UTF-8 and the byte order mark",
+        "url": "https://www.unicode.org/faq/utf_bom.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-builder-loop",
+    "num": "3.20",
+    "block": "java-strings",
+    "topic": "Построение строк",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "При сборке 100 000 строк отчёта код в цикле делает s += line. Нужен единственный итоговый String. Что сделать первым?",
+    "options": [
+      "Накапливать в одном StringBuilder и вызвать toString после цикла",
+      "На каждой итерации создавать новый StringBuilder из s и сразу вызывать toString",
+      "Добавить intern к промежуточным строкам",
+      "Заменить String на StringBuffer, но каждый раз вызывать toString и заново копировать накопленное"
+    ],
+    "answer": 0,
+    "explanation": "Серия s += piece строит новый накопленный результат на каждой итерации. Для большого числа небольших частей переноси накопление в один StringBuilder, а String создавай в конце. Если нужен разделитель, подойдёт join или StringJoiner.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.18.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.1"
+      },
+      {
+        "title": "Java 21 API: java.lang.StringBuilder",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuilder.html"
+      },
+      {
+        "title": "OpenJDK JEP 280",
+        "url": "https://openjdk.org/jeps/280"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-builder-snapshot",
+    "num": "3.21",
+    "block": "java-strings",
+    "topic": "Построение строк",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var b = new StringBuilder(\"A\");",
+        "String snapshot = b.toString();",
+        "b.append(\"B\");",
+        "System.out.println(snapshot + \" \" + snapshot.contentEquals(b) + \" \" + \"AB\".contentEquals(b));"
+      ]
+    },
+    "options": [
+      "A false true",
+      "AB true true",
+      "A true true",
+      "A false false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "A false true"
+    },
+    "explanation": "toString возвращает неизменяемый снимок содержимого builder. Поздняя мутация builder не меняет ранее возвращённый String. У StringBuilder равенство equals наследуется от Object; для сравнения содержимого со String есть contentEquals.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.StringBuilder",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StringBuilder.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-left-associativity",
+    "num": "3.22",
+    "block": "java-strings",
+    "topic": "Построение строк",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "System.out.println(1 + 2 + \"x\");",
+        "System.out.println(\"x\" + 1 + 2);",
+        "System.out.println(\"x\" + (1 + 2));"
+      ]
+    },
+    "options": [
+      "3x\nx12\nx3",
+      "12x\nx12\nx3",
+      "3x\nx3\nx3",
+      "3x\nx12\nx12"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "3x\nx12\nx3"
+    },
+    "explanation": "Сложение и конкатенация имеют одинаковый приоритет и группируются слева. В 1 + 2 + \"x\" сначала складываются числа. В \"x\" + 1 + 2 числовое сложение уже не происходит.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.18",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18"
+      },
+      {
+        "title": "JLS 21 §15.18.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.18.1"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-text-block-indent",
+    "num": "3.23",
+    "block": "java-strings",
+    "topic": "Построение строк",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"\"\"",
+        "        A",
+        "          B",
+        "        \"\"\";",
+        "System.out.println(s.replace(\" \", \"_\").replace(\"\\n\", \"|\"));"
+      ]
+    },
+    "options": [
+      "A|__B|",
+      "A|__B",
+      "A|B|",
+      "________A|__________B|"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "A|__B|"
+    },
+    "explanation": "Text block нормализует переносы, убирает общий служебный отступ и затем обрабатывает escapes. Закрывающий разделитель на отдельной строке сохраняет последний перенос и может участвовать в определении отступа.",
+    "sources": [
+      {
+        "title": "JLS 21 §3.10.6",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.6"
+      },
+      {
+        "title": "OpenJDK JEP 378",
+        "url": "https://openjdk.org/jeps/378"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-text-block-escape",
+    "num": "3.24",
+    "block": "java-strings",
+    "topic": "Построение строк",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"\"\"",
+        "        A\\s\\",
+        "        B",
+        "        \"\"\";",
+        "System.out.println(s.replace(\" \", \"_\").replace(\"\\n\", \"|\"));"
+      ]
+    },
+    "options": [
+      "A_B|",
+      "A_|B|",
+      "AB|",
+      "A_B"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "A_B|"
+    },
+    "explanation": "В text block действует обработка escape. \\s добавляет пробел после удаления служебных пробелов, а backslash в конце строки подавляет перевод строки.",
+    "sources": [
+      {
+        "title": "JLS 21 §3.10.6",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.6"
+      },
+      {
+        "title": "JLS 21 §3.10.7",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.7"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-split-trailing",
+    "num": "3.25",
+    "block": "java-strings",
+    "topic": "Методы String",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"a,b,,\";",
+        "System.out.println(s.split(\",\").length + \" \" + s.split(\",\", -1).length",
+        "    + \" \" + s.split(\",\", 2)[1]);"
+      ]
+    },
+    "options": [
+      "2 4 b,,",
+      "4 4 b",
+      "2 2 b,,",
+      "2 4 b"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2 4 b,,"
+    },
+    "explanation": "split(regex) равен split(regex, 0): завершающие пустые части отбрасываются. Отрицательный limit сохраняет их, положительный ограничивает количество частей и складывает остаток в последнюю.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-literal-replace",
+    "num": "3.26",
+    "block": "java-strings",
+    "topic": "Методы String",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"a.b\";",
+        "System.out.println(s.replace(\".\", \"_\") + \" \" + s.replaceAll(\".\", \"_\"));"
+      ]
+    },
+    "options": [
+      "a_b ___",
+      "a_b a_b",
+      "___ ___",
+      "___ a_b"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "a_b ___"
+    },
+    "explanation": "String.replace(CharSequence, CharSequence) воспринимает оба аргумента буквально. replaceAll трактует первый как regex, а второй обрабатывает по правилам replacement.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      },
+      {
+        "title": "Java 21 API: java.util.regex.Matcher",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Matcher.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-lines-terminal-empty",
+    "num": "3.27",
+    "block": "java-strings",
+    "topic": "Методы String",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"a\\r\\nb\\n\";",
+        "System.out.println(s.lines().count() + \" \" + \"\".lines().count() + \" \" + s.split(\"\\\\R\", -1).length);"
+      ]
+    },
+    "options": [
+      "2 0 3",
+      "3 1 3",
+      "2 1 2",
+      "2 0 2"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2 0 3"
+    },
+    "explanation": "String.lines разрезает LF, CR и CRLF, но не считает отдельную пустую строку после завершающего разделителя. Пустая строка даёт ноль строк, тогда как split с отрицательным limit сохраняет хвост.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-matches-find-lookingat",
+    "num": "3.28",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var p = java.util.regex.Pattern.compile(\"[0-9]+\");",
+        "String s = \"12abc\";",
+        "System.out.println(p.matcher(s).matches() + \" \" + p.matcher(s).lookingAt() + \" \" + p.matcher(s).find());"
+      ]
+    },
+    "options": [
+      "false true true",
+      "true true true",
+      "false false true",
+      "false true false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false true true"
+    },
+    "explanation": "matches проверяет всю область, lookingAt — совпадение в начале области, find ищет следующее совпадение. Здесь каждую проверку делает свежий Matcher.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Matcher",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Matcher.html"
+      },
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-pattern-shared",
+    "num": "3.29",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Сервис проверяет один и тот же шаблон во многих параллельных запросах. Какой вариант уменьшает повторную компиляцию и не делит состояние поиска?",
+    "options": [
+      "Хранить один Pattern и делать matcher(input) для каждого вызова",
+      "Хранить один общий Matcher и вызывать reset(input) из всех потоков без блокировки",
+      "На каждый запрос вызывать Pattern.matches(regex, input), рассчитывая на кэш Pattern",
+      "Совместно использовать один Matcher, потому что Pattern неизменяем"
+    ],
+    "answer": 0,
+    "explanation": "Pattern неизменяем и допускает совместное использование потоками. Matcher хранит состояние проверки и не потокобезопасен. Удобно скомпилировать один стабильный шаблон и создавать Matcher на вызов.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      },
+      {
+        "title": "Java 21 API: java.util.regex.Matcher",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Matcher.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-regex-literal-injection",
+    "num": "3.30",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String sep = \".\";",
+        "String[] p = \"a.b.\".split(java.util.regex.Pattern.quote(sep), -1);",
+        "System.out.println(Arrays.toString(p));"
+      ]
+    },
+    "options": [
+      "[a, b, ]",
+      "[, , , , ]",
+      "[a, b]",
+      "[a.b.]"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[a, b, ]"
+    },
+    "explanation": "В Java-литерале обратную косую черту экранирует компилятор, затем строку читает regex. Если разделитель уже пришёл как обычная строка, Pattern.quote превращает его в буквальный шаблон.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-quote-replacement",
+    "num": "3.31",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String token = \"{cost}\", value = \"$5\\\\USD\";",
+        "String s = \"pay {cost}\".replaceAll(java.util.regex.Pattern.quote(token),",
+        "    java.util.regex.Matcher.quoteReplacement(value));",
+        "System.out.println(s);"
+      ]
+    },
+    "options": [
+      "pay $5\\USD",
+      "pay 5USD",
+      "pay {cost}",
+      "IllegalArgumentException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "pay $5\\USD"
+    },
+    "explanation": "Pattern.quote защищает шаблон, Matcher.quoteReplacement — строку замены от интерпретации $ и обратной косой черты. Для двух буквальных строк проще String.replace.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      },
+      {
+        "title": "Java 21 API: java.util.regex.Matcher",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Matcher.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-absent-group",
+    "num": "3.32",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var m = java.util.regex.Pattern.compile(\"([A-Z]+)(?:-([0-9]+))?\").matcher(\"ABC\");",
+        "if (m.matches()) System.out.println(m.group(0) + \" \" + m.group(1) + \" [\" + m.group(2) + \"]\");"
+      ]
+    },
+    "options": [
+      "ABC ABC [null]",
+      "ABC ABC []",
+      "ABC null [null]",
+      "IllegalStateException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "ABC ABC [null]"
+    },
+    "explanation": "group(0) — всё совпадение, group(n) — соответствующая группа. Неучаствующая необязательная группа возвращает null. У участвующей группы может быть пустая строка.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Matcher",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Matcher.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-flags-separate",
+    "num": "3.33",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var p = java.util.regex.Pattern.compile(\"a.b\");",
+        "String s = \"a\\nb\";",
+        "System.out.println(p.matcher(s).matches() + \" \"",
+        "    + java.util.regex.Pattern.compile(\"a.b\", java.util.regex.Pattern.MULTILINE).matcher(s).matches() + \" \"",
+        "    + java.util.regex.Pattern.compile(\"a.b\", java.util.regex.Pattern.DOTALL).matcher(s).matches());"
+      ]
+    },
+    "options": [
+      "false false true",
+      "false true true",
+      "true true true",
+      "false true false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false false true"
+    },
+    "explanation": "DOTALL разрешает точке совпадать с переносом строки. MULTILINE меняет поведение ^ и $ на границах строк, но не меняет точку.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      },
+      {
+        "title": "Java 21 API: java.util.regex.Matcher",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Matcher.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-unicode-categories",
+    "num": "3.34",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"\\u0661\";",
+        "System.out.println(s.matches(\"\\\\d\") + \" \" + s.matches(\"(?U)\\\\d\") + \" \" + s.matches(\"\\\\p{Nd}\"));"
+      ]
+    },
+    "options": [
+      "false true true",
+      "true true true",
+      "false false true",
+      "false true false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false true true"
+    },
+    "explanation": "Без UNICODE_CHARACTER_CLASS сокращение \\d соответствует ASCII-цифрам. С этим флагом оно использует класс Unicode; \\p{Nd} прямо означает десятичную цифру Unicode. Выбирай набор символов по контракту.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.Character",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Character.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-quantifier-backtrack",
+    "num": "3.35",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"aaa\";",
+        "System.out.println(s.matches(\"a+a\") + \" \" + s.matches(\"a+?a\") + \" \" + s.matches(\"a++a\"));"
+      ]
+    },
+    "options": [
+      "true true false",
+      "true false false",
+      "true true true",
+      "false true false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "true true false"
+    },
+    "explanation": "Жадный квантификатор может отдать часть совпадения назад. Ленивый начинает с минимума и наращивает. Possessive квантификатор повторяет фрагмент столько раз, сколько получается в этой точке, и не отдаёт символы обратно.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-avoid-excessive-backtracking",
+    "num": "3.36",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Валидатор периодически расходует много CPU на длинных строках, которые не проходят проверку. В regex несколько вложенных повторов, совпадающих с одними и теми же фрагментами. С чего начать?",
+    "options": [
+      "Проверить лишний перебор вариантов, упростить шаблон и ограничить размер входа",
+      "Только сохранить Pattern в static final: это устранит перебор внутри Matcher",
+      "Перевести проверку на parallelStream без изменения шаблона и входа",
+      "Заменить каждый жадный квантификатор на ленивый и считать время гарантированно линейным"
+    ],
+    "answer": 0,
+    "explanation": "Вложенные или перекрывающиеся квантификаторы могут заставить движок перебирать много способов разбить один фрагмент, особенно при неудачном совпадении. Упрости неоднозначный шаблон и ограничь вход. Изменения шаблона проверяй на эквивалентность нужному формату.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-compact-strings",
+    "num": "3.37",
+    "block": "java-strings",
+    "topic": "Пул и память",
+    "type": "recall",
+    "level": "senior",
+    "question": "Почему размер строки в UTF-8, её length() и место в куче JVM нельзя считать одним числом?",
+    "answer_text": "length() считает 16-битные единицы UTF-16. UTF-8 даёт байты на границе кодирования. При включённой оптимизации Compact Strings в HotSpot строковое содержимое хранится в byte[] с признаком Latin-1 либо UTF-16. Память включает и объекты, служебные поля и выравнивание. Если вопрос о памяти процесса, измеряй на целевой JVM.",
+    "explanation": "Compact Strings влияет на внутреннее представление, публичный API сохраняет прежнюю семантику. Не оценивай размер String в памяти по length или размеру её UTF-8 представления.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 254",
+        "url": "https://openjdk.org/jeps/254"
+      },
+      {
+        "title": "Java 21 API: java.lang.String",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-java-regex-escape",
+    "num": "3.38",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "recall",
+    "level": "senior",
+    "question": "Чем отличаются Java-литералы `\"\\s\"` и `\"\\\\s\"`, если передать их в Pattern.compile на Java 21?",
+    "answer_text": "Первый Java-литерал содержит один обычный пробел: `\\s` — escape языка Java. Второй содержит обратную косую черту и букву s: `\\\\` в исходнике даёт одну косую. Pattern читает их как regex-класс whitespace; набор совпадений зависит от флагов.",
+    "explanation": "Один раз escape обрабатывает Java-компилятор, затем сам regex. Отдельный уровень есть и у replacement, если используется replaceAll.",
+    "sources": [
+      {
+        "title": "JLS 21 §3.10.7",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-3.html#jls-3.10.7"
+      },
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-strings-whole-input-boundaries",
+    "num": "3.39",
+    "block": "java-strings",
+    "topic": "Регулярные выражения",
+    "type": "recall",
+    "level": "senior",
+    "question": "Нужно проверить вход целиком. У коллеги regex с ^ и $, включён MULTILINE и вызывается find(). Почему может пройти строка, в которой только одна строка текста валидна?",
+    "answer_text": "find ищет совпадение в любом месте области. С MULTILINE якоря ^ и $ могут совпасть с границами отдельной строки. Для проверки всего входа используй matches на свежем Matcher для всего String. Если нужен поиск с явными абсолютными границами, на Matcher с областью во весь вход у Pattern есть \\A и \\z.",
+    "explanation": "matches требует совпадения всей области Matcher. У нового Matcher область охватывает весь вход. С настроенной region её границы тоже могут считаться якорями, если anchoring bounds включены.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.regex.Pattern",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Pattern.html"
+      },
+      {
+        "title": "Java 21 API: java.util.regex.Matcher",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/regex/Matcher.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
     }
   }
 ]
