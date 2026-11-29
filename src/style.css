@@ -41,6 +41,8 @@ button,.btn{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-colo
 .block .ico{font-size:26px;width:36px;text-align:center}
 .block .meta{flex:1;min-width:0}
 .block .title{font-weight:600}
+.complete-mark{display:inline-block;min-width:1.4em;border-radius:50%;background:var(--ok-bg);color:var(--c-str);
+  font-size:.85em;line-height:1.4;text-align:center;font-weight:700;vertical-align:baseline}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{min-height:40px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px}
 .chip.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}

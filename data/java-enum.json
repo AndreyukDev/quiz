@@ -50,7 +50,7 @@
     "type": "mcq",
     "level": "senior",
     "core": true,
-    "question": "Статус заказа хранится в БД как `ordinal()` (так по умолчанию делает JPA `@Enumerated`). В enum `NEW, PAID, SHIPPED` добавили `CANCELLED` между `NEW` и `PAID`. Что будет со старыми строками?",
+    "question": "Статус заказа хранится в БД как `ordinal()`. В enum `NEW, PAID, SHIPPED` добавили `CANCELLED` между `NEW` и `PAID`. Как приложение прочитает старые строки?",
     "options": [
       "Старые `PAID` прочитаются как `CANCELLED`, `SHIPPED` — как `PAID`, и без всякой ошибки",
       "Hibernate упадёт при чтении: число в колонке не совпадёт с новым enum",
@@ -58,7 +58,7 @@
       "Старые строки прочитаются как `null`"
     ],
     "answer": 0,
-    "explanation": "`ordinal()` — позиция константы в объявлении. Вставка, удаление или перестановка констант сдвигает номера, а данные в БД остаются прежними — значения молча меняют смысл.\nJavadoc `Enum.ordinal` прямо говорит, что прикладному коду он почти никогда не нужен. Храните имя (`@Enumerated(EnumType.STRING)`) или явный код в поле enum с конвертером.",
+    "explanation": "`ordinal()` — позиция константы в объявлении. Вставка, удаление или перестановка констант сдвигает номера, а данные в БД остаются прежними — значения молча меняют смысл.\nJavadoc `Enum.ordinal` прямо говорит, что прикладному коду он почти никогда не нужен. Храните имя (в JPA можно явно выбрать `@Enumerated(EnumType.STRING)`) или явный код в поле enum с конвертером.",
     "sources": [
       {
         "title": "Javadoc: Enum.ordinal",
@@ -131,7 +131,7 @@
     "type": "recall",
     "level": "senior",
     "question": "Почему enum — лучший способ сделать синглтон в чистой Java, и какие у него минусы?",
-    "answer_text": "- **Сериализация**: enum сериализуется по имени, при десериализации возвращается та же константа — не нужен `readResolve`, второй экземпляр не появится.\n- **Рефлексия**: `Constructor.newInstance` для enum бросает `IllegalArgumentException` («Cannot reflectively create enum objects»); обычный приватный конструктор рефлексией вызвать можно.\n- **Потокобезопасность** даром: экземпляр создаётся при инициализации класса, которую JVM выполняет под блокировкой.\n- **Минусы**: нельзя наследоваться от другого класса; создание при первом обращении к классу, без тонкой ленивости; плохо подменяется в тестах (жёсткая статическая зависимость). В Spring-приложении синглтон обычно — бин контекста, а не enum.",
+    "answer_text": "- **Сериализация**: enum сериализуется по имени, при десериализации возвращается та же константа — не нужен `readResolve`, второй экземпляр не появится.\n- **Рефлексия**: `Constructor.newInstance` для enum бросает `IllegalArgumentException` («Cannot reflectively create enum objects»); обычный приватный конструктор рефлексией вызвать можно.\n- **Безопасная публикация**: инициализация класса публикует одну константу на определяющий загрузчик. Изменяемое состояние внутри константы всё равно требует синхронизации.\n- **Минусы**: нельзя наследоваться от другого класса; создание при первом обращении к классу, без тонкой ленивости; плохо подменяется в тестах (жёсткая статическая зависимость). В Spring-приложении синглтон обычно — бин контекста, а не enum.",
     "explanation": "Главное: гарантии единственности экземпляра даёт сама JVM, а не код автора.",
     "sources": [
       {
@@ -158,7 +158,7 @@
     "level": "senior",
     "question": "Код, который javac генерирует для `MyEnum.values()`, при каждом вызове создаёт новый массив, поэтому в горячем цикле результат стоит закешировать.",
     "answer": true,
-    "explanation": "Верно. JLS требует лишь вернуть массив констант, но массив изменяем, поэтому отдавать внутренний нельзя: javac генерирует `return $VALUES.clone();` (видно в `javap -c`). Вызов в цикле или в часто вызываемом методе — лишние аллокации.\nОбычный приём: `private static final Op[] VALUES = values();` или `List.of(values())`, наружу — неизменяемый список.",
+    "explanation": "Верно. JLS требует лишь вернуть массив констант, но массив изменяем, поэтому отдавать внутренний нельзя: javac генерирует `return $VALUES.clone();` (видно в `javap -c`). В горячем цикле измерь цену аллокаций: JIT может устранить часть из них.\nОбычный приём: `private static final Op[] VALUES = values();` или `List.of(values())`, наружу — неизменяемый список.",
     "sources": [
       {
         "title": "JLS §8.9.3 Enum Members",
@@ -190,7 +190,7 @@
       "`EnumMap` допускает `null`-ключ, а `HashMap` — нет"
     ],
     "answer": 0,
-    "explanation": "`EnumMap` хранит значения в массиве, индекс — `ordinal()`, без хеширования и бакетов; `EnumSet` для enum до 64 констант — один `long` с битами. Итерация — в порядке объявления, что удобно для отчётов.\n`hashCode` у enum действительно идентичностный и разный между запусками, но в рамках одной JVM `HashMap` работает корректно. `EnumMap` не потокобезопасен и `null`-ключ запрещает (NPE).",
+    "explanation": "`EnumMap` хранит значения в массиве, индекс — `ordinal()`, без хеширования и бакетов; `EnumSet` для enum до 64 констант — один `long` с битами. Итерация — в порядке объявления, что удобно для отчётов.\n`hashCode` у enum действительно идентичностный и не обязан быть стабильным между запусками, но в рамках одной JVM `HashMap` работает корректно. `EnumMap` не потокобезопасен и `null`-ключ запрещает (NPE).",
     "sources": [
       {
         "title": "Javadoc: EnumMap",
@@ -238,6 +238,316 @@
     "verified": {
       "by": "adversary-agent",
       "at": "2026-11-12"
+    }
+  },
+  {
+    "id": "java-enum-constant-subclass",
+    "num": "7.8",
+    "block": "java-enum",
+    "topic": "Enum",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "enum Mode { A {}, B }",
+        "System.out.println(Mode.class.isSealed() + \" \" + Mode.A.getClass().isEnum() + \" \" + (Mode.A.getDeclaringClass() == Mode.class));"
+      ]
+    },
+    "options": [
+      "true false true",
+      "false true true",
+      "true true true",
+      "false false false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "true false true"
+    },
+    "explanation": "Если хотя бы одна константа имеет тело, объявленный enum неявно sealed. Тело создаёт анонимный подкласс, который сам не объявлен через enum. getDeclaringClass возвращает исходный enum для любой константы.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.9",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9"
+      },
+      {
+        "title": "Java 21 API: java.lang.Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.Enum",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Enum.html"
+      },
+      {
+        "title": "JLS 21 §8.9.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9.1"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-enum-name-vs-tostring",
+    "num": "7.9",
+    "block": "java-enum",
+    "topic": "Enum",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "enum State {",
+        "    OPEN;",
+        "    @Override public String toString() { return \"Доступно\"; }",
+        "}",
+        "System.out.println(State.OPEN + \" \" + State.OPEN.name() + \" \" + (State.valueOf(\"OPEN\") == State.OPEN));"
+      ]
+    },
+    "options": [
+      "Доступно OPEN true",
+      "OPEN OPEN true",
+      "Доступно Доступно true",
+      "IllegalArgumentException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "Доступно OPEN true"
+    },
+    "explanation": "name() возвращает точное имя, оно не переопределяется. toString подходит для отображения и может меняться. Enum.valueOf читает имена, поэтому для стабильного внешнего формата используй name или явный код.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Enum",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Enum.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-enum-enum-init-static",
+    "num": "7.10",
+    "block": "java-enum",
+    "topic": "Enum",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "enum Status {",
+        "    OPEN;",
+        "    static final Map<String, Status> BY_NAME = new HashMap<>();",
+        "    Status() { BY_NAME.put(name(), this); }",
+        "}"
+      ]
+    },
+    "options": [
+      "Нет: из конструктора запрещено обращаться к такому статическому полю своего enum",
+      "Да, но при создании константы будет NullPointerException",
+      "Да: final-поля всегда инициализируются перед константами",
+      "Нет: enum не может объявлять конструктор"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "explanation": "Константы конструируются раньше явно объявленных статических полей. Язык запрещает ссылаться из конструктора enum на статические поля этого enum, если это не constant variables. Таблицу можно заполнить в статическом блоке после создания констант.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.9.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9.2"
+      },
+      {
+        "title": "JLS 21 §8.9.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9.3"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-enum-constructor-access",
+    "num": "7.11",
+    "block": "java-enum",
+    "topic": "Enum",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как объявить конструктор enum Mode с аргументом int?",
+    "options": [
+      "Mode(int code) без модификатора или private Mode(int code)",
+      "public Mode(int code), если все значения объявлены в enum",
+      "protected Mode(int code), если у констант есть собственные тела",
+      "Только без аргументов: enum не поддерживает конструкторы с параметрами"
+    ],
+    "answer": 0,
+    "explanation": "Конструктор enum не бывает public или protected. Без модификатора он неявно private. Обычным new создавать константы нельзя, даже внутри самого типа.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.9",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9"
+      },
+      {
+        "title": "JLS 21 §8.9.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.9.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-enum-empty-enumset",
+    "num": "7.12",
+    "block": "java-enum",
+    "topic": "Enum",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "enum Color { RED, BLUE }",
+        "try { EnumSet.copyOf(List.<Color>of()); }",
+        "catch (IllegalArgumentException e) { System.out.print(\"IAE \"); }",
+        "var empty = EnumSet.noneOf(Color.class);",
+        "System.out.println(EnumSet.copyOf(empty));"
+      ]
+    },
+    "options": [
+      "IAE []",
+      "[]",
+      "ClassCastException",
+      "IAE IAE"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "IAE []"
+    },
+    "explanation": "Пустая обычная коллекция не несёт сведений о типе enum из-за стирания. Передай Class через noneOf. Пустой EnumSet уже несёт тип, поэтому его copyOf работает.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.EnumSet",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/EnumSet.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-enum-enum-switch-evolution",
+    "num": "7.13",
+    "block": "java-enum",
+    "topic": "Enum",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На Java 21 switch expression перечисляет все известные значения enum без default. Потребитель не перекомпилирован, а обновлённый enum передал новую ненулевую константу. Что произойдёт?",
+    "options": [
+      "Switch expression бросит MatchException",
+      "Switch expression вернёт null",
+      "Switch expression выполнит ветку первой константы",
+      "Само добавление константы всегда ломает загрузку старого потребителя"
+    ],
+    "answer": 0,
+    "explanation": "Исчерпывающий switch по enum компилируется без default, когда перечислены все известные константы. На Java 21, если при раздельной компиляции приходит новая константа и ни одна метка не подходит, switch expression бросает MatchException.",
+    "sources": [
+      {
+        "title": "JLS 21 §14.11.1.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.1.1"
+      },
+      {
+        "title": "JLS 21 §15.28.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.28.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-enum-enum-serialization",
+    "num": "7.14",
+    "block": "java-enum",
+    "topic": "Enum",
+    "type": "recall",
+    "level": "senior",
+    "question": "Почему Java-сериализация enum не создаёт второй экземпляр и что произойдёт при переименовании константы?",
+    "answer_text": "Формат сохраняет имя константы, а восстановление ищет существующее значение enum по имени. Перестановка констант этому не мешает. Если сохранённого имени больше нет, десериализация завершится ошибкой. По этой же причине сериализация не сохраняет дополнительные поля экземпляра константы.",
+    "explanation": "Нативная Java-сериализация хранит имя enum-константы. При чтении используется существующая константа по имени. Перестановка значения не мешает, а переименование может сломать чтение. Поля экземпляра в этот формат не входят.",
+    "sources": [
+      {
+        "title": "Java 21 serialization specification §1.12",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/serial-arch.html#serialization-of-enum-constants"
+      },
+      {
+        "title": "Java 21 API: java.lang.Enum",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Enum.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-enum-enumset-algebra",
+    "num": "7.15",
+    "block": "java-enum",
+    "topic": "Enum",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "enum Perm { READ, WRITE, ADMIN }",
+        "var selected = EnumSet.of(Perm.WRITE);",
+        "var remaining = EnumSet.complementOf(selected);",
+        "remaining.add(Perm.WRITE);",
+        "System.out.println(selected + \" \" + remaining);"
+      ]
+    },
+    "options": [
+      "[WRITE] [READ, WRITE, ADMIN]",
+      "[READ, WRITE, ADMIN] [READ, WRITE, ADMIN]",
+      "[WRITE] [READ, ADMIN, WRITE]",
+      "[WRITE] [READ, ADMIN]"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[WRITE] [READ, WRITE, ADMIN]"
+    },
+    "explanation": "EnumSet хранит принадлежность одному конкретному enum и обходит константы в порядке объявления. complementOf создаёт новый набор всех остальных констант. Изменения результата не меняют исходный набор.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.EnumSet",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/EnumSet.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
     }
   }
 ]

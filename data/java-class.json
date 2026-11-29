@@ -356,7 +356,7 @@
     "type": "mcq",
     "level": "senior",
     "core": true,
-    "question": "`equals` в JPA-сущности `User` начинается с `if (o == null || getClass() != o.getClass()) return false;`. `user` загружен в одной сессии (теперь отсоединён), а `proxy` — ленивый прокси той же записи из другой сессии (`getReference` или связь, Hibernate). Что вернёт `user.equals(proxy)`?",
+    "question": "`equals` в JPA-сущности `User` начинается с `if (o == null || getClass() != o.getClass()) return false;`. `user` загружен в одной сессии (теперь отсоединён), а `proxy` — ленивый прокси в виде сгенерированного подкласса User для той же записи из другой сессии (`getReference` или связь, Hibernate). Что вернёт `user.equals(proxy)`?",
     "options": [
       "`true`: прокси делегирует `getClass()` настоящей сущности",
       "`false`: класс прокси — сгенерированный наследник `User`, точное сравнение классов не проходит",
@@ -364,7 +364,7 @@
       "`NullPointerException`: у неинициализированного прокси поля `null`"
     ],
     "answer": 1,
-    "explanation": "Ленивый прокси Hibernate — сгенерированный в рантайме **подкласс** сущности. `getClass()` — `final`-метод `Object`, переопределить его нельзя, и он честно возвращает класс прокси. Поэтому `getClass() != o.getClass()` и запись «не равна сама себе».\n`instanceof` такую проверку проходит. Если нужен точный класс — `Hibernate.getClass(o)`. Внутри одной сессии такой пары не бывает: Hibernate гарантирует один Java-объект на строку. Плюс в `equals` сущности читать поля через геттеры: у прокси сами поля не заполнены.",
+    "explanation": "Для заданного наследующего прокси Object.getClass() возвращает точный класс сгенерированного подкласса. Метод final, прокси не может переопределить его. Поэтому проверка точного класса вернёт false до сравнения ID. instanceof проходит для наследника; при выборе иной стратегии равенства проверь её симметрию для реальных объектов и прокси.",
     "sources": [
       {
         "title": "Javadoc: java.lang.Object",
@@ -485,7 +485,7 @@
       "Не скомпилируется: аннотацию нельзя передавать как `Table.class`"
     ],
     "answer": 2,
-    "explanation": "У сырого типа стираются **все** дженерики в членах, даже не связанные с параметром класса. `<A extends Annotation> A getAnnotation(Class<A>)` превращается в `Annotation getAnnotation(Class)`, и присвоить результат в `Table` без каста нельзя: `incompatible types: Annotation cannot be converted to Table`.\nС `Class<?> c` код компилируется. Сырые типы оставлены для совместимости с кодом до Java 5; в новом коде их не пишут.",
+    "explanation": "У сырого типа стираются типы членов экземпляра, даже не связанные с параметром класса. `<A extends Annotation> A getAnnotation(Class<A>)` превращается в `Annotation getAnnotation(Class)`, и присвоить результат в `Table` без каста нельзя: `incompatible types: Annotation cannot be converted to Table`.\nС `Class<?> c` код компилируется. Сырые типы оставлены для совместимости с кодом до Java 5; в новом коде их не пишут.",
     "sources": [
       {
         "title": "JLS §4.8 Raw Types",
@@ -496,6 +496,401 @@
     "verified": {
       "by": "adversary-agent",
       "at": "2026-11-12"
+    }
+  },
+  {
+    "id": "java-class-class-loader-identity",
+    "num": "9.14",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Два плагина независимо определили com.example.Message в разных class loader. Почему Class.cast объекта из первого плагина к Message второго падает и как передавать сообщения?",
+    "answer_text": "Бинарного имени недостаточно: класс определяют имя и defining loader. Объект первого типа не является экземпляром второго. Вынеси общий API в загрузчик, которому оба плагина делегируют, либо передавай данные через согласованный формат. Сравни defining loader через getClassLoader при диагностике.",
+    "explanation": "Идентичность ссылочного класса в JVM включает бинарное имя и определяющий загрузчик. Два запроса к одному делегированному определению дадут общий тип, а два независимых определения — разные типы.",
+    "sources": [
+      {
+        "title": "JVMS 21 §5.3",
+        "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-5.html#jvms-5.3"
+      },
+      {
+        "title": "Java 21 API: java.lang.Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-class-dynamic-isinstance",
+    "num": "9.15",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Class<Number> type = Number.class;",
+        "System.out.println(type.isInstance(1) + \" \" + type.isInstance(null) + \" \" + type.cast(null));"
+      ]
+    },
+    "options": [
+      "true false null",
+      "false false null",
+      "true true null",
+      "NullPointerException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "true false null"
+    },
+    "explanation": "Class.isInstance — динамический аналог instanceof. Для null он возвращает false. Class.cast проверяет совместимость и пропускает null, как ссылочный cast. Для несовместимого ненулевого объекта выбрасывает ClassCastException.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-class-as-subclass",
+    "num": "9.16",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Из конфигурации получен Class<?> кандидата. Как проверить, что он совместим с Runnable, и получить Class<? extends Runnable> без unchecked cast?",
+    "options": [
+      "Вызвать candidate.asSubclass(Runnable.class)",
+      "Вызвать Runnable.class.cast(candidate)",
+      "Вызвать candidate.cast(Runnable.class)",
+      "Сравнить candidate == Runnable.class"
+    ],
+    "answer": 0,
+    "explanation": "asSubclass проверяет, что представленный тип является подтипом переданного класса или интерфейса, и уточняет статический тип токена. cast проверяет экземпляр, а не класс, который тот токен представляет.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-class-arrays-runtime",
+    "num": "9.17",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Object a = new int[0], b = new Integer[0];",
+        "System.out.println((a instanceof Object[]) + \" \" + (b instanceof Number[]) + \" \" + (a.getClass().getComponentType() == int.class));"
+      ]
+    },
+    "options": [
+      "false true true",
+      "true true true",
+      "false false true",
+      "false true false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false true true"
+    },
+    "explanation": "Массивы являются объектами. Integer[] совместим с Number[] по ковариантности ссылочных массивов. int[] совместим с Object, но не с Object[]. Компонент массива хранится в рантайме.",
+    "sources": [
+      {
+        "title": "JLS 21 §4.10.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.10.3"
+      },
+      {
+        "title": "Java 21 API: java.lang.Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-class-array-store-check",
+    "num": "9.18",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Number[] numbers = new Integer[1];",
+        "try { numbers[0] = 1.5; }",
+        "catch (ArrayStoreException e) { System.out.println(numbers.getClass().getComponentType().getSimpleName()); }"
+      ]
+    },
+    "options": [
+      "Integer",
+      "Number",
+      "Double",
+      "Не скомпилируется"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "Integer"
+    },
+    "explanation": "Статический тип Number[] позволяет записать Double, но JVM проверяет фактический тип компонента Integer. Несовместимое значение приводит к ArrayStoreException, даже без явного cast.",
+    "sources": [
+      {
+        "title": "JLS 21 §10.5",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html#jls-10.5"
+      },
+      {
+        "title": "JLS 21 §4.10.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.10.3"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-class-forname-no-init",
+    "num": "9.19",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    static class Config {",
+        "        static { System.out.print(\"init \"); }",
+        "        static int n = 1;",
+        "    }",
+        "    public static void main(String[] args) throws Exception {",
+        "        Class.forName(\"Main$Config\", false, Main.class.getClassLoader());",
+        "        System.out.print(\"loaded \");",
+        "        System.out.println(Config.n);",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "loaded init 1",
+      "init loaded 1",
+      "loaded 1",
+      "ClassNotFoundException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "loaded init 1"
+    },
+    "explanation": "Class.forName с флагом false получает класс без запроса на инициализацию. Поздний активный доступ к неконстантному полю инициирует класс. Получение токена и инициализация — разные этапы.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      },
+      {
+        "title": "JLS 21 §12.4.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.1"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-class-primitive-class-cast",
+    "num": "9.20",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "System.out.println(int.class.isInstance(1) + \" \" + Integer.class.isInstance(1) + \" \" + void.class.isPrimitive());"
+      ]
+    },
+    "options": [
+      "false true true",
+      "true true true",
+      "false true false",
+      "false false true"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false true true"
+    },
+    "explanation": "int.class имеет статический тип Class<Integer>, но представляет примитив. Class.isInstance проверяет ссылочные экземпляры, поэтому примитивный токен возвращает false даже для упакованного int. Integer.class представляет именно обёртку.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      },
+      {
+        "title": "JLS 21 §15.8.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.8.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-class-reflect-public-v-declared",
+    "num": "9.21",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class Base { public void run() {} }",
+        "class Child extends Base { private void stop() {} }",
+        "System.out.print(Child.class.getMethod(\"run\").getDeclaringClass().getSimpleName() + \" \");",
+        "System.out.println(Child.class.getDeclaredMethod(\"stop\").getDeclaringClass().getSimpleName());"
+      ]
+    },
+    "options": [
+      "Base Child",
+      "Child Child",
+      "Base Base",
+      "NoSuchMethodException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "Base Child"
+    },
+    "explanation": "getMethod ищет public, включая унаследованные. getDeclaredMethod ищет среди методов, объявленных в самом классе, включая private, но без методов предков. Нахождение не означает право вызова.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-class-binary-v-canonical",
+    "num": "9.22",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    static class Nested {}",
+        "    public static void main(String[] args) {",
+        "        System.out.println(Nested.class.getName() + \" \" + Nested.class.getCanonicalName());",
+        "        System.out.println((new Object() {}).getClass().getCanonicalName());",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "Main$Nested Main.Nested\nnull",
+      "Main.Nested Main.Nested\nnull",
+      "Main$Nested Main$Nested\nnull",
+      "Main$Nested Main.Nested\nMain.1"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "Main$Nested Main.Nested\nnull"
+    },
+    "explanation": "getName выдаёт бинарное имя обычного вложенного класса с $. getCanonicalName использует точку, если каноническое имя существует. У анонимного и локального класса канонического имени нет.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      },
+      {
+        "title": "JLS 21 §13.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-13.html#jls-13.1"
+      },
+      {
+        "title": "JLS 21 §6.7",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.7"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-class-reifiable-instanceof",
+    "num": "9.23",
+    "block": "java-class",
+    "topic": "Class, getClass и instanceof",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Дано Object value. Что можно проверить через instanceof без unchecked-приведения?",
+    "options": [
+      "value instanceof List<?>",
+      "value instanceof List<String>",
+      "value instanceof List<? extends Number>",
+      "value instanceof ArrayList<Object>"
+    ],
+    "answer": 0,
+    "explanation": "У Object не сохранён аргумент типа List. Проверка instanceof List<?> допустима и проверяет только совместимость с List. List<String> в этом контексте потребовал бы непроверяемого приведения. Из статического List<String> в ArrayList<String> ситуация иная: аргумент уже известен.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.20.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.20.2"
+      },
+      {
+        "title": "JLS 21 §5.1.6.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.6.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
     }
   }
 ]

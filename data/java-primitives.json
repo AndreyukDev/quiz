@@ -7,8 +7,8 @@
     "type": "recall",
     "level": "middle",
     "question": "Назови все 8 примитивов Java: сколько бит занимает каждый, знаковый ли он и какой у него диапазон. Сколько занимает `boolean`?",
-    "answer_text": "Целые, знаковые, в дополнительном коде:\n- `byte` — 8 бит, −128..127\n- `short` — 16 бит, −32 768..32 767\n- `int` — 32 бита, ≈ ±2,1 млрд (−2³¹..2³¹−1)\n- `long` — 64 бита, −2⁶³..2⁶³−1\n\n`char` — 16 бит, **беззнаковый**, 0..65 535: это единица UTF-16, а не «символ». Символы за пределами BMP (например, эмодзи) занимают два `char`.\n\nЧисла с плавающей точкой по IEEE 754: `float` — 32 бита (≈ 7 значащих цифр), `double` — 64 бита (≈ 15–16 цифр).\n\n`boolean` — размер **не задан** ни в JLS, ни в JVMS. Отдельной инструкции байткода для него нет: в выражениях и локальных переменных он работает как `int`. Массив `boolean[]` в HotSpot хранится как `byte[]`, по байту на элемент. Поле объекта обычно занимает 1 байт, но это деталь реализации.\n\nРазмеры фиксированы и не зависят от платформы, в отличие от C. Их можно получить в коде: `Integer.SIZE` (биты) и `Integer.BYTES` (байты).",
-    "explanation": "Размеры целых и плавающих типов фиксированы в JLS §4.2. `char` — единственный беззнаковый тип. У `boolean` размера в спецификации нет: в JVM он представлен как `int`, а массивы — как `byte[]` (JVMS §2.3.4).",
+    "answer_text": "Целые, знаковые, в дополнительном коде:\n- `byte` — 8 бит, −128..127\n- `short` — 16 бит, −32 768..32 767\n- `int` — 32 бита, ≈ ±2,1 млрд (−2³¹..2³¹−1)\n- `long` — 64 бита, −2⁶³..2⁶³−1\n\n`char` — 16 бит, **беззнаковый**, 0..65 535: это единица UTF-16, а не «символ». Символы за пределами BMP (например, эмодзи) занимают два `char`.\n\nЧисла с плавающей точкой по IEEE 754: `float` — 32 бита (≈ 7 значащих цифр), `double` — 64 бита (≈ 15–16 цифр).\n\n`boolean` — размер **не задан** ни в JLS, ни в JVMS. Отдельной инструкции байткода для него нет: в выражениях и локальных переменных он работает как `int`. В JVM для элементов boolean[] используются baload/bastore. boolean[] остаётся отдельным типом, а размер элемента в памяти зависит от реализации.\n\nРазмеры фиксированы и не зависят от платформы, в отличие от C. Их можно получить в коде: `Integer.SIZE` (биты) и `Integer.BYTES` (байты).",
+    "explanation": "Диапазоны целых и форматы float/double фиксированы в JLS §4.2. char — беззнаковый целый. Размер boolean не задан. JVM обычно кодирует скалярный boolean как int, а для boolean[] использует инструкции baload/bastore.",
     "sources": [
       {
         "title": "JLS §4.2 Primitive Types and Values",
@@ -51,7 +51,7 @@
       "(1), (2) и (4)"
     ],
     "answer": 0,
-    "explanation": "`b + 1` имеет тип `int`, и присвоить его `byte` без приведения нельзя — ошибка в (2).\nСоставное присваивание `E1 op= E2` означает `E1 = (T)(E1 op E2)` со скрытым сужающим приведением, поэтому (1) компилируется — и молча переполняется: `(byte) 310 == 54`. `b++` тоже с неявным приведением.\n(4) — константное выражение (98), которое помещается в `char`, а для констант сужение в присваивании разрешено.",
+    "explanation": "`b + 1` имеет тип `int`, и присвоить его `byte` без приведения нельзя — ошибка в (2).\nСоставное присваивание `E1 op= E2` означает `E1 = (T)(E1 op E2)` со скрытым сужающим приведением и однократным вычислением E1, поэтому (1) компилируется — и молча переполняется: `(byte) 310 == 54`. `b++` тоже с неявным приведением.\n(4) — константное выражение (98), которое помещается в `char`, а для констант сужение в присваивании разрешено.",
     "sources": [
       {
         "title": "JLS §15.26.2 Compound Assignment Operators",
@@ -182,7 +182,7 @@
     "expect": {
       "stdout": "-2147483648 -2"
     },
-    "explanation": "`Math.abs(Integer.MIN_VALUE)` возвращает сам `MIN_VALUE`: положительного 2³¹ в `int` нет. Остаток от отрицательного числа отрицателен, и шард получается `-2` → `ArrayIndexOutOfBoundsException` где-то дальше, раз на 4 миллиарда хешей.\nПравильно: `Math.floorMod(hash, n)` или `(hash & 0x7fffffff) % n`. `Math.absExact` (Java 15+) в таком случае бросит `ArithmeticException`.",
+    "explanation": "`Math.abs(Integer.MIN_VALUE)` возвращает сам `MIN_VALUE`: положительного 2³¹ в `int` нет. Остаток от отрицательного числа отрицателен, и шард получается `-2` → `ArrayIndexOutOfBoundsException` где-то дальше.\nПравильно: `Math.floorMod(hash, n)` или `(hash & 0x7fffffff) % n`. `Math.absExact` (Java 15+) в таком случае бросит `ArithmeticException`.",
     "sources": [
       {
         "title": "Javadoc: Math.abs / Math.absExact / Math.floorMod",
@@ -365,7 +365,7 @@
     "expect": {
       "stdout": "false true\ntrue false"
     },
-    "explanation": "`==` следует IEEE 754: `NaN` не равен ничему, даже себе, а `0.0 == -0.0`. `Double.equals` и `Double.compare` сравнивают битовое представление: `NaN` равен `NaN`, а `0.0` и `-0.0` различны.\nПоэтому `HashSet<Double>` находит `NaN`, а сортировка `double[]` ставит `-0.0` перед `0.0`. В своих `equals` для `double`-полей — `Double.compare`, а не `==`.",
+    "explanation": "`==` следует IEEE 754: `NaN` не равен ничему, даже себе, а `0.0 == -0.0`. `Double.equals` и `Double.compare` считают все NaN равными и различают два нуля. Double.compare ставит -0.0 перед +0.0, а NaN после любого числа.\nПоэтому `HashSet<Double>` находит `NaN`, а сортировка `double[]` ставит `-0.0` перед `0.0`. В своих `equals` для `double`-полей — `Double.compare`, а не `==`.",
     "sources": [
       {
         "title": "JLS §15.21.1 Numerical Equality Operators == and !=",
@@ -621,6 +621,401 @@
     "verified": {
       "by": "adversary-agent",
       "at": "2026-11-12"
+    }
+  },
+  {
+    "id": "java-primitives-shift-distance",
+    "num": "1.16",
+    "block": "java-primitives",
+    "topic": "Примитивы и операторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "System.out.println((1 << 32L) + \" \" + (1L << 32) + \" \" + (1 << -1));"
+      ]
+    },
+    "options": [
+      "1 4294967296 -2147483648",
+      "4294967296 4294967296 0",
+      "0 4294967296 -2147483648",
+      "1 1 0"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "1 4294967296 -2147483648"
+    },
+    "explanation": "Для int по модулю 32 берутся младшие 5 бит расстояния, для long — 6. Тип правого операнда не расширяет левый. Сдвиг int на 32 равен сдвигу на 0, а -1 для int даёт расстояние 31.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.19",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.19"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-primitives-shift-sign",
+    "num": "1.17",
+    "block": "java-primitives",
+    "topic": "Примитивы и операторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "short x = -2;",
+        "System.out.println((x >> 1) + \" \" + (x >>> 1) + \" \" + (short)(x >>> 1));"
+      ]
+    },
+    "options": [
+      "-1 2147483647 -1",
+      "-1 32767 32767",
+      "-1 -1 -1",
+      "1 2147483647 32767"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "-1 2147483647 -1"
+    },
+    "explanation": "`>>` заполняет старшие биты знаком, `>>>` — нулями. Приведение к short происходит уже после сдвига расширенного int и отбрасывает старшие биты результата.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.19",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.19"
+      },
+      {
+        "title": "JLS 21 §5.1.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.3"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-primitives-unsigned-int",
+    "num": "1.18",
+    "block": "java-primitives",
+    "topic": "Примитивы и операторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "int bits = 0xffffffff;",
+        "System.out.println((long) bits + \" \" + Integer.toUnsignedLong(bits) + \" \" + Integer.signum(Integer.compareUnsigned(bits, 1)));"
+      ]
+    },
+    "options": [
+      "-1 4294967295 1",
+      "4294967295 4294967295 1",
+      "-1 -1 -1",
+      "-1 2147483647 1"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "-1 4294967295 1"
+    },
+    "explanation": "Тип int остаётся знаковым. Integer.toUnsignedLong интерпретирует те же 32 бита как число от 0 до 2³²−1. Обычное расширение сохраняет числовое значение -1.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Integer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Integer.html"
+      },
+      {
+        "title": "JLS 21 §5.1.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-primitives-float-to-integral",
+    "num": "1.19",
+    "block": "java-primitives",
+    "topic": "Примитивы и операторы",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "System.out.println((int) Double.NaN + \" \" + (int) Double.POSITIVE_INFINITY + \" \" + (int) -1.9);"
+      ]
+    },
+    "options": [
+      "0 2147483647 -1",
+      "0 2147483647 -2",
+      "0 -1 -1",
+      "ArithmeticException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "0 2147483647 -1"
+    },
+    "explanation": "При приведении double к int NaN даёт 0, бесконечности ограничиваются пределами int, конечная дробь усекается к нулю. При дальнейшем сужении, например к byte, уже отбрасываются биты целого.",
+    "sources": [
+      {
+        "title": "JLS 21 §5.1.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.3"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-primitives-double-zero-division",
+    "num": "1.20",
+    "block": "java-primitives",
+    "topic": "double и BigDecimal",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "int zero = 0;",
+        "try { System.out.print(1 / zero); } catch (ArithmeticException e) { System.out.print(\"int \"); }",
+        "System.out.println((1.0 / -0.0) + \" \" + (0.0 / 0.0));"
+      ]
+    },
+    "options": [
+      "int -Infinity NaN",
+      "int Infinity NaN",
+      "int -Infinity 0.0",
+      "ArithmeticException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "int -Infinity NaN"
+    },
+    "explanation": "Целочисленное деление на ноль бросает ArithmeticException. Деление double использует правила IEEE 754: бесконечность со знаком или NaN для 0.0 / 0.0.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.17.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.17.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-primitives-char-constant",
+    "num": "1.21",
+    "block": "java-primitives",
+    "topic": "Примитивы и операторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли программа?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class Main {",
+        "    static void take(byte x) {}",
+        "    public static void main(String[] args) {",
+        "        final int K = 12;",
+        "        byte b = K;",
+        "        take(K);",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "Нет: take(K) требует явного приведения",
+      "Нет: byte b = K требует явного приведения",
+      "Да: K — константа и помещается в byte",
+      "Нет: обе строки требуют явного приведения"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "explanation": "Присваивание допускает сужение int-константы, если значение помещается в byte, short или char. Вызов метода такого сужения не делает. Явный (byte) K здесь допустим.",
+    "sources": [
+      {
+        "title": "JLS 21 §5.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.2"
+      },
+      {
+        "title": "JLS 21 §5.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.3"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-primitives-boolean-eager",
+    "num": "1.22",
+    "block": "java-primitives",
+    "topic": "Примитивы и операторы",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "int n = 0;",
+        "boolean a = false && ++n > 0;",
+        "boolean b = true | ++n > 0;",
+        "System.out.println(a + \" \" + b + \" \" + n);"
+      ]
+    },
+    "options": [
+      "false true 1",
+      "false true 0",
+      "false true 2",
+      "false false 1"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false true 1"
+    },
+    "explanation": "Логические & и | вычисляют обе стороны. && и || не вычисляют правую, если результат уже определён. Булев ^ всегда вычисляет обе стороны.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.22.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.22.2"
+      },
+      {
+        "title": "JLS 21 §15.23",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.23"
+      },
+      {
+        "title": "JLS 21 §15.24",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.24"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-primitives-floor-div",
+    "num": "1.23",
+    "block": "java-primitives",
+    "topic": "Примитивы и операторы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "System.out.println((-7 / 3) + \" \" + Math.floorDiv(-7, 3) + \" \" + Math.floorMod(-7, 3));"
+      ]
+    },
+    "options": [
+      "-2 -3 2",
+      "-3 -3 2",
+      "-2 -2 -1",
+      "-2 -3 -1"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "-2 -3 2"
+    },
+    "explanation": "Оператор / усекает к нулю. floorDiv округляет вниз, а floorMod согласован с floorDiv и при положительном делителе неотрицателен.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.17.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.17.2"
+      },
+      {
+        "title": "Java 21 API: java.lang.Math",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-primitives-exact-methods",
+    "num": "1.24",
+    "block": "java-primitives",
+    "topic": "Примитивы и операторы",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Как преобразовать long в int с отказом при выходе за диапазон?",
+    "options": [
+      "Вызвать Math.toIntExact(x)",
+      "Привести (int) x и ждать ArithmeticException",
+      "Вызвать Math.abs((int) x)",
+      "Проверить только x > Integer.MAX_VALUE"
+    ],
+    "answer": 0,
+    "explanation": "toIntExact проверяет диапазон, обычный (int) оставляет младшие 32 бита. addExact, subtractExact и multiplyExact проверяют переполнение своих операций. Проверку нужно делать до потери данных, а не после.",
+    "sources": [
+      {
+        "title": "JLS 21 §5.1.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.3"
+      },
+      {
+        "title": "Java 21 API: java.lang.Math",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Math.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-primitives-decimal-precision",
+    "num": "1.25",
+    "block": "java-primitives",
+    "topic": "double и BigDecimal",
+    "type": "recall",
+    "level": "senior",
+    "question": "Чем отличаются точность MathContext и масштаб BigDecimal? Сравни округление 123.456 до трёх значащих цифр и до двух цифр после точки.",
+    "answer_text": "MathContext(3, HALF_UP) сохраняет три значащих цифры во всём числе. round даёт 123. setScale(2, HALF_UP) сохраняет два знака после десятичной точки и даёт 123.46. Точность и масштаб выбираются по смыслу операции. У чисел с отрицательным scale младшие разряды находятся слева от десятичной точки.",
+    "explanation": "Precision считает значащие цифры, а scale связан с положением десятичной точки. Например, 1E+3 имеет precision 1 и scale −3.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.math.BigDecimal",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/BigDecimal.html"
+      },
+      {
+        "title": "Java 21 API: java.math.MathContext",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/math/MathContext.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
     }
   }
 ]

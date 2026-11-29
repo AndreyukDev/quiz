@@ -156,10 +156,10 @@
     "num": "4.4",
     "block": "java-equals",
     "topic": "Контракт equals и hashCode",
-    "type": "output",
+    "type": "mcq",
     "level": "senior",
     "core": true,
-    "question": "Что напечатает программа? (`hashCode` не переопределён)",
+    "question": "Класс переопределяет equals, но наследует Object.hashCode. Как оценить вывод программы?",
     "code": {
       "lang": "java",
       "text": [
@@ -182,16 +182,13 @@
       ]
     },
     "options": [
-      "1 true",
-      "2 false",
-      "2 true",
-      "1 false"
+      "Конкретный вывод не гарантирован: равные Dog могут получить разные или совпадающие identity-хеши",
+      "Всегда 2 false: разные объекты обязаны иметь разные identity-хеши",
+      "Всегда 1 true: HashSet вызывает equals для всех объектов",
+      "Код не компилируется: javac требует переопределять equals и hashCode вместе"
     ],
-    "answer": 1,
-    "expect": {
-      "stdout": "2 false"
-    },
-    "explanation": "`HashSet` сначала ищет по хешу, и только среди элементов с тем же хешем вызывает `equals`. Без переопределения `hashCode()` берётся identity-хеш, у двух разных объектов он практически всегда разный — до `equals` дело не доходит. Отсюда дубль в множестве и промах `contains`.\nПравило: переопределил `equals` — переопределяй `hashCode` по тем же полям. Проще всего — `record` или `Objects.hash(...)`.",
+    "answer": 0,
+    "explanation": "Контракт класса нарушен: равным Dog не обеспечен равный hashCode. Объекты с разными identity-хешами могут лежать отдельно и не находиться по равному ключу. Коллизия identity-хеша возможна, поэтому фиксированный ответ был бы неверен. Переопредели обе операции по согласованному набору полей.",
     "sources": [
       {
         "title": "Javadoc: java.lang.Object",
@@ -215,15 +212,15 @@
     "topic": "Контракт equals и hashCode",
     "type": "mcq",
     "level": "senior",
-    "question": "Класс переопределил `equals`, но не `hashCode`. Два объекта `a` и `b` равны по `equals`, `a` положили в `HashSet`. Что вернёт `set.contains(b)`?",
+    "question": "Два объекта равны по equals. Для HashSet на базе OpenJDK 21 у них разные hashCode, но они попали в один бакет. Что вернёт contains(b), если добавили только a и a != b?",
     "options": [
-      "Почти наверняка `false`: identity-хеши `a` и `b` разные, до `equals` дело не дойдёт",
-      "`true`: `HashSet` в итоге сравнивает элементы через `equals`",
-      "`true`, если `a` и `b` случайно попали в один бакет: внутри бакета сравнение идёт через `equals`",
-      "Не скомпилируется: `equals` и `hashCode` переопределяются только парой"
+      "false: HashMap сравнивает полный сохранённый хеш перед equals",
+      "true: одинакового бакета достаточно для вызова equals",
+      "true: HashSet сначала проходит все элементы через equals",
+      "Не скомпилируется: разные хеши равных объектов запрещены на уровне типов"
     ],
     "answer": 0,
-    "explanation": "Контракт `Object.hashCode`: равные по `equals` объекты обязаны иметь равные хеши. `HashMap` (внутри `HashSet`) выбирает бакет по хешу и сравнивает сохранённые хеши, и лишь потом вызывает `equals`.\nДаже в одном бакете узел отсеется сравнением сохранённых хешей. Совпадение самих identity-хешей возможно, поэтому «почти наверняка», а не «всегда» — баг ещё и плавающий. Ни компилятор, ни рантайм контракт не проверяют.",
+    "explanation": "Одинаковый индекс бакета не гарантирует одинакового полного хеша. В OpenJDK 21 при поиске HashMap сверяет полный преобразованный хеш перед сравнением ключей; для различных int преобразование h ^ (h >>> 16) не устраняет различие. Класс всё равно нарушает контракт Object.hashCode.",
     "sources": [
       {
         "title": "Javadoc: Object.hashCode / equals",
@@ -232,6 +229,10 @@
       {
         "title": "OpenJDK 21: HashMap.java",
         "url": "https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/util/HashMap.java"
+      },
+      {
+        "title": "OpenJDK 21: HashMap.getNode and hash",
+        "url": "https://raw.githubusercontent.com/openjdk/jdk21u/master/src/java.base/share/classes/java/util/HashMap.java"
       }
     ],
     "java_version": "21",
@@ -648,6 +649,287 @@
     "verified": {
       "by": "adversary-agent",
       "at": "2026-11-12"
+    }
+  },
+  {
+    "id": "java-equals-mutable-key",
+    "num": "4.16",
+    "block": "java-equals",
+    "topic": "Контракт equals и hashCode",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "В HashMap ключ хранит изменяемое поле code, которое используется в equals и hashCode. После вставки code меняется. Что гарантирует контракт Map?",
+    "options": [
+      "Поведение для этого ключа не определено контрактом Map",
+      "get с той же ссылкой всегда найдёт запись",
+      "Map переносит запись при следующем вызове get",
+      "Map автоматически делает защитную копию ключа"
+    ],
+    "answer": 0,
+    "explanation": "Если состояние, участвующее в equals, меняется, Map прямо не гарантирует поведение для такого ключа. В HashMap сохранённый при вставке хеш не обновляется при изменении объекта. Используй стабильный ключ, например неизменяемый ID.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Map",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.Object",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-equals-colliding-keys",
+    "num": "4.17",
+    "block": "java-equals",
+    "topic": "Контракт equals и hashCode",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "record Key(String value) {",
+        "    @Override public int hashCode() { return 0; }",
+        "}",
+        "var set = new HashSet<>(List.of(new Key(\"a\"), new Key(\"b\"), new Key(\"a\")));",
+        "System.out.println(set.size() + \" \" + set.contains(new Key(\"b\")));"
+      ]
+    },
+    "options": [
+      "2 true",
+      "1 true",
+      "3 true",
+      "2 false"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2 true"
+    },
+    "explanation": "Равные объекты обязаны иметь равный хеш, обратное неверно. Коллизия не делает разные ключи одинаковыми. Слишком слабый хеш обычно портит быстродействие, а не корректность.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Object",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html"
+      },
+      {
+        "title": "Java 21 API: java.util.HashSet",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/HashSet.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-equals-cyclic-arrays",
+    "num": "4.18",
+    "block": "java-equals",
+    "topic": "Массивы и equals",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Массив Object[] прямо или косвенно содержит ссылку на себя. Что гарантирует контракт Arrays.deepEquals и Arrays.deepHashCode для такого графа?",
+    "options": [
+      "Поведение для самоссылок не определено; для таких графов нужна явная обработка посещённых узлов",
+      "Оба метода гарантированно обходят циклы и завершаются",
+      "Оба метода гарантированно выбрасывают IllegalArgumentException",
+      "Оба метода переключаются на сравнение ссылок целиком"
+    ],
+    "answer": 0,
+    "explanation": "Контракт глубокого сравнения и хеша не определяет поведение при циклических ссылках. Для таких графов нужен свой алгоритм. deepToString имеет отдельное правило: самоссылку обозначает [...].",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Arrays",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-equals-hash-single-argument",
+    "num": "4.19",
+    "block": "java-equals",
+    "topic": "Контракт equals и hashCode",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "System.out.println(Objects.hashCode(\"A\") + \" \" + Objects.hash(\"A\") + \" \" + Objects.hashCode(null));"
+      ]
+    },
+    "options": [
+      "65 96 0",
+      "65 65 0",
+      "96 65 0",
+      "65 96 31"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "65 96 0"
+    },
+    "explanation": "Objects.hashCode(x) вызывает x.hashCode() для ненулевого x, а Objects.hash(x) хеширует массив из одного элемента. Для одного ненулевого аргумента формула массива: 31 + x.hashCode().",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Objects",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Objects.html"
+      },
+      {
+        "title": "Java 21 API: java.util.Arrays",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-equals-ordered-equality",
+    "num": "4.20",
+    "block": "java-equals",
+    "topic": "Контракт equals и hashCode",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var xs = List.of(1, 2);",
+        "var ys = List.of(2, 1);",
+        "System.out.println(xs.equals(ys) + \" \" + Set.copyOf(xs).equals(Set.copyOf(ys)) + \" \" + xs.equals(Set.copyOf(xs)));"
+      ]
+    },
+    "options": [
+      "false true false",
+      "true true true",
+      "false false false",
+      "false true true"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false true false"
+    },
+    "explanation": "List сравнивает элементы в том же порядке, Set — состав независимо от обхода. List и Set не равны друг другу даже при том же наборе значений.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.List",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html"
+      },
+      {
+        "title": "Java 21 API: java.util.Set",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Set.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-equals-identity-hash",
+    "num": "4.21",
+    "block": "java-equals",
+    "topic": "Контракт equals и hashCode",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что гарантирует System.identityHashCode(obj)?",
+    "options": [
+      "Семантику стандартного Object.hashCode независимо от переопределения в классе obj",
+      "Уникальное число для каждого живого объекта",
+      "Текущий адрес объекта, обновляемый при перемещении GC",
+      "Тот же результат, что obj.hashCode(), включая переопределение"
+    ],
+    "answer": 0,
+    "explanation": "System.identityHashCode возвращает хеш, который дал бы стандартный Object.hashCode без переопределения. Равенство хешей не доказывает идентичность; Java не обещает ни уникальность, ни соответствие адресу памяти.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.System",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.Object",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-equals-inheritance-transitivity",
+    "num": "4.22",
+    "block": "java-equals",
+    "topic": "Контракт equals и hashCode",
+    "type": "recall",
+    "level": "senior",
+    "question": "Point считает координаты единственным критерием равенства. ColorPoint ещё различает цвет. Какое свойство нарушится, если сохранить симметрию, считать бесцветную точку равной красной и синей с теми же координатами, а цветные точки считать не равными между собой?",
+    "answer_text": "Если равенство симметрично, красная точка равна обычной, а обычная равна синей. Тогда транзитивность требует равенства красной и синей, что противоречит учёту цвета. Можно выбрать один критерий на всю семью, запретить межтиповое равенство либо включить Point в ColorPoint через композицию.",
+    "explanation": "Если базовый объект равен двум объектам наследника, те тоже должны быть равны по транзитивности. Добавление значимого состояния требует общего контракта равенства, запрета сравнения с другим типом или композиции.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Object",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html"
+      },
+      {
+        "title": "JLS 21 §8.4.8.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.8.1"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-equals-deep-content-hash",
+    "num": "4.23",
+    "block": "java-equals",
+    "topic": "Массивы и equals",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Ключ хранит int[][] и сравнивает матрицу по содержимому через Arrays.deepEquals. Как реализовать hashCode?",
+    "options": [
+      "Arrays.deepHashCode(matrix), если содержимое стабильно",
+      "Arrays.hashCode(matrix), потому что он рекурсивно хеширует int[] внутри int[][]",
+      "System.identityHashCode(matrix), потому что ссылки на равные матрицы одинаковы",
+      "matrix.hashCode(), потому что массивы переопределяют hashCode по содержимому"
+    ],
+    "answer": 0,
+    "explanation": "Одинаковые вложенные массивы сравниваются через deepEquals, а соответствующий хеш — deepHashCode. Arrays.hashCode для Object[] вызывает hashCode элементов, у вложенного массива это хеш идентичности.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Arrays",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Arrays.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.Object",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
     }
   }
 ]

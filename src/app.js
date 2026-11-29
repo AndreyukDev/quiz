@@ -54,10 +54,16 @@ function shuffle(a) {
 const directions = [
   {id: 'java', title: 'Java', icon: '☕'},
   {id: 'system-design', title: 'System Design', icon: '🏗️'},
+  {id: 'git-gitlab', title: 'Git и GitLab', icon: '🔀'},
 ];
 const directionRoute = id => '#/d/' + id;
 const blocksIn = id => blocks.filter(b => b.direction === id);
 const blockById = new Map(blocks.map(b => [b.id, b]));
+function completeMark(block) {
+  return block.complete === true
+    ? '&nbsp;<span class="complete-mark" role="img" aria-label="Материал раздела готов" title="Материал раздела готов">✓</span>'
+    : '';
+}
 const codeText = c => Array.isArray(c.text) ? c.text.join('\n') : c.text;
 
 // жирный применяется поверх кода: **текст `код` текст** работает
@@ -270,10 +276,10 @@ function renderDirection(direction) {
   const pickN = blockQuestions(pick).length;
   const blockRows = list.map(b => {
     const c = counts(blockQuestions(b.id));
-    const badge = c.due ? `<span class="badge">${c.due}</span>` : `<span class="badge zero">${c.fresh ? 'новые' : '✓'}</span>`;
+    const badge = c.due ? `<span class="badge">${c.due}</span>` : `<span class="badge zero">${c.fresh ? 'новые' : 'нет срочных'}</span>`;
     return `<button class="btn block" data-act="block" data-id="${esc(b.id)}">
       <span class="ico">${esc(b.icon)}</span>
-      <span class="meta"><span class="title">${esc(b.title)}</span><br>
+      <span class="meta"><span class="title">${esc(b.title)}${completeMark(b)}</span><br>
       <span class="muted">${c.total} карт. · новых ${c.fresh} · выучено ${c.learned}</span></span>${badge}</button>`;
   }).join('');
   view(`<div class="fade">
@@ -444,7 +450,7 @@ function renderDone() {
 function renderBlock(id) {
   const b = blockById.get(id), qs = blockQuestions(id), c = counts(qs), cc = counts(coreOf(qs));
   const label = x => x.due ? `к повторению ${x.due}` : x.fresh ? `новых ${x.fresh}` : `всё повторено, дальше ${fmtDue(x.next)}`;
-  view(`<div class="fade"><div class="top"><button class="x" data-act="home" aria-label="Назад">←</button><h1 style="margin:0">${esc(b.icon)} ${esc(b.title)}</h1></div>
+  view(`<div class="fade"><div class="top"><button class="x" data-act="home" aria-label="Назад">←</button><h1 style="margin:0">${esc(b.icon)} ${esc(b.title)}${completeMark(b)}</h1></div>
     <div class="card"><span class="muted">${c.total} карт. · ядро ${c.core} · выучено ${c.learned}</span>${boxesBar(c)}</div>
     <button class="btn primary" data-act="all">Все вопросы · ${label(c)}</button>
     ${c.core ? `<button class="btn" data-act="core" style="text-align:center">★ Только ядро · ${cc.total} карт. · ${label(cc)}</button>` : ''}
@@ -494,7 +500,7 @@ function renderStats() {
     }
     const weak = [...topics.entries()].filter(([, t]) => t.w > 0).sort((a, b) => b[1].w / b[1].n - a[1].w / a[1].n).slice(0, 5);
     const acc = c.n ? Math.round((1 - c.w / c.n) * 100) + '%' : '—';
-    return `<div class="card"><div class="title" style="font-weight:600">${esc(b.icon)} ${esc(b.title)}</div>
+    return `<div class="card"><div class="title" style="font-weight:600">${esc(b.icon)} ${esc(b.title)}${completeMark(b)}</div>
       ${boxesBar(c)}
       <table><tr><th>выучено (4–7)</th><td class="n">${c.learned}/${c.total}</td></tr>
       <tr><th>к повторению сейчас</th><td class="n">${c.due}</td></tr>

@@ -150,7 +150,7 @@
     "level": "senior",
     "question": "`Long x = 1000L; long y = 1000L;` — выражение `x == y` сравнивает ссылки, поэтому вне кеша (-128..127) даст `false`.",
     "answer": false,
-    "explanation": "Неверно. Если один операнд `==` примитив, а другой обёртка, обёртка распаковывается и сравниваются значения: `x == y` — `true`. Ссылки сравниваются, только когда оба операнда ссылочные (`Long == Long`).\nОбратная сторона: если `x == null`, распаковка бросит NPE.",
+    "explanation": "Неверно. Если один операнд `==` примитив, а другой обёртка, обёртка распаковывается и сравниваются значения: `x == y` — `true`. Ссылки сравниваются, только когда оба операнда ссылочные (`Long == Long`).\nОбратная сторона: если в x лежит null, сравнение x == y с примитивом бросит NPE. Отдельная проверка x == null безопасна.",
     "sources": [
       {
         "title": "JLS §15.21.1 Numerical Equality Operators == and !=",
@@ -175,7 +175,7 @@
     "type": "output",
     "level": "senior",
     "core": true,
-    "question": "Что напечатает код?",
+    "question": "Что напечатает код на OpenJDK 21 с настройками по умолчанию?",
     "code": {
       "lang": "java",
       "text": [
@@ -195,7 +195,7 @@
     "expect": {
       "stdout": "true false false"
     },
-    "explanation": "`x == y`: один операнд примитив → `x` распаковывается, сравниваются числа (`long` и `int`) → `true`. `x == z`: оба `Long` → сравнение **ссылок**; 147 вне кеша −128..127, объекты разные → `false`.\n`x.equals(y)`: `y` упаковывается в `Integer`, а `Long.equals` требует `Long` → `false`. Та же ловушка в `Map<Long, …>.get(1)`.",
+    "explanation": "`x == y`: один операнд примитив → `x` распаковывается, сравниваются числа (`long` и `int`) → `true`. `x == z`: оба `Long` → сравнение **ссылок**; на OpenJDK 21 с настройками по умолчанию 147 вне кеша −128..127, объекты разные → `false`.\n`x.equals(y)`: `y` упаковывается в `Integer`, а `Long.equals` требует `Long` → `false`. Та же ловушка в `Map<Long, …>.get(1)`.",
     "sources": [
       {
         "title": "JLS §15.21.1 Numerical Equality Operators == and !=",
@@ -263,7 +263,7 @@
     "type": "output",
     "level": "senior",
     "core": true,
-    "question": "Что напечатает код (JVM без доп. флагов)?",
+    "question": "Что напечатает код на OpenJDK 21 с настройками по умолчанию?",
     "code": {
       "lang": "java",
       "text": [
@@ -282,7 +282,7 @@
     "expect": {
       "stdout": "true false true"
     },
-    "explanation": "Автоупаковка идёт через `Integer.valueOf`, а он гарантированно кеширует значения от -128 до 127 (§5.1.7). `127` — один и тот же объект, `128` — два разных, и `==` сравнивает ссылки.\nВерхнюю границу кеша можно поднять (`-XX:AutoBoxCacheMax`), и тогда `c == d` станет `true` — поэтому код, «работающий на тестах», ломается на реальных id. Обёртки сравнивают только через `equals` или после явной распаковки.",
+    "explanation": "javac использует Integer.valueOf. JLS гарантирует идентичность при упаковке констант int в диапазоне −128…127, а Integer.valueOf гарантирует кэш в этом диапазоне и для вычисленных значений. Здесь 128 лежит за пределами кэша OpenJDK по умолчанию. Более широкий кэш допустим, поэтому сравнивай значения, а не ссылки.",
     "sources": [
       {
         "title": "JLS §5.1.7 Boxing Conversion",
@@ -306,7 +306,7 @@
     "topic": "Кеш Integer",
     "type": "output",
     "level": "senior",
-    "question": "Что напечатает код?",
+    "question": "Что напечатает код на OpenJDK 21 с настройками по умолчанию?",
     "code": {
       "lang": "java",
       "text": [
@@ -328,7 +328,7 @@
     "expect": {
       "stdout": "false true 128"
     },
-    "explanation": "`Integer` неизменяемый: `a--` не меняет объект, а распаковывает значение, вычитает 1 и **упаковывает заново** через `Integer.valueOf(127)` (JLS §15.14.3). Переменная `a` начинает ссылаться на другой объект, а `c` по-прежнему указывает на старый со значением 128.\n128 вне гарантированного кеша −128..127 → два разных объекта, `false`. После декремента 127 берётся из кеша, у `a` и `b` один и тот же объект → `true`. Тот же `==` даёт разный результат в зависимости от значения, поэтому обёртки сравнивают только через `equals`.",
+    "explanation": "Декремент распаковывает a, вычитает единицу и заново упаковывает результат. c сохраняет прежнюю ссылку. В OpenJDK 21 по умолчанию 128 не кэшируется, а 127 переиспользуется через Integer.valueOf. JLS даёт гарантию совпадения для упаковки константных выражений, а переиспользование вычисленного 127 здесь следует из Integer.valueOf, который вызывает javac.",
     "sources": [
       {
         "title": "JLS §15.14.3 Postfix Decrement Operator --",
@@ -356,7 +356,7 @@
     "topic": "Кеш Integer",
     "type": "output",
     "level": "senior",
-    "question": "Что напечатает код на JDK 21?",
+    "question": "Что напечатает код на OpenJDK 21 с настройками по умолчанию?",
     "code": {
       "lang": "java",
       "text": [
@@ -375,7 +375,7 @@
     "expect": {
       "stdout": "true false"
     },
-    "explanation": "Автоупаковка идёт через `valueOf`. JLS гарантирует одинаковую ссылку при упаковке **констант** `boolean`, `char` до `\\u007f` и целых `byte`/`short`/`int`/`long` в −128..127, а javadoc `Integer.valueOf`/`Long.valueOf` — для любых значений из этого диапазона. Поэтому `Long` 127 из кеша → `true`.\nДля `float` и `double` спецификация кеш не требует, и в OpenJDK 21 его нет: `Double.valueOf(1.0)` каждый раз создаёт новый объект → `false`. Обёртки всегда сравнивают через `equals`.",
+    "explanation": "JLS гарантирует одинаковую ссылку при упаковке констант boolean, char до 127 и целых byte/short/int/long в −128…127. javac использует valueOf. Java 21 API гарантирует кэш −128…127 у Integer.valueOf(int) и Long.valueOf(long) и для вычисленных аргументов. Для double общей гарантии нет, а Double.valueOf в OpenJDK 21 не кэширует.",
     "sources": [
       {
         "title": "JLS §5.1.7 Boxing Conversion",
@@ -403,7 +403,7 @@
     "topic": "Кеш Integer",
     "type": "mcq",
     "level": "senior",
-    "question": "`Integer a = 1000, b = 1000;` В проде `a == b` даёт `true`, а в тестах — `false`. Код одинаковый. Почему?",
+    "question": "На HotSpot с OpenJDK 21 `Integer a = 1000, b = 1000;` в проде даёт `a == b` → true, а на локальной JVM с кэшем по умолчанию → false. Какое различие настроек это объясняет?",
     "options": [
       "Прод запущен с `-XX:AutoBoxCacheMax=…` (или `-Djava.lang.Integer.IntegerCache.high`): кеш `Integer` расширен, и 1000 попадает в него",
       "В проде C2 скомпилировал метод и заменил `==` на сравнение значений",
@@ -411,7 +411,7 @@
       "`==` на обёртках недетерминирован: зависит от того, успел ли GC объединить одинаковые объекты"
     ],
     "answer": 0,
-    "explanation": "JLS гарантирует общую ссылку только для −128..127; верхнюю границу кеша `Integer` можно поднять флагом `-XX:AutoBoxCacheMax` (флаг C2, в обычных сборках HotSpot есть) или свойством `-Djava.lang.Integer.IntegerCache.high`. Влияет только на `Integer`: у `Long`/`Short`/`Byte`/`Character` границы фиксированы.\nJIT семантику `==` не меняет, GC объекты не объединяет. Мораль: код с `==` на обёртках работает «случайно» и зависит от флагов — только `equals`.",
+    "explanation": "HotSpot позволяет расширить кэш Integer флагом -XX:AutoBoxCacheMax или внутренним свойством IntegerCache.high. За пределами гарантированного диапазона JLS не требует ни совпадения, ни различия ссылок. JIT и GC не могут поменять наблюдаемый результат сравнения уже созданных ссылок.",
     "sources": [
       {
         "title": "JLS §5.1.7 Boxing Conversion",
@@ -426,6 +426,276 @@
     "verified": {
       "by": "adversary-agent",
       "at": "2026-11-12"
+    }
+  },
+  {
+    "id": "java-boxing-portable-boxing",
+    "num": "2.11",
+    "block": "java-boxing",
+    "topic": "Кеш Integer",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Что переносимо гарантировано для идентичности упакованных значений?",
+    "options": [
+      "Для двух упаковок константы int 127 ссылки совпадают",
+      "Две упаковки константы int 128 всегда дают разные ссылки",
+      "JLS гарантирует общую ссылку при упаковке вычисленного int 127",
+      "Long.valueOf(128L) всегда выделяет новый объект"
+    ],
+    "answer": 0,
+    "explanation": "Гарантия языка относится к результатам константных выражений и фиксированным диапазонам. Конкретные valueOf могут давать дополнительные гарантии. Недокументированную идентичность не стоит использовать как часть логики программы.",
+    "sources": [
+      {
+        "title": "JLS 21 §5.1.7",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.7"
+      },
+      {
+        "title": "Java 21 API: java.lang.Integer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Integer.html"
+      },
+      {
+        "title": "Java 21 API: java.lang.Long",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Long.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-boxing-widen-box",
+    "num": "2.12",
+    "block": "java-boxing",
+    "topic": "Автораспаковка и NPE",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Скомпилируется ли код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "int n = 7;",
+        "Number a = n;",
+        "long b = Integer.valueOf(n);",
+        "Long c = n;"
+      ]
+    },
+    "options": [
+      "Нет: Long c = n недопустимо",
+      "Нет: Number a = n недопустимо",
+      "Нет: long b = Integer.valueOf(n) недопустимо",
+      "Да: все три присваивания допустимы"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "explanation": "Контекст присваивания позволяет распаковку с расширением примитива или упаковку с расширением ссылки. Расширение примитива с последующей упаковкой в Long в этом контексте не разрешено.",
+    "sources": [
+      {
+        "title": "JLS 21 §5.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-boxing-nullable-boolean",
+    "num": "2.13",
+    "block": "java-boxing",
+    "topic": "Автораспаковка и NPE",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Boolean flag = null;",
+        "System.out.println(false && flag);",
+        "try { System.out.println(true && flag); } catch (NullPointerException e) { System.out.println(\"NPE\"); }",
+        "System.out.println(Boolean.TRUE.equals(flag));"
+      ]
+    },
+    "options": [
+      "false\nNPE\nfalse",
+      "NPE\nNPE\nfalse",
+      "false\nfalse\nfalse",
+      "false\nNPE\nNPE"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false\nNPE\nfalse"
+    },
+    "explanation": "&& вычисляет правую часть только при true слева. && во втором выражении распаковывает null, а Boolean.TRUE.equals принимает null и возвращает false.",
+    "sources": [
+      {
+        "title": "JLS 21 §5.1.8",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.8"
+      },
+      {
+        "title": "JLS 21 §15.23",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.23"
+      },
+      {
+        "title": "Java 21 API: java.lang.Boolean",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Boolean.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-boxing-map-present-null",
+    "num": "2.14",
+    "block": "java-boxing",
+    "topic": "Автораспаковка и NPE",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Map<String, Integer> m = new HashMap<>();",
+        "m.put(\"x\", null);",
+        "try { int n = m.getOrDefault(\"x\", 5); System.out.println(n); }",
+        "catch (NullPointerException e) { System.out.println(\"NPE\"); }",
+        "System.out.println(m.getOrDefault(\"y\", 5));"
+      ]
+    },
+    "options": [
+      "NPE\n5",
+      "5\n5",
+      "0\n5",
+      "NPE\nNPE"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "NPE\n5"
+    },
+    "explanation": "getOrDefault возвращает значение существующего ключа, включая null. Подстановка значения по умолчанию происходит лишь при отсутствии отображения. При присваивании в int null распаковывается.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.Map",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html"
+      },
+      {
+        "title": "JLS 21 §5.1.8",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.1.8"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-boxing-var-boxing",
+    "num": "2.15",
+    "block": "java-boxing",
+    "topic": "Автораспаковка и NPE",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var a = 1;",
+        "var b = Integer.valueOf(1);",
+        "b = null;",
+        "a = null;"
+      ]
+    },
+    "options": [
+      "Нет: только a = null недопустимо",
+      "Нет: только b = null недопустимо",
+      "Нет: оба присваивания null недопустимы",
+      "Да: var всегда выводит ссылочный тип"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "explanation": "var выводит тип из инициализатора. У литерала 1 тип int, а у Integer.valueOf(1) — Integer. Примитив не может содержать null.",
+    "sources": [
+      {
+        "title": "JLS 21 §14.4.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.4.1"
+      },
+      {
+        "title": "JLS 21 §5.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-5.html#jls-5.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-boxing-value-based-lock",
+    "num": "2.16",
+    "block": "java-boxing",
+    "topic": "Кеш Integer",
+    "type": "recall",
+    "level": "senior",
+    "question": "Почему synchronized (Integer.valueOf(orderId)) не даёт надёжную блокировку на заказ?",
+    "answer_text": "Число не определяет стабильную идентичность монитора. Повторные boxing/valueOf могут вернуть разные ссылки, а кэш может разделить ссылку между независимыми участками кода. javac предупреждает о синхронизации на value-based типе. Для lock по ключу используй управляемый реестр мониторов или striped locks.",
+    "explanation": "Обёртки — value-based классы. Один ID за пределами кэша может дать разные объекты, а кэш может связать независимые участки кода, которым случайно досталось одно числовое значение. Для блокировки нужен объект с контролируемой идентичностью.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Integer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Integer.html"
+      },
+      {
+        "title": "JEP 390: Warnings for Value-Based Classes",
+        "url": "https://openjdk.org/jeps/390"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-boxing-parse-vs-valueof",
+    "num": "2.17",
+    "block": "java-boxing",
+    "topic": "Кеш Integer",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какое утверждение о разборе числа верно?",
+    "options": [
+      "parseInt возвращает int, а valueOf(String) возвращает Integer",
+      "parseInt возвращает null при неверной строке",
+      "valueOf(String) возвращает int и всегда выделяет объект",
+      "getInteger(\"42\") разбирает строку \"42\" как десятичное число"
+    ],
+    "answer": 0,
+    "explanation": "parseInt возвращает int, valueOf(String) — Integer. Оба отвергают неподходящее представление. Integer.getInteger читает свойство JVM, поэтому не заменяет парсинг строки.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Integer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Integer.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
     }
   }
 ]

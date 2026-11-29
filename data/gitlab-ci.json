@@ -1,0 +1,621 @@
+[
+  {
+    "id": "gitlab-ci-workflow-before-jobs",
+    "num": "15.1",
+    "block": "gitlab-ci",
+    "topic": "Запуск pipeline",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Запушили тег v1.2.0. Файл CI ниже — весь конфиг. Будет ли создан pipeline и запустится ли release?",
+    "code": {
+      "lang": "yaml",
+      "text": [
+        "workflow:",
+        "  rules:",
+        "    - if: '$CI_COMMIT_TAG'",
+        "      when: never",
+        "    - when: always",
+        "release:",
+        "  script: echo release",
+        "  rules:",
+        "    - if: '$CI_COMMIT_TAG'"
+      ]
+    },
+    "options": [
+      "Pipeline не создастся, release не запустится",
+      "Pipeline создастся, и release запустится, потому что его правило точно совпало",
+      "Pipeline создастся, но release будет ручным",
+      "Pipeline создастся, потому что в job правила имеют приоритет над workflow"
+    ],
+    "answer": 0,
+    "explanation": "`workflow:rules` решает, создавать ли pipeline, до правил jobs. Событие push тега совпадает с первым правилом и получает when: never. Job уже нечего включать.",
+    "sources": [
+      {
+        "title": "GitLab CI: workflow",
+        "url": "https://docs.gitlab.com/ci/yaml/workflow/"
+      },
+      {
+        "title": "GitLab CI: job rules",
+        "url": "https://docs.gitlab.com/ci/jobs/job_rules/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-first-match",
+    "num": "15.2",
+    "block": "gitlab-ci",
+    "topic": "Запуск pipeline",
+    "type": "mcq",
+    "level": "senior",
+    "question": "При push в обычную ветку pipeline уже разрешён. Какой статус у job test до выполнения?",
+    "code": {
+      "lang": "yaml",
+      "text": [
+        "test:",
+        "  script: echo test",
+        "  rules:",
+        "    - if: '$CI_COMMIT_BRANCH'",
+        "      when: manual",
+        "    - when: on_success"
+      ]
+    },
+    "options": [
+      "Job включён как ручной",
+      "Job запускается автоматически из-за последнего правила",
+      "Job не включается, потому что when: manual действует только в MR",
+      "Pipeline отклоняется из-за двух применимых правил"
+    ],
+    "answer": 0,
+    "explanation": "Правила просматриваются сверху вниз до первого совпадения. В branch pipeline CI_COMMIT_BRANCH задана, поэтому применяется when: manual. Последнее правило уже не рассматривается.",
+    "sources": [
+      {
+        "title": "GitLab CI: job rules",
+        "url": "https://docs.gitlab.com/ci/jobs/job_rules/"
+      },
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-source-event",
+    "num": "15.3",
+    "block": "gitlab-ci",
+    "topic": "Запуск pipeline",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Нужна job, которая запускается только в merge request pipelines, даже если в ту же ветку приходит обычный push. Какое значение проверить в rules:if?",
+    "options": [
+      "`$CI_PIPELINE_SOURCE == \"merge_request_event\"`",
+      "`$CI_PIPELINE_SOURCE == \"push\"`",
+      "`$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH`",
+      "`$CI_COMMIT_TAG`"
+    ],
+    "answer": 0,
+    "explanation": "CI_PIPELINE_SOURCE описывает событие запуска. Для merge request pipeline используют merge_request_event. CI_COMMIT_BRANCH описывает ветку и не служит селектором MR.",
+    "sources": [
+      {
+        "title": "GitLab CI: job rules",
+        "url": "https://docs.gitlab.com/ci/jobs/job_rules/"
+      },
+      {
+        "title": "GitLab CI: merge request pipelines",
+        "url": "https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-duplicate-pipelines",
+    "num": "15.4",
+    "block": "gitlab-ci",
+    "topic": "Запуск pipeline",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Push в ветку с открытым MR создаёт и branch, и MR pipeline. Ветки без MR должны и дальше запускать branch pipeline. Какое изменение решит задачу на уровне создания pipeline?",
+    "options": [
+      "В workflow:rules разрешить MR pipeline, а push в ветку с открытым MR исключить",
+      "Всегда исключать все branch pipelines, независимо от наличия MR",
+      "Добавить when: always последним правилом ко всем jobs",
+      "Добавить interruptible: true ко всем jobs"
+    ],
+    "answer": 0,
+    "explanation": "Разреши merge_request_event и подави branch pipeline с открытым MR именно для источника push: CI_COMMIT_BRANCH, CI_OPEN_MERGE_REQUESTS и CI_PIPELINE_SOURCE == \"push\". Сохрани правило для остальных branch push. Ограничение источника защищает другие способы запуска.",
+    "sources": [
+      {
+        "title": "GitLab CI: workflow",
+        "url": "https://docs.gitlab.com/ci/yaml/workflow/"
+      },
+      {
+        "title": "GitLab CI: job rules",
+        "url": "https://docs.gitlab.com/ci/jobs/job_rules/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-changes-no-push",
+    "num": "15.5",
+    "block": "gitlab-ci",
+    "topic": "Запуск pipeline",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В scheduled pipeline есть job с rules:changes: [src/**/*], без compare_to. В репозиторий ничего не пушили. Совпадёт ли это правило, если других условий в нём нет?",
+    "options": [
+      "Да, без push-события changes без compare_to считается совпавшим",
+      "Нет, без push список изменений обязательно пуст",
+      "Только если job стоит в первом stage",
+      "GitLab не разрешает rules:changes в scheduled pipeline"
+    ],
+    "answer": 0,
+    "explanation": "Без связанного push-события rules:changes без compare_to считается совпавшим. Чтобы сравнивать с нужной веткой для такого запуска, явно укажи базу сравнения и при необходимости отфильтруй источник через rules:if.",
+    "sources": [
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      },
+      {
+        "title": "GitLab CI: job rules",
+        "url": "https://docs.gitlab.com/ci/jobs/job_rules/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-manual-defaults",
+    "num": "15.6",
+    "block": "gitlab-ci",
+    "topic": "Запуск pipeline",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Одна job объявляет when: manual на верхнем уровне, другая получает when: manual из совпавшего rules-правила. allow_failure нигде не задан. Какая по умолчанию блокирует продвижение pipeline, пока её не запустят?",
+    "options": [
+      "Та, где when: manual находится в совпавшем rules-правиле",
+      "Та, где when: manual задан на верхнем уровне",
+      "Обе ручные jobs одинаково блокируют pipeline",
+      "Ни одна, потому что manual всегда означает необязательную job"
+    ],
+    "answer": 0,
+    "explanation": "Для верхнеуровневого when: manual значение allow_failure по умолчанию true. Для when: manual внутри rules — false. Явное allow_failure позволяет зафиксировать семантику и сделать её видимой в конфиге.",
+    "sources": [
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      },
+      {
+        "title": "GitLab CI: control job behavior",
+        "url": "https://docs.gitlab.com/ci/jobs/job_control/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-needs-bypass-stage",
+    "num": "15.7",
+    "block": "gitlab-ci",
+    "topic": "Порядок jobs",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "compile уже успешно закончилась. Независимая docs всё ещё выполняется в том же stage. audit связана через needs только с compile, а Runner свободен. Когда может стартовать audit?",
+    "code": {
+      "lang": "yaml",
+      "text": [
+        "stages: [build, test]",
+        "compile:",
+        "  stage: build",
+        "  script: echo compile",
+        "docs:",
+        "  stage: build",
+        "  script: echo docs",
+        "audit:",
+        "  stage: test",
+        "  needs: [compile]",
+        "  script: echo audit"
+      ]
+    },
+    "options": [
+      "Сразу после успешной compile, не дожидаясь docs",
+      "Только после завершения всех jobs в stage build",
+      "Одновременно с compile, потому что needs отключает ожидание",
+      "Только после ручного подтверждения"
+    ],
+    "answer": 0,
+    "explanation": "needs задаёт явные зависимости. Как только compile завершилась, audit может стартовать, хотя другая job предыдущего stage ещё работает.",
+    "sources": [
+      {
+        "title": "GitLab CI: needs",
+        "url": "https://docs.gitlab.com/ci/yaml/needs/"
+      },
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-optional-needs",
+    "num": "15.8",
+    "block": "gitlab-ci",
+    "topic": "Порядок jobs",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Job docs отсутствует в branch pipeline по rules. Job package должна ждать docs, если она есть, и создаваться, если её нет. Как описать зависимость?",
+    "options": [
+      "Задать в needs запись с job: docs и optional: true",
+      "Поставить allow_failure: true у package и оставить needs: [docs]",
+      "Поставить when: always у package, не меняя needs",
+      "Заменить needs: [docs] на dependencies: [docs] и ожидать того же порядка"
+    ],
+    "answer": 0,
+    "explanation": "Условно отсутствующая mandatory dependency может помешать созданию pipeline. needs:optional оставляет ожидание, когда job включена, и убирает зависимость, когда её нет.",
+    "sources": [
+      {
+        "title": "GitLab CI: needs",
+        "url": "https://docs.gitlab.com/ci/yaml/needs/"
+      },
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-cache-v-artifacts",
+    "num": "15.9",
+    "block": "gitlab-ci",
+    "topic": "Кеш и артефакты",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "compile собрала app.jar. Следующая job в том же pipeline должна прогнать тесты именно на этой сборке. Зависимости Maven можно переиспользовать между pipelines. Как разделить эти файлы?",
+    "options": [
+      "app.jar передать как artifact, зависимости Maven хранить в cache",
+      "app.jar хранить в cache, а зависимости Maven передавать как artifact каждого запуска",
+      "Оба хранить в cache с постоянным общим ключом",
+      "Достаточно положить app.jar в рабочую директорию compile"
+    ],
+    "answer": 0,
+    "explanation": "Артефакт передаёт результат конкретной job. Кеш ускоряет повторные запуски и может отсутствовать или быть переиспользован. Корректность job не должна зависеть от наличия кеша. Для Maven положи локальный репозиторий под рабочую папку проекта, чтобы указать его в cache:paths.",
+    "sources": [
+      {
+        "title": "GitLab CI: cache and artifacts",
+        "url": "https://docs.gitlab.com/ci/caching/"
+      },
+      {
+        "title": "GitLab CI: job artifacts",
+        "url": "https://docs.gitlab.com/ci/jobs/job_artifacts/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-needs-artifacts",
+    "num": "15.10",
+    "block": "gitlab-ci",
+    "topic": "Кеш и артефакты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "compile публикует app.jar, schema публикует schema.json. Обе jobs успешны. Что из их артефактов автоматически скачает verify ниже?",
+    "code": {
+      "lang": "yaml",
+      "text": [
+        "verify:",
+        "  stage: test",
+        "  needs:",
+        "    - job: compile",
+        "      artifacts: true",
+        "    - job: schema",
+        "      artifacts: false",
+        "  script: echo verify"
+      ]
+    },
+    "options": [
+      "Только app.jar",
+      "И app.jar, и schema.json, потому что обе jobs в needs",
+      "Только schema.json, потому что она последняя в needs",
+      "Ничего, потому что artifacts нужно настраивать и у verify"
+    ],
+    "answer": 0,
+    "explanation": "С needs job скачивает артефакты из перечисленных jobs, где artifacts включены. Она дождётся обеих, но для schema передача файлов отключена.",
+    "sources": [
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      },
+      {
+        "title": "GitLab CI: job artifacts",
+        "url": "https://docs.gitlab.com/ci/jobs/job_artifacts/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-artifact-retention",
+    "num": "15.11",
+    "block": "gitlab-ci",
+    "topic": "Кеш и артефакты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Пакет app.jar понадобится через месяц. У job стоит artifacts:expire_in: 1 day. На той же ветке постоянно появляются более свежие успешные pipelines. Что выбрать для гарантированно доступного релизного пакета?",
+    "options": [
+      "Опубликовать версионированный пакет в реестре с подходящей политикой хранения",
+      "Положиться на сохранение всех артефактов успешных pipelines",
+      "Перенести пакет в общий cache и считать доступность гарантированной",
+      "Повысить allow_failure, чтобы артефакт хранился дольше"
+    ],
+    "answer": 0,
+    "explanation": "Политика хранения job artifacts и удержание последнего успешного набора не дают гарантии для произвольной старой сборки. Для релизного пакета используй явно управляемое хранение с нужным сроком и идентификатором версии.",
+    "sources": [
+      {
+        "title": "GitLab CI: job artifacts",
+        "url": "https://docs.gitlab.com/ci/jobs/job_artifacts/"
+      },
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-junit-report",
+    "num": "15.12",
+    "block": "gitlab-ci",
+    "topic": "Кеш и артефакты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Тестовый инструмент создал junit.xml с проваленным тестом, но скрипт принудительно завершил job с кодом 0. Что даст публикация файла через artifacts:reports:junit?",
+    "options": [
+      "GitLab покажет результаты тестов, но сам отчёт не изменит успешный статус job",
+      "Job обязательно станет failed после разбора junit.xml",
+      "Отчёт проигнорируется: JUnit reports принимаются только у упавших jobs",
+      "GitLab автоматически повторно запустит провалившийся тест"
+    ],
+    "answer": 0,
+    "explanation": "JUnit report показывает результаты тестов в интерфейсе. Статус job зависит от команды. Чтобы тесты блокировали pipeline, сохрани ненулевой код выхода тестового запуска и опубликуй отчёт.",
+    "sources": [
+      {
+        "title": "GitLab CI: unit test reports",
+        "url": "https://docs.gitlab.com/ci/testing/unit_test_reports/"
+      },
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-include-extends-array",
+    "num": "15.13",
+    "block": "gitlab-ci",
+    "topic": "Конфигурация CI",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Шаблон .base загружен через include. Какой список script выполнит verify?",
+    "code": {
+      "lang": "yaml",
+      "text": [
+        ".base:",
+        "  script:",
+        "    - echo setup",
+        "verify:",
+        "  extends: .base",
+        "  script:",
+        "    - echo verify"
+      ]
+    },
+    "options": [
+      "Только echo verify",
+      "Сначала echo setup, потом echo verify",
+      "Только echo setup, потому что определение пришло из include",
+      "Конфиг недействителен: при extends нельзя менять script"
+    ],
+    "answer": 0,
+    "explanation": "include подключает конфигурацию, extends сливает отображения по ключам. Массивы script не конкатенируются. Список из job заменяет родительский.",
+    "sources": [
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      },
+      {
+        "title": "GitLab CI: YAML optimization and merge details",
+        "url": "https://docs.gitlab.com/ci/yaml/yaml_optimization/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-runner-tag-matching",
+    "num": "15.14",
+    "block": "gitlab-ci",
+    "topic": "Отладка CI",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Job с tags: [linux, docker] висит pending. Доступны два подходящих по остальным условиям Runner: один объявляет только linux, второй только docker. Почему job не стартует?",
+    "options": [
+      "Нужен один Runner, у которого есть и linux, и docker",
+      "Runner с linux должен взять job, потому что linux указан первым",
+      "Оба Runner должны одновременно обслуживать job",
+      "Нужно поставить stages: [linux, docker] для маршрутизации job"
+    ],
+    "answer": 0,
+    "explanation": "GitLab ищет один Runner со всеми тегами job. Объединять теги нескольких Runner он не будет. Дополнительные теги на самом Runner допустимы.",
+    "sources": [
+      {
+        "title": "GitLab CI: runner configuration and tags",
+        "url": "https://docs.gitlab.com/ci/runners/configure_runners/"
+      },
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-variable-precedence",
+    "num": "15.15",
+    "block": "gitlab-ci",
+    "topic": "Переменные CI",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В настройках проекта задана переменная MODE=project. В YAML сама job задаёт MODE=job. Обе доступны этому запуску, других источников MODE нет. Что получит скрипт?",
+    "options": [
+      "`project`: значение из настроек проекта",
+      "`job`: ближайшее к скрипту определение всегда выигрывает",
+      "Пустое значение из-за конфликта определений",
+      "GitLab отклонит конфиг как дубликат переменной"
+    ],
+    "answer": 0,
+    "explanation": "Project CI/CD variable имеет более высокий приоритет, чем job-level переменная из .gitlab-ci.yml. При разборе таких случаев проверь конкретные уровни и доступность переменной.",
+    "sources": [
+      {
+        "title": "GitLab CI: variables and precedence",
+        "url": "https://docs.gitlab.com/ci/variables/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-masked-protected",
+    "num": "15.16",
+    "block": "gitlab-ci",
+    "topic": "Переменные CI",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Веточный push на обычную незащищённую ветку. Job ожидает TOKEN, который задан на проекте как masked и protected. Это единственный источник TOKEN. Почему переменной нет?",
+    "options": [
+      "Из-за protected: этот branch pipeline запущен на незащищённой ветке",
+      "Из-за masked: такие переменные никогда не передаются в окружение скрипта",
+      "Из-за отсутствия needs на job, которая загрузит токен",
+      "Из-за кеша Runner: любую project variable сначала нужно поместить в cache"
+    ],
+    "answer": 0,
+    "explanation": "Protected управляет доступностью переменной в зависимости от защиты ветки или тега. Masked ограничивает отображение значения в логах. Маскирование не делает значение недоступным коду, который его получил.",
+    "sources": [
+      {
+        "title": "GitLab CI: variables and precedence",
+        "url": "https://docs.gitlab.com/ci/variables/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-fork-pipeline",
+    "num": "15.17",
+    "block": "gitlab-ci",
+    "topic": "Переменные CI",
+    "type": "mcq",
+    "level": "senior",
+    "question": "MR пришёл из форка, а pipeline сейчас ещё не запускали в родительском проекте. У автора нет доступа к его переменным. Зачем перед запуском pipeline в контексте родительского проекта проверять изменения CI и вызываемые скрипты?",
+    "options": [
+      "Код из ветки форка будет исполняться с ресурсами родительского проекта, которые доступны такой job",
+      "Запуск в родительском проекте всегда использует YAML целевой ветки, поэтому review скриптов лишнее",
+      "Pipeline в родительском проекте всегда получает только ресурсы форка",
+      "Главный риск только в названии runner tag; проверять содержимое скриптов не нужно"
+    ],
+    "answer": 0,
+    "explanation": "Обычный MR pipeline форка выполняется в проекте форка. Явный запуск в родительском проекте использует конфигурацию из ветки форка с доступными ресурсами родителя. Доступ к конкретным переменным зависит от настроек и защиты. Проверка кода нужна до запуска.",
+    "sources": [
+      {
+        "title": "GitLab CI: merge request pipelines",
+        "url": "https://docs.gitlab.com/ci/pipelines/merge_request_pipelines/"
+      },
+      {
+        "title": "GitLab CI: variables and precedence",
+        "url": "https://docs.gitlab.com/ci/variables/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-ci-allowed-failure",
+    "num": "15.18",
+    "block": "gitlab-ci",
+    "topic": "Отладка CI",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Необязательная job style завершилась ненулевым кодом, у неё allow_failure: true. Остальные jobs успешны. В следующем stage есть notify с when: on_failure. Что произойдёт из-за одного только сбоя style?",
+    "options": [
+      "Pipeline может быть успешным с предупреждением, notify из-за style не запустится",
+      "Pipeline обязательно упадёт и запустит notify",
+      "Pipeline будет успешен, но notify запустится на любом ненулевом коде style",
+      "Style автоматически запустится ещё раз, пока не завершится успешно"
+    ],
+    "answer": 0,
+    "explanation": "Сбой с allow_failure: true считается допустимым. GitLab показывает предупреждение, pipeline может остаться успешным, и when: on_failure на таком сбое не сработает.",
+    "sources": [
+      {
+        "title": "GitLab CI: YAML reference",
+        "url": "https://docs.gitlab.com/ci/yaml/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  }
+]

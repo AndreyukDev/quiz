@@ -842,5 +842,430 @@
       "by": "adversary-agent",
       "at": "2026-11-10"
     }
+  },
+  {
+    "id": "java-oop-field-hiding",
+    "num": "6.19",
+    "block": "java-oop",
+    "topic": "Наследование и интерфейсы",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class A { String v = \"A\"; String get() { return v; } }",
+        "class B extends A { String v = \"B\"; @Override String get() { return v; } }",
+        "A x = new B();",
+        "System.out.println(x.v + \" \" + x.get());"
+      ]
+    },
+    "options": [
+      "A B",
+      "A A",
+      "B B",
+      "B A"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "A B"
+    },
+    "explanation": "Поле выбирается по статическому типу ссылки. Вызов переопределённого метода экземпляра выбирается по фактическому классу объекта.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.11.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.11.1"
+      },
+      {
+        "title": "JLS 21 §15.12.4.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.4"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-oop-default-class-wins",
+    "num": "6.20",
+    "block": "java-oop",
+    "topic": "Наследование и интерфейсы",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "interface I { default String name() { return \"I\"; } }",
+        "class A { public String name() { return \"A\"; } }",
+        "class C extends A implements I {}",
+        "I x = new C();",
+        "System.out.println(x.name());"
+      ]
+    },
+    "options": [
+      "A",
+      "I",
+      "Не скомпилируется: конфликт методов",
+      "AbstractMethodError"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "A"
+    },
+    "explanation": "Унаследованный подходящий метод класса имеет приоритет над default. Если переопределить метод в C, можно явно обратиться к default прямого интерфейса через I.super.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.4.8.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.8.4"
+      },
+      {
+        "title": "JLS 21 §15.12",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-oop-protected-qualifier",
+    "num": "6.21",
+    "block": "java-oop",
+    "topic": "Наследование и интерфейсы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "package a: public class Base с полем protected int n. В package b класс Child extends Base. Какие чтения разрешены внутри метода Child с аргументами Base b, Child c?",
+    "options": [
+      "this.n и c.n, но не b.n",
+      "Только this.n",
+      "Все три чтения",
+      "Только b.n"
+    ],
+    "answer": 0,
+    "explanation": "В другом пакете обращение из подкласса к protected-члену экземпляра разрешено через выражение с типом этого подкласса или более узким. Одного фактического типа объекта тут недостаточно.",
+    "sources": [
+      {
+        "title": "JLS 21 §6.6.2.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.6.2.1"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-oop-no-default-constructor",
+    "num": "6.22",
+    "block": "java-oop",
+    "topic": "Инициализация и константы",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class A { A(int x) {} }",
+        "class B extends A {}",
+        "System.out.println(new B());"
+      ]
+    },
+    "options": [
+      "Нет: неявный B() нуждается в доступном A()",
+      "Да: B наследует A(int)",
+      "Да: компилятор подставит 0 в A(int)",
+      "Скомпилируется, но при создании B будет исключение"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "explanation": "При отсутствии объявленного конструктора B получает неявный конструктор, который вызывает super(). У A конструктора без аргументов нет. B нужен явный конструктор с super(...).",
+    "sources": [
+      {
+        "title": "JLS 21 §8.8.9",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.9"
+      },
+      {
+        "title": "JLS 21 §8.8.7.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.7.1"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-oop-constructor-delegation",
+    "num": "6.23",
+    "block": "java-oop",
+    "topic": "Инициализация и константы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class A { A() { System.out.print(\"A \"); } }",
+        "class B extends A {",
+        "    { System.out.print(\"init \"); }",
+        "    B() { this(1); System.out.print(\"empty\"); }",
+        "    B(int x) { System.out.print(\"int \"); }",
+        "}",
+        "new B();"
+      ]
+    },
+    "options": [
+      "A init int empty",
+      "A init int init empty",
+      "A int init empty",
+      "init A int empty"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "A init int empty"
+    },
+    "explanation": "this(...) передаёт создание другому конструктору того же класса. После конструктора родителя инициализатор экземпляра выполняется один раз, затем тела конструкторов заканчиваются от внутреннего к внешнему.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.8.7.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.8.7.1"
+      },
+      {
+        "title": "JLS 21 §12.5",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-oop-cycle-init",
+    "num": "6.24",
+    "block": "java-oop",
+    "topic": "Инициализация и константы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    static class A { static int x = B.y + 1; }",
+        "    static class B { static int y = A.x + 1; }",
+        "    public static void main(String[] args) {",
+        "        System.out.println(A.x + \" \" + B.y);",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "2 1",
+      "1 2",
+      "2 2",
+      "StackOverflowError"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2 1"
+    },
+    "explanation": "При подготовке статические int равны 0. A ждёт значения B, а B в этом же потоке обращается к A, которая уже инициализируется. Повторного запуска A нет, поэтому B читает ещё 0.",
+    "sources": [
+      {
+        "title": "JLS 21 §12.3.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.3.2"
+      },
+      {
+        "title": "JLS 21 §12.4.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-oop-interface-init-default",
+    "num": "6.25",
+    "block": "java-oop",
+    "topic": "Инициализация и константы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "interface Plain {",
+        "    int X = init();",
+        "    static int init() { System.out.print(\"P \"); return 1; }",
+        "}",
+        "interface Default {",
+        "    int X = init();",
+        "    static int init() { System.out.print(\"I \"); return 1; }",
+        "    default void m() {}",
+        "}",
+        "class C implements Plain, Default { C() { System.out.print(\"C\"); } }",
+        "new C();"
+      ]
+    },
+    "options": [
+      "I C",
+      "C",
+      "P I C",
+      "Не скомпилируется"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "I C"
+    },
+    "explanation": "Инициализация класса запускает инициализацию его суперинтерфейсов, объявляющих default-методы. Сам факт implements не инициализирует интерфейс без default-методов.",
+    "sources": [
+      {
+        "title": "JLS 21 §12.4.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.1"
+      },
+      {
+        "title": "JLS 21 §12.4.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-oop-effectively-final-inner",
+    "num": "6.26",
+    "block": "java-oop",
+    "topic": "Вложенные классы",
+    "type": "output",
+    "level": "senior",
+    "question": "Скомпилируется ли код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var names = new ArrayList<String>();",
+        "class Task { int size() { return names.size(); } }",
+        "names.add(\"a\");",
+        "names = new ArrayList<>();"
+      ]
+    },
+    "options": [
+      "Нет: переприсваивание names нарушает effectively final",
+      "Нет: вызов names.add нарушает effectively final",
+      "Да: inner class сохраняет снимок переменной раньше переприсваивания",
+      "Нет: локальный класс нельзя объявлять в методе"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "explanation": "Захват локальной переменной из метода требует final или effectively final. Мутация объекта по сохранённой ссылке допустима. Присваивание новой ссылки этой переменной ломает захват.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.1.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.3"
+      },
+      {
+        "title": "JLS 21 §4.12.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-4.html#jls-4.12.4"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-oop-defensive-copy",
+    "num": "6.27",
+    "block": "java-oop",
+    "topic": "Объекты и неизменяемость",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Конструктор хранит Collections.unmodifiableList(input). Почему это может нарушать неизменяемость объекта и как исправить?",
+    "answer_text": "Исходный список остаётся изменяемым у вызывающего кода, а представление покажет изменения. Сними состав через List.copyOf при создании, если null-элементы не нужны. Если состояние элементов изменяемое, копируй элементы либо приводи их к неизменяемому типу. Не раскрывай внутренние изменяемые ссылки через методы.",
+    "explanation": "unmodifiableList ограничивает операции через обёртку, но исходный список остаётся доступным извне. List.copyOf даёт снимок состава. Если сами элементы изменяемые, нужна защитная копия их состояния или неизменяемые элементы.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.util.List",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html"
+      },
+      {
+        "title": "Java 21 API: java.util.Collections",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collections.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-oop-pass-by-value",
+    "num": "6.28",
+    "block": "java-oop",
+    "topic": "Объекты и неизменяемость",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class Main {",
+        "    static void change(StringBuilder x) { x.append(\"B\"); x = new StringBuilder(\"C\"); }",
+        "    public static void main(String[] args) {",
+        "        var x = new StringBuilder(\"A\"); change(x); System.out.println(x);",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "AB",
+      "A",
+      "C",
+      "AC"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "AB"
+    },
+    "explanation": "Java передаёт копию значения ссылки. Метод может изменить объект по этой ссылке, но переприсваивание параметра не изменяет переменную вызывающего кода.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.4.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.4.1"
+      },
+      {
+        "title": "JLS 21 §15.12.4.5",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
   }
 ]

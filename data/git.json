@@ -1,0 +1,1515 @@
+[
+  {
+    "id": "git-staged-snapshot",
+    "num": "17.1",
+    "block": "git",
+    "topic": "Состояние репозитория",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "В HEAD файл app.txt содержит A. После команд ниже выполняется обычный git commit без -a и без списка файлов. Что попадёт в коммит и что останется в рабочей папке?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "echo B > app.txt",
+        "git add app.txt",
+        "echo C > app.txt"
+      ]
+    },
+    "options": [
+      "Коммит содержит B, в рабочей папке остаётся C",
+      "Коммит содержит C, в рабочей папке C",
+      "Коммит содержит A, рабочая папка вернётся к B",
+      "Коммит будет отклонён из-за отличий от index"
+    ],
+    "answer": 0,
+    "explanation": "git add сохраняет в index состояние файла в момент вызова. Обычный commit берёт index. Более поздняя правка остаётся в рабочей папке.",
+    "sources": [
+      {
+        "title": "Git Reference: git-add",
+        "url": "https://git-scm.com/docs/git-add"
+      },
+      {
+        "title": "Git Reference: git-commit",
+        "url": "https://git-scm.com/docs/git-commit"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-diff-three-states",
+    "num": "17.2",
+    "block": "git",
+    "topic": "Состояние репозитория",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "README содержит A в HEAD, B в index и C в рабочей папке. Какие две разницы покажут команды?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "git diff -- README",
+        "git diff --staged -- README"
+      ]
+    },
+    "options": [
+      "git diff: B → C; git diff --staged: A → B",
+      "git diff: A → C; git diff --staged: B → C",
+      "git diff: A → B; git diff --staged: B → C",
+      "Обе команды покажут A → C"
+    ],
+    "answer": 0,
+    "explanation": "Без аргумента git diff сравнивает index с рабочей папкой. --staged сравнивает HEAD с index.",
+    "sources": [
+      {
+        "title": "Git Reference: git-diff",
+        "url": "https://git-scm.com/docs/git-diff"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-status-xy",
+    "num": "17.3",
+    "block": "git",
+    "topic": "Состояние репозитория",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В git status --short строка `MM app.txt`, конфликтов нет. Что означают два M?",
+    "options": [
+      "Файл изменён и в index относительно HEAD, и в рабочей папке относительно index",
+      "Файл дважды изменён после коммита, но git add ещё не запускали",
+      "Файл одновременно изменился локально и в origin",
+      "Файл находится в состоянии merge-конфликта"
+    ],
+    "answer": 0,
+    "explanation": "При отсутствии конфликта первая колонка показывает отличие index от HEAD, вторая — отличие рабочей папки от index. MM означает, что staged и unstaged изменения есть одновременно.",
+    "sources": [
+      {
+        "title": "Git Reference: git-status",
+        "url": "https://git-scm.com/docs/git-status"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-commit-tree",
+    "num": "17.4",
+    "block": "git",
+    "topic": "Состояние репозитория",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два коммита указывают на одинаковое дерево файлов, но у них разные сообщения. Как это возможно?",
+    "options": [
+      "Дерево описывает снимок, а объект коммита ещё содержит родителей и метаданные",
+      "Git хранит только патчи, поэтому деревья сравнивать нельзя",
+      "При одинаковых файлах новые коммиты всегда получают тот же SHA",
+      "Сообщение хранится только в имени ветки и не относится к коммиту"
+    ],
+    "answer": 0,
+    "explanation": "Коммит хранит идентификатор дерева, родителей и метаданные, включая сообщение. Один снимок может встречаться в нескольких коммитах с разными идентификаторами.",
+    "sources": [
+      {
+        "title": "Git Reference: git-commit-tree",
+        "url": "https://git-scm.com/docs/git-commit-tree"
+      },
+      {
+        "title": "Git Reference: gitglossary",
+        "url": "https://git-scm.com/docs/gitglossary"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-detached-head",
+    "num": "17.5",
+    "block": "git",
+    "topic": "Состояние репозитория",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Перешёл через git switch --detach A и сделал новый коммит B. Ещё никуда не переключился. Как привязать к B новую ветку rescue и сразу оказаться на ней?",
+    "options": [
+      "`git switch -c rescue`",
+      "`git switch main`",
+      "`git tag rescue A`",
+      "`git reset --hard A`"
+    ],
+    "answer": 0,
+    "explanation": "В detached HEAD коммит двигает HEAD без движения именованной ветки. switch -c создаёт ветку от текущего коммита, сохраняя B достижимым по имени.",
+    "sources": [
+      {
+        "title": "Git Reference: git-switch",
+        "url": "https://git-scm.com/docs/git-switch"
+      },
+      {
+        "title": "Git Reference: git-checkout",
+        "url": "https://git-scm.com/docs/git-checkout"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-add-patch",
+    "num": "17.6",
+    "block": "git",
+    "topic": "Состояние репозитория",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В одном файле два независимых изменения, и git add -p показывает их отдельными фрагментами. В ближайший коммит нужна только правка бага. Что сделать?",
+    "options": [
+      "Принять фрагмент с багфиксом в git add -p и проверить staged diff",
+      "Добавить весь файл через git add, а git commit сам выберет нужный фрагмент",
+      "Пометить второй фрагмент в .gitignore",
+      "Сделать git reset --hard, затем коммит"
+    ],
+    "answer": 0,
+    "explanation": "Интерактивный add применяет выбранные фрагменты к index. Проверь результат через git diff --staged. Остальная правка остаётся в рабочей папке.",
+    "sources": [
+      {
+        "title": "Git Reference: git-add",
+        "url": "https://git-scm.com/docs/git-add"
+      },
+      {
+        "title": "Git Reference: git-diff",
+        "url": "https://git-scm.com/docs/git-diff"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-fetch-only",
+    "num": "17.7",
+    "block": "git",
+    "topic": "Ветки и remote",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Ты на локальной main. Ветка main на сервере ушла вперёд. Fetch настроен стандартно. Что изменит git fetch origin?",
+    "options": [
+      "Обновит локальную remote-tracking ссылку origin/main; локальная main и файлы останутся как были",
+      "Перенесёт локальную main на новый коммит и обновит файлы",
+      "Обновит файлы, но не обновит origin/main",
+      "Удалит локальные коммиты, которых нет на сервере"
+    ],
+    "answer": 0,
+    "explanation": "Fetch скачивает объекты и обновляет ссылки по настроенному refspec. Локальная ветка, index и рабочая папка остаются прежними. Pull дополнительно пытается интегрировать полученные изменения.",
+    "sources": [
+      {
+        "title": "Git Reference: git-fetch",
+        "url": "https://git-scm.com/docs/git-fetch"
+      },
+      {
+        "title": "Git Reference: git-pull",
+        "url": "https://git-scm.com/docs/git-pull"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-upstream",
+    "num": "17.8",
+    "block": "git",
+    "topic": "Ветки и remote",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Ветка feature есть только локально. Нужно отправить её в origin и запомнить origin/feature как upstream. Какой командой это сделать?",
+    "options": [
+      "`git push -u origin feature`",
+      "`git fetch origin feature`",
+      "`git branch -u origin/main feature`",
+      "`git switch --detach feature`"
+    ],
+    "answer": 0,
+    "explanation": "Push с -u записывает сведения об upstream для успешно отправленной или уже актуальной ветки. Они используются status и в сценариях pull/push в зависимости от настроек.",
+    "sources": [
+      {
+        "title": "Git Reference: git-push",
+        "url": "https://git-scm.com/docs/git-push"
+      },
+      {
+        "title": "Git Reference: git-branch",
+        "url": "https://git-scm.com/docs/git-branch"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-pull-ff-only",
+    "num": "17.9",
+    "block": "git",
+    "topic": "Ветки и remote",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Локальная feature и её upstream разошлись: у каждой ветки свой коммит от общего предка. Рабочая папка чистая. Что сделает git pull --ff-only?",
+    "options": [
+      "Скачает изменения, откажется от интеграции и оставит локальную feature на прежнем коммите",
+      "Автоматически создаст merge commit",
+      "Автоматически выполнит rebase",
+      "Без предупреждения передвинет локальную ветку на upstream"
+    ],
+    "answer": 0,
+    "explanation": "Fetch может обновить remote-tracking ссылку, но интеграция без нового коммита невозможна. --ff-only останавливается, оставляя текущую ветку прежней.",
+    "sources": [
+      {
+        "title": "Git Reference: git-pull",
+        "url": "https://git-scm.com/docs/git-pull"
+      },
+      {
+        "title": "Git Reference: git-merge",
+        "url": "https://git-scm.com/docs/git-merge"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-push-non-ff",
+    "num": "17.10",
+    "block": "git",
+    "topic": "Ветки и remote",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Обычный git push origin feature отклонён как non-fast-forward. Что сначала поможет выяснить, какие чужие изменения были бы затронуты?",
+    "options": [
+      "Сделать fetch и посмотреть расхождение feature и origin/feature",
+      "Сразу повторить push с --force",
+      "Удалить локальный reflog и повторить push",
+      "Сделать reset --hard HEAD и повторить push"
+    ],
+    "answer": 0,
+    "explanation": "Fetch обновляет твоё представление о серверной ветке. Сравнение графов показывает, что есть только на сервере и только локально. Затем можно выбрать интеграцию или согласованное переписывание.",
+    "sources": [
+      {
+        "title": "Git Reference: git-push",
+        "url": "https://git-scm.com/docs/git-push"
+      },
+      {
+        "title": "Git Reference: git-fetch",
+        "url": "https://git-scm.com/docs/git-fetch"
+      },
+      {
+        "title": "Git Reference: git-log",
+        "url": "https://git-scm.com/docs/git-log"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-prune-tracking",
+    "num": "17.11",
+    "block": "git",
+    "topic": "Ветки и remote",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На сервере удалили ветку old. Локально есть собственная old и ссылка origin/old. При стандартном refspec что удалит git fetch --prune origin?",
+    "options": [
+      "Локальную ссылку origin/old; собственная old останется",
+      "Собственную old; origin/old останется",
+      "И old, и origin/old",
+      "Ничего, пока не удалить локальную old"
+    ],
+    "answer": 0,
+    "explanation": "Prune убирает устаревшие remote-tracking ссылки, которых больше нет на сервере. Собственные локальные ветки он не удаляет.",
+    "sources": [
+      {
+        "title": "Git Reference: git-fetch",
+        "url": "https://git-scm.com/docs/git-fetch"
+      },
+      {
+        "title": "Git Reference: git-remote",
+        "url": "https://git-scm.com/docs/git-remote"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-explicit-lease",
+    "num": "17.12",
+    "block": "git",
+    "topic": "Ветки и remote",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Командой согласовано переписывание feature. Ты проверил серверную feature на коммите A. Потом коллега запушил B, а фоновый fetch обновил origin/feature до B. Как потребовать, чтобы push прошёл только при серверном значении A?",
+    "options": [
+      "`git push --force-with-lease=refs/heads/feature:A origin feature`, подставив SHA A",
+      "`git push --force-with-lease origin feature`, полагаясь на фоновый fetch",
+      "`git push --force origin feature`",
+      "`git push --atomic --force origin feature`"
+    ],
+    "answer": 0,
+    "explanation": "Явный lease сравнивает серверную ссылку с зафиксированным A. Короткий --force-with-lease без ожидаемого SHA может опереться на уже обновлённую remote-tracking ссылку и принять B.",
+    "sources": [
+      {
+        "title": "Git Reference: git-push",
+        "url": "https://git-scm.com/docs/git-push"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-merge-ff-only",
+    "num": "17.13",
+    "block": "git",
+    "topic": "Merge, rebase и конфликты",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "main указывает на A, feature идёт A → B → C. Чистая рабочая папка, активна main. Что даст команда ниже?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "git merge --ff-only feature"
+      ]
+    },
+    "options": [
+      "main передвинется на C, нового коммита не будет",
+      "Появится merge commit с родителями A и C",
+      "C будет скопирован в новый коммит C′ с одним родителем",
+      "Команда откажется из-за двух коммитов в feature"
+    ],
+    "answer": 0,
+    "explanation": "--ff-only требует, чтобы текущий коммит был предком цели либо цель уже была включена. Здесь main можно передвинуть прямо на C. Дополнительный merge commit не нужен.",
+    "sources": [
+      {
+        "title": "Git Reference: git-merge",
+        "url": "https://git-scm.com/docs/git-merge"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-merge-two-parents",
+    "num": "17.14",
+    "block": "git",
+    "topic": "Merge, rebase и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "main и feature разошлись от общего предка. Изменения не конфликтуют. Ты на main и запускаешь git merge feature с настройками по умолчанию, операция завершилась созданием коммита. Какие родители у нового коммита?",
+    "options": [
+      "Первый — прежняя main, второй — feature",
+      "Первый — общий предок, второй — прежняя main",
+      "Единственный родитель — прежняя main",
+      "Единственный родитель — feature"
+    ],
+    "answer": 0,
+    "explanation": "При слиянии двух разошедшихся веток Git фиксирует общий результат. Первым родителем станет прежний HEAD текущей ветки, вторым — вершина присоединяемой ветки.",
+    "sources": [
+      {
+        "title": "Git Reference: git-merge",
+        "url": "https://git-scm.com/docs/git-merge"
+      },
+      {
+        "title": "Git Reference: gitrevisions",
+        "url": "https://git-scm.com/docs/gitrevisions"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-merge-squash",
+    "num": "17.15",
+    "block": "git",
+    "topic": "Merge, rebase и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "У feature есть свои коммиты, которые не являются предками main. Рабочая папка main чистая. git merge --squash feature подготовил изменения без конфликта, затем ты сделал git commit. Как выглядит история?",
+    "options": [
+      "На main один новый коммит с одним родителем; коммиты, которые были только в feature, не становятся предками main",
+      "На main merge commit с двумя родителями и вся ancestry feature",
+      "main указывает на исходный последний коммит feature",
+      "Git создаёт по новому коммиту на main для каждого коммита feature"
+    ],
+    "answer": 0,
+    "explanation": "Squash применяет итог в index и рабочую папку. Сам merge --squash не двигает HEAD и не готовит второго родителя. Обычный commit фиксирует один новый снимок на main.",
+    "sources": [
+      {
+        "title": "Git Reference: git-merge",
+        "url": "https://git-scm.com/docs/git-merge"
+      },
+      {
+        "title": "Git Reference: git-commit",
+        "url": "https://git-scm.com/docs/git-commit"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-rebase-commit-ids",
+    "num": "17.16",
+    "block": "git",
+    "topic": "Merge, rebase и конфликты",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "У main после общего предка появился M. В feature два отличающихся коммита A и B, они меняют независимые файлы, их правок в main нет. Ты на feature, и rebase на main прошёл без конфликтов. Какие вершины и идентификаторы получатся?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "git rebase main"
+      ]
+    },
+    "options": [
+      "main остаётся на M, feature указывает на цепочку M → A′ → B′ с новыми SHA",
+      "main продвинется на B, а feature останется без изменений",
+      "feature будет указывать на B с прежним SHA, но родителем B станет M",
+      "Появится merge commit с родителями M и B"
+    ],
+    "answer": 0,
+    "explanation": "Rebase переигрывает выбранные правки поверх новой базы. Меняются родители, значит создаются новые объекты коммитов. Публичную ветку с чужой работой переписывают только согласованно.",
+    "sources": [
+      {
+        "title": "Git Reference: git-rebase",
+        "url": "https://git-scm.com/docs/git-rebase"
+      },
+      {
+        "title": "Git Reference: git-commit-tree",
+        "url": "https://git-scm.com/docs/git-commit-tree"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-rebase-ours-theirs",
+    "num": "17.17",
+    "block": "git",
+    "topic": "Merge, rebase и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Начат git rebase main из feature. При переигрывании коммита feature конфликт в app.txt. Используется merge backend. Что выбирают git checkout --ours и --theirs для конфликтного файла?",
+    "options": [
+      "ours — текущая переигранная история над main; theirs — коммит feature, который сейчас переигрывается",
+      "ours — всегда исходная вершина feature; theirs — всегда вершина main",
+      "Обе команды выбирают общий предок",
+      "ours выбирает index до rebase, theirs — файл из origin"
+    ],
+    "answer": 0,
+    "explanation": "В rebase сторона ours — база с уже переигранными коммитами. Сторона theirs — переигрываемый коммит рабочей ветки. Это отличается от привычной картины merge из feature.",
+    "sources": [
+      {
+        "title": "Git Reference: git-rebase",
+        "url": "https://git-scm.com/docs/git-rebase"
+      },
+      {
+        "title": "Git Reference: git-checkout",
+        "url": "https://git-scm.com/docs/git-checkout"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-abort-merge-v-rebase",
+    "num": "17.18",
+    "block": "git",
+    "topic": "Merge, rebase и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Git остановился на конфликте при rebase. До операции рабочая папка была чистой. Нужно вернуть ветку, index и рабочие файлы к состоянию до rebase. Какая команда подходит?",
+    "options": [
+      "`git rebase --abort`",
+      "`git rebase --quit`",
+      "`git rebase --skip`",
+      "`git merge --abort`"
+    ],
+    "answer": 0,
+    "explanation": "rebase --abort отменяет операцию и возвращает HEAD на исходную ветку или позицию. --skip пропускает текущий коммит, а --quit завершает режим rebase, не возвращая прежнее состояние. При конфликте обычного merge для отмены используют git merge --abort.",
+    "sources": [
+      {
+        "title": "Git Reference: git-rebase",
+        "url": "https://git-scm.com/docs/git-rebase"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-rebase-onto",
+    "num": "17.19",
+    "block": "git",
+    "topic": "Merge, rebase и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Граф: main на A, base на цепочке A → B → C, feature на A → B → C → D → E. Активна feature, правки в разных файлах и не конфликтуют. Что сделает команда ниже?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "git rebase --onto main base feature"
+      ]
+    },
+    "options": [
+      "feature станет A → D′ → E′; base останется на C",
+      "feature станет A → B′ → C′ → D′ → E′",
+      "base передвинется на E, feature останется без изменений",
+      "feature станет A → B → C, D и E окажутся в main"
+    ],
+    "answer": 0,
+    "explanation": "Аргумент base задаёт отсечение: выбираются коммиты feature после base. --onto main задаёт новую точку приложения. B и C поэтому не переигрываются.",
+    "sources": [
+      {
+        "title": "Git Reference: git-rebase",
+        "url": "https://git-scm.com/docs/git-rebase"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-range-diff",
+    "num": "17.20",
+    "block": "git",
+    "topic": "Merge, rebase и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "После rebase и исправлений нужно проверить, какие патчи серии действительно изменились относительно прежней серии. Старые и новые границы сохранены. Какой инструмент выбрать?",
+    "options": [
+      "`git range-diff old-base..old-tip new-base..new-tip`",
+      "`git diff --stat old-tip new-tip`",
+      "`git diff old-base new-base`",
+      "`git log --oneline new-tip`"
+    ],
+    "answer": 0,
+    "explanation": "range-diff сопоставляет коммиты двух диапазонов по похожести патчей и показывает добавления, удаления и изменения. Обычный diff между вершинами сравнивает итоговые деревья.",
+    "sources": [
+      {
+        "title": "Git Reference: git-range-diff",
+        "url": "https://git-scm.com/docs/git-range-diff"
+      },
+      {
+        "title": "Git Reference: git-diff",
+        "url": "https://git-scm.com/docs/git-diff"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-reset-soft",
+    "num": "17.21",
+    "block": "git",
+    "topic": "Отмена и восстановление",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Ветка feature на B, его родитель A. Index и рабочая папка чистые, файл содержит B и отличается от A. Что изменится после команды?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "git reset --soft HEAD^"
+      ]
+    },
+    "options": [
+      "HEAD станет A, index и файл останутся в состоянии B; правка будет staged",
+      "HEAD и index станут A, файл останется B",
+      "Все три состояния станут A",
+      "HEAD останется B, в историю добавится обратный коммит"
+    ],
+    "answer": 0,
+    "explanation": "Soft reset передвигает текущую ветку и HEAD. Index и рабочая папка сохраняют снимок B. Разница A → B теперь подготовлена к новому коммиту.",
+    "sources": [
+      {
+        "title": "Git Reference: git-reset",
+        "url": "https://git-scm.com/docs/git-reset"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-reset-mixed",
+    "num": "17.22",
+    "block": "git",
+    "topic": "Отмена и восстановление",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Ветка feature на B, его родитель A. В обоих коммитах отслеживается app.txt, но содержимое отличается. Index и рабочая папка чистые. Что сделает команда?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "git reset --mixed HEAD^"
+      ]
+    },
+    "options": [
+      "HEAD и index станут A, файл останется в состоянии B; правка будет unstaged",
+      "HEAD станет A, index и файл останутся B; правка будет staged",
+      "Все три состояния станут A",
+      "HEAD останется B, а содержимое файла станет A"
+    ],
+    "answer": 0,
+    "explanation": "Mixed reset перемещает HEAD и сбрасывает index к целевому дереву. Рабочая папка не меняется. Поскольку файл был в обоих коммитах, его изменение теперь unstaged.",
+    "sources": [
+      {
+        "title": "Git Reference: git-reset",
+        "url": "https://git-scm.com/docs/git-reset"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-reset-hard-local",
+    "num": "17.23",
+    "block": "git",
+    "topic": "Отмена и восстановление",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Ты на B, родитель A. В index и рабочей папке есть незакоммиченные изменения в отслеживаемом app.txt, который есть и в A. Что сделает команда?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "git reset --hard HEAD^"
+      ]
+    },
+    "options": [
+      "HEAD, index и app.txt станут как в A; незакоммиченные изменения app.txt отбросятся",
+      "HEAD станет A, а незакоммиченный файл сохранится как staged",
+      "HEAD и index станут A, незакоммиченный файл сохранится как unstaged",
+      "Git откажется, потому что hard reset никогда не трогает грязные файлы"
+    ],
+    "answer": 0,
+    "explanation": "Hard reset перемещает HEAD и приводит index и рабочий файл к целевому коммиту. Незакоммиченные изменения в этом файле теряются. Эта команда подходит только когда их действительно нужно отбросить.",
+    "sources": [
+      {
+        "title": "Git Reference: git-reset",
+        "url": "https://git-scm.com/docs/git-reset"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-restore-staged",
+    "num": "17.24",
+    "block": "git",
+    "topic": "Отмена и восстановление",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В HEAD app.txt содержит A, в index B, в рабочей папке C. Какая команда снимет этот файл со staging с сохранением C и без движения HEAD?",
+    "options": [
+      "`git restore --staged -- app.txt`",
+      "`git restore -- app.txt`",
+      "`git restore --source=HEAD --staged --worktree -- app.txt`",
+      "`git reset --hard HEAD`"
+    ],
+    "answer": 0,
+    "explanation": "restore --staged по умолчанию восстанавливает index из HEAD, оставляя рабочую папку. Эквивалентный путь — git reset HEAD -- app.txt. Pathspec ограничивает операцию файлом.",
+    "sources": [
+      {
+        "title": "Git Reference: git-restore",
+        "url": "https://git-scm.com/docs/git-restore"
+      },
+      {
+        "title": "Git Reference: git-reset",
+        "url": "https://git-scm.com/docs/git-reset"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-revert-merge-mainline",
+    "num": "17.25",
+    "block": "git",
+    "topic": "Отмена и восстановление",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В общей main последним стоит merge commit M. Его первый родитель — прежняя main, второй — feature. Нужно убрать итог изменений слияния, сохранив опубликованную историю. Конфликтов не ожидается. Что выбрать?",
+    "options": [
+      "`git revert -m 1 M`",
+      "`git revert -m 2 M`",
+      "`git reset --hard M^1` и принудительный push",
+      "`git merge --abort`"
+    ],
+    "answer": 0,
+    "explanation": "revert -m 1 создаёт новый коммит, обращающий разницу merge относительно первого родителя. История сохраняется. Позднее повторное слияние той же истории не вернёт автоматически уже слитые и отменённые изменения.",
+    "sources": [
+      {
+        "title": "Git Reference: git-revert",
+        "url": "https://git-scm.com/docs/git-revert"
+      },
+      {
+        "title": "Git Reference: git-merge",
+        "url": "https://git-scm.com/docs/git-merge"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-reflog-recovery",
+    "num": "17.26",
+    "block": "git",
+    "topic": "Отмена и восстановление",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "После ошибочного reset локальная feature вернулась к A. Потерянный коммит B виден в git reflog, и его SHA известен. Нужно сначала обезопасить B, не двигая feature. Что сделать?",
+    "options": [
+      "`git branch rescue B`, подставив найденный SHA",
+      "`git reset --hard B` на feature",
+      "`git revert B` на feature",
+      "`git reflog expire --expire=now --all`"
+    ],
+    "answer": 0,
+    "explanation": "Reflog хранит локальную историю значений ссылок. Ветка rescue делает B снова достижимым по имени. Сначала проверь найденный SHA через git show, затем решай, куда переносить изменения. Записи reflog со временем истекают, а недостижимые объекты могут быть удалены.",
+    "sources": [
+      {
+        "title": "Git Reference: git-reflog",
+        "url": "https://git-scm.com/docs/git-reflog"
+      },
+      {
+        "title": "Git Reference: git-branch",
+        "url": "https://git-scm.com/docs/git-branch"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-reflog-uncommitted",
+    "num": "17.27",
+    "block": "git",
+    "topic": "Отмена и восстановление",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Перед hard reset правку отслеживаемого файла сохранили на диск из редактора. Её ни разу не добавили в index, не закоммитили и не сохранили в stash. Что даст git reflog?",
+    "options": [
+      "Может помочь найти прежний коммит, но описанной правки в reflog нет",
+      "Покажет полный снимок рабочей папки перед reset",
+      "Автоматически вернёт правку в index",
+      "Хранит каждую версию файла, пока запись не исчезла из reflog"
+    ],
+    "answer": 0,
+    "explanation": "Reflog регистрирует изменения ссылок на коммиты. Он не сохраняет отдельные состояния рабочей папки. Здесь ищи копию в истории редактора или резервной копии.",
+    "sources": [
+      {
+        "title": "Git Reference: git-reflog",
+        "url": "https://git-scm.com/docs/git-reflog"
+      },
+      {
+        "title": "Git Reference: git-reset",
+        "url": "https://git-scm.com/docs/git-reset"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-cherry-pick-release",
+    "num": "17.28",
+    "block": "git",
+    "topic": "Перенос изменений",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "В релизную ветку нужен один самодостаточный коммит F из feature. Остальные изменения feature в релиз не входят. Какая команда переносит именно F?",
+    "options": [
+      "`git cherry-pick F` на релизной ветке",
+      "`git merge feature` на релизной ветке",
+      "`git reset --hard F` на релизной ветке",
+      "`git branch -f release feature`"
+    ],
+    "answer": 0,
+    "explanation": "Cherry-pick применяет изменение указанного коммита к текущей ветке и обычно создаёт новый коммит. Перед переносом проверь, что фикс самодостаточен, после — тесты на релизной базе.",
+    "sources": [
+      {
+        "title": "Git Reference: git-cherry-pick",
+        "url": "https://git-scm.com/docs/git-cherry-pick"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-cherry-pick-empty",
+    "num": "17.29",
+    "block": "git",
+    "topic": "Перенос изменений",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Коммит F изначально содержал правку, но та же правка уже внесена в текущую ветку другим коммитом. При cherry-pick Git сообщил, что результат пуст, и остановился. Нужно завершить перенос без пустого коммита. Какую команду выполнить?",
+    "options": [
+      "`git cherry-pick --skip`",
+      "`git commit --allow-empty` и продолжить",
+      "`git reset --hard F`",
+      "`git merge --no-ff F`"
+    ],
+    "answer": 0,
+    "explanation": "`git cherry-pick --skip` пропускает текущий коммит и продолжает последовательность, если в ней есть другие. При одиночном cherry-pick это завершит его без дубликата.",
+    "sources": [
+      {
+        "title": "Git Reference: git-cherry-pick",
+        "url": "https://git-scm.com/docs/git-cherry-pick"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-stash-untracked",
+    "num": "17.30",
+    "block": "git",
+    "topic": "Перенос изменений",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Рабочая папка содержит изменённый отслеживаемый app.txt, новый untracked notes.txt и игнорируемый build.log. Что сохранит и уберёт команда?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "git stash push -u -m wip"
+      ]
+    },
+    "options": [
+      "Правку app.txt и notes.txt; build.log останется на месте",
+      "Только app.txt; notes.txt и build.log останутся",
+      "Все три файла",
+      "Только notes.txt: отслеживаемые файлы stash не сохраняет"
+    ],
+    "answer": 0,
+    "explanation": "stash push -u включает отслеживаемые изменения и untracked-файлы. Игнорируемые остаются. Флаг -a отдельно включает и игнорируемые.",
+    "sources": [
+      {
+        "title": "Git Reference: git-stash",
+        "url": "https://git-scm.com/docs/git-stash"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-stash-index",
+    "num": "17.31",
+    "block": "git",
+    "topic": "Перенос изменений",
+    "type": "mcq",
+    "level": "senior",
+    "question": "До stash часть правок была staged, часть unstaged. Нужно применить запись к чистой исходной ветке, восстановить разделение, а саму запись пока сохранить. Конфликтов нет. Что выбрать?",
+    "options": [
+      "`git stash apply --index stash@{0}`",
+      "`git stash pop --index stash@{0}`",
+      "`git stash apply stash@{0}`",
+      "`git stash drop stash@{0}`"
+    ],
+    "answer": 0,
+    "explanation": "apply --index пытается восстановить индекс в дополнение к рабочей папке и сохраняет запись stash. pop при успехе удаляет запись. Без --index разделение может потеряться.",
+    "sources": [
+      {
+        "title": "Git Reference: git-stash",
+        "url": "https://git-scm.com/docs/git-stash"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-ignore-tracked",
+    "num": "17.32",
+    "block": "git",
+    "topic": "Перенос изменений",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Файл local.env уже отслеживается, рабочая папка соответствует HEAD. Нужно прекратить его отслеживание и оставить текущую локальную копию. Путь уже добавлен в .gitignore. Что делать дальше?",
+    "options": [
+      "`git rm --cached -- local.env`, затем закоммитить удаление и правило",
+      "Только закоммитить .gitignore: Git сам снимет файл с отслеживания",
+      "`git rm -- local.env`, чтобы рабочая копия осталась",
+      "`git update-index --assume-unchanged local.env`, этого достаточно для всей команды"
+    ],
+    "answer": 0,
+    "explanation": "Правила ignore действуют для неотслеживаемых файлов. rm --cached убирает файл из индекса, сохраняя его в текущей рабочей папке. Закоммить удаление вместе с правилом. В истории старые версии останутся.",
+    "sources": [
+      {
+        "title": "Git Reference: gitignore",
+        "url": "https://git-scm.com/docs/gitignore"
+      },
+      {
+        "title": "Git Reference: git-rm",
+        "url": "https://git-scm.com/docs/git-rm"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-gitattributes-eol",
+    "num": "17.33",
+    "block": "git",
+    "topic": "Перенос изменений",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Файл скрипта сейчас не отслеживается и содержит CRLF. В .gitattributes задано правило `*.sh text eol=lf`. При git add файл определяется как текст. Какие окончания строк попадут в index?",
+    "code": {
+      "lang": "bash",
+      "text": [
+        "git add -- deploy.sh"
+      ]
+    },
+    "options": [
+      "LF, а текущая копия в рабочей папке может остаться с CRLF",
+      "CRLF, потому что правило меняет только имя файла",
+      "CRLF, а текущий файл сразу перепишется в LF",
+      "Git откажется добавлять любой файл с CRLF"
+    ],
+    "answer": 0,
+    "explanation": "Для text Git нормализует содержимое в index к LF. eol=lf также задаёт LF при выгрузке файла. Git add не обязан переписывать существующий файл на диске.",
+    "sources": [
+      {
+        "title": "Git Reference: gitattributes",
+        "url": "https://git-scm.com/docs/gitattributes"
+      },
+      {
+        "title": "Git Reference: git-add",
+        "url": "https://git-scm.com/docs/git-add"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-bisect-first-bad",
+    "num": "17.34",
+    "block": "git",
+    "topic": "Расследование и релизы",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Известны последняя известная хорошая версия G и плохая B. В линейной истории между ними дефект появляется один раз и дальше сохраняется. Есть воспроизводимый тест. Как найти первый плохой коммит без перебора всех версий?",
+    "options": [
+      "Запустить git bisect с границами B и G и прогонять повторяемый тест",
+      "Выполнить git blame и взять самый свежий SHA в файле",
+      "Сравнить только итоговые деревья B и G и выбрать первый файл",
+      "Переписать все промежуточные коммиты через rebase"
+    ],
+    "answer": 0,
+    "explanation": "Bisect сужает диапазон по результатам проверки промежуточных коммитов. Запусти git bisect start B G, классифицируй каждый шаг или используй bisect run с надёжным тестом. После расследования git bisect reset вернёт исходную позицию.",
+    "sources": [
+      {
+        "title": "Git Reference: git-bisect",
+        "url": "https://git-scm.com/docs/git-bisect"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-bisect-skip",
+    "num": "17.35",
+    "block": "git",
+    "topic": "Расследование и релизы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Git бисектирует регрессию. На одном промежуточном коммите проект не компилируется по другой причине, поэтому нужный тест невозможно оценить. Как обозначить этот шаг?",
+    "options": [
+      "`git bisect skip`, не классифицируя коммит как good или bad",
+      "`git bisect bad`, любая ошибка сборки доказывает регрессию",
+      "`git bisect good`, отсутствие результата равносильно успеху",
+      "`git bisect reset`, результат сохранится и поиск автоматически продолжится"
+    ],
+    "answer": 0,
+    "explanation": "bisect skip помечает коммит как недоступный для проверки. Если пропущенные коммиты рядом с границей, Git может вернуть несколько кандидатов вместо точного ответа.",
+    "sources": [
+      {
+        "title": "Git Reference: git-bisect",
+        "url": "https://git-scm.com/docs/git-bisect"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-log-show-blame",
+    "num": "17.36",
+    "block": "git",
+    "topic": "Расследование и релизы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Нужно увидеть все изменения выбранного обычного коммита с одним родителем, чей SHA уже известен. Какая команда покажет его описание и патч?",
+    "options": [
+      "`git show SHA`",
+      "`git log --oneline SHA..SHA`",
+      "`git blame -- app.txt`",
+      "`git status --short`"
+    ],
+    "answer": 0,
+    "explanation": "git show для коммита выводит метаданные и diff. log выводит историю по критериям, blame связывает строки с изменившими их коммитами; у каждого инструмента своя задача.",
+    "sources": [
+      {
+        "title": "Git Reference: git-show",
+        "url": "https://git-scm.com/docs/git-show"
+      },
+      {
+        "title": "Git Reference: git-log",
+        "url": "https://git-scm.com/docs/git-log"
+      },
+      {
+        "title": "Git Reference: git-blame",
+        "url": "https://git-scm.com/docs/git-blame"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-annotated-tag",
+    "num": "17.37",
+    "block": "git",
+    "topic": "Расследование и релизы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Нужен тег релиза v1.2.0 с собственным сообщением и данными автора тега, а затем публикация именно этого тега. Как сделать?",
+    "options": [
+      "`git tag -a v1.2.0 -m \"Release 1.2.0\"` и `git push origin tag v1.2.0`",
+      "`git tag v1.2.0` без флагов и обычный push ветки",
+      "`git switch -c v1.2.0` и push ветки",
+      "`git fetch --tags` без создания тега"
+    ],
+    "answer": 0,
+    "explanation": "Аннотированный тег хранит сообщение и сведения о том, кто и когда его создал. Он отдельная ссылка и не двигается вместе с веткой. Явный push тега публикует выбранное имя.",
+    "sources": [
+      {
+        "title": "Git Reference: git-tag",
+        "url": "https://git-scm.com/docs/git-tag"
+      },
+      {
+        "title": "Git Reference: git-push",
+        "url": "https://git-scm.com/docs/git-push"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-worktree-hotfix",
+    "num": "17.38",
+    "block": "git",
+    "topic": "Расследование и релизы",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "В feature есть незакоммиченная работа, которую нельзя трогать. Совместимую с main правку нужно сделать в соседней папке на новой ветке hotfix; такой ветки и папки пока нет. Что выбрать?",
+    "options": [
+      "`git worktree add -b hotfix ../quiz-hotfix main`",
+      "`git switch main`, а потом изменить файлы в той же рабочей папке",
+      "`git reset --hard main` внутри feature",
+      "`git branch hotfix main`, второй каталог появится сам"
+    ],
+    "answer": 0,
+    "explanation": "worktree add создаёт ещё одну рабочую папку с собственным HEAD и index. Коммиты, обычные ветки и теги общие. -b создаёт новую ветку от main, а текущие изменения feature остаются на месте.",
+    "sources": [
+      {
+        "title": "Git Reference: git-worktree",
+        "url": "https://git-scm.com/docs/git-worktree"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-submodule-pin",
+    "num": "17.39",
+    "block": "git",
+    "topic": "Расследование и релизы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В родительском проекте зависимость оформлена как submodule. Ты сделал новый коммит внутри submodule, но не добавил путь submodule в index родителя. Какой коммит зависимости увидит коллега, выполнив git submodule update --init в неизменившемся коммите родителя, если записанный коммит доступен?",
+    "options": [
+      "Старый точный коммит, записанный в gitlink родителя",
+      "Новый коммит, потому что Git всегда берёт вершину ветки submodule",
+      "Git перенесёт новый коммит в историю родителя автоматически",
+      "Коллега не сможет выбрать версию, потому что родитель хранит только URL"
+    ],
+    "answer": 0,
+    "explanation": "Родительское дерево хранит gitlink с точным коммитом submodule. Локальный коммит внутри него не меняет этот gitlink. Для обновления запушь доступный коммит зависимости, затем обнови указатель в родительском коммите.",
+    "sources": [
+      {
+        "title": "Git Reference: gitsubmodules",
+        "url": "https://git-scm.com/docs/gitsubmodules"
+      },
+      {
+        "title": "Git Reference: git-submodule",
+        "url": "https://git-scm.com/docs/git-submodule"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-shallow-history",
+    "num": "17.40",
+    "block": "git",
+    "topic": "Расследование и релизы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Job использует shallow clone с глубиной 1. Нужно сравнить HEAD с известным более старым предком, но его объекта ещё нет локально. Origin хранит полную историю и обычный refspec покрывает нужную ветку. Что сделать перед сравнением?",
+    "options": [
+      "`git fetch --unshallow origin`, затем сравнить коммиты",
+      "`git fetch --prune origin`, не меняя глубину",
+      "`git log --all`, он сам скачает предков",
+      "`git reflog`, он восстановит предков с origin"
+    ],
+    "answer": 0,
+    "explanation": "В shallow clone отсутствует часть предков. Углуби историю, если достаточная глубина известна, или убери ограничение через fetch --unshallow. Само имя SHA не даёт Git отсутствующего объекта.",
+    "sources": [
+      {
+        "title": "Git Reference: git-clone",
+        "url": "https://git-scm.com/docs/git-clone"
+      },
+      {
+        "title": "Git Reference: git-fetch",
+        "url": "https://git-scm.com/docs/git-fetch"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-leaked-secret-first",
+    "num": "17.41",
+    "block": "git",
+    "topic": "Расследование и релизы",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Обнаружил, что действующий токен случайно запушили в общий репозиторий. Какое первое действие снижает риск, даже если история уже разошлась по клонам?",
+    "options": [
+      "Отозвать токен или ротировать его с немедленной инвалидизацией старого",
+      "Удалить файл в новом коммите и считать токен безопасным",
+      "Удалить коммит из своей локальной истории, оставив токен действующим",
+      "Переименовать ветку и продолжить использовать токен"
+    ],
+    "answer": 0,
+    "explanation": "Считай опубликованный токен скомпрометированным. Сначала отзови его или ротируй с немедленной инвалидизацией старого токена. Затем оцени, нужно ли согласованно переписать историю и удалить доступные копии, включая refs и артефакты. Удаление локального файла или переписывание истории не отзывает токен.",
+    "sources": [
+      {
+        "title": "GitHub Docs: removing sensitive data and revoking credentials",
+        "url": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository"
+      },
+      {
+        "title": "git-filter-repo: upstream manual",
+        "url": "https://github.com/newren/git-filter-repo/blob/main/Documentation/git-filter-repo.txt"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-release-tag-missing",
+    "num": "17.42",
+    "block": "git",
+    "topic": "Расследование и релизы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Локальный аннотированный тег v1.3.0 есть. Сборка релиза запускается по появлению тега на сервере, автоматическая отправка тегов не включена. Push ветки прошёл, tag pipeline не появился. Что сначала проверить?",
+    "options": [
+      "Проверить v1.3.0 на origin и явно отправить этот тег, если его там нет",
+      "Опубликовать заново тот же коммит в main, этого всегда достаточно",
+      "Создать локальную ветку с именем тега вместо проверки сервера",
+      "Включить --prune, чтобы теги стали отправляться автоматически"
+    ],
+    "answer": 0,
+    "explanation": "Тег — отдельная ссылка. Обычный push ветки может не отправить его. git ls-remote --tags origin проверяет серверное наличие, явный push конкретного тега публикует его. Правила CI проверяй после подтверждения серверного события.",
+    "sources": [
+      {
+        "title": "Git Reference: git-push",
+        "url": "https://git-scm.com/docs/git-push"
+      },
+      {
+        "title": "Git Reference: git-ls-remote",
+        "url": "https://git-scm.com/docs/git-ls-remote"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-commit-unit",
+    "num": "17.43",
+    "block": "git",
+    "topic": "Практика коммитов",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "В одной ветке исправил двойное списание, добавил регрессионный тест и заодно отформатировал соседний пакет. Форматирование не связано с исправлением. Как разбить историю для ревью?",
+    "options": [
+      "Собрать фикс и регрессионный тест в один логический коммит, форматирование вынести отдельно",
+      "Сделать один коммит на каждый файл независимо от смысла",
+      "Смешать всё: количество файлов — единственный критерий деления",
+      "Закоммитить только тест, исправление оставить в рабочей папке до мержа"
+    ],
+    "answer": 0,
+    "explanation": "Связанный тест и фикс образуют одно проверяемое изменение. Несвязанное форматирование лучше вынести в отдельный коммит или MR, если оно вообще нужно. Так проще проверить, перенести и откатить изменение.",
+    "sources": [
+      {
+        "title": "Pro Git: Contributing to a Project",
+        "url": "https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project"
+      },
+      {
+        "title": "Git Reference: git-add",
+        "url": "https://git-scm.com/docs/git-add"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-when-to-commit",
+    "num": "17.44",
+    "block": "git",
+    "topic": "Практика коммитов",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Задача займёт несколько дней. Сегодня один проверяемый шаг готов, следующий ещё в эксперименте. Что сохранить сейчас?",
+    "options": [
+      "Проверить готовый шаг и закоммитить его отдельно, эксперимент пока держать отдельно",
+      "Ждать окончания всей задачи, даже если готовый шаг уже можно проверить",
+      "Коммитить строго раз в рабочий день, независимо от состояния изменений",
+      "Включить несвязанный эксперимент, чтобы коммит захватил всю рабочую папку"
+    ],
+    "answer": 0,
+    "explanation": "Небольшой завершённый шаг с понятным назначением можно проверить и закоммитить сразу. Для временного эксперимента допустима отдельная локальная контрольная точка. Перед ревью убери промежуточный шум, учитывая правила общей ветки.",
+    "sources": [
+      {
+        "title": "Pro Git: Contributing to a Project",
+        "url": "https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project"
+      },
+      {
+        "title": "Git Reference: git-commit",
+        "url": "https://git-scm.com/docs/git-commit"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-commit-title-intent",
+    "num": "17.45",
+    "block": "git",
+    "topic": "Практика коммитов",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Команда использует короткие заголовки с глаголом действия, дополнительных требований к формату нет. Изменение предотвращает повторное списание при повторе запроса. Какое сообщение лучше передаёт результат?",
+    "options": [
+      "«Предотвратить двойное списание при повторе платежа»",
+      "«Исправить баг»",
+      "«PAY-418»",
+      "«Обновить PaymentService.java»"
+    ],
+    "answer": 0,
+    "explanation": "Заголовок пригодится в log и при ревью. Назови конкретное изменение и объект. Номер тикета можно добавить по правилам проекта, но сам по себе он не объясняет изменение.",
+    "sources": [
+      {
+        "title": "Pro Git: Contributing to a Project",
+        "url": "https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project"
+      },
+      {
+        "title": "Git Reference: git-commit",
+        "url": "https://git-scm.com/docs/git-commit"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-commit-body-why",
+    "num": "17.46",
+    "block": "git",
+    "topic": "Практика коммитов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В заголовке уже понятно, что добавилась дедупликация платежей. Что полезно добавить в описание коммита, чтобы незнакомый ревьюер понял решение?",
+    "options": [
+      "Описать сценарий сбоя, причину выбранного решения и как его проверили",
+      "Перечислить все изменённые файлы и повторить содержимое diff",
+      "Повторить заголовок, добавив слово «готово»",
+      "Оставить только фамилию автора и время изменения"
+    ],
+    "answer": 0,
+    "explanation": "Diff показывает, что поменялось. Описание стоит использовать для причины, важных границ и проверки. Например: повтор после таймаута создавал второй платёж, а уникальный ключ и транзакция защищают от параллельного повтора. Укажи проверку с двумя запросами.",
+    "sources": [
+      {
+        "title": "Pro Git: Contributing to a Project",
+        "url": "https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project"
+      },
+      {
+        "title": "Git Reference: git-commit",
+        "url": "https://git-scm.com/docs/git-commit"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-fixup-before-review",
+    "num": "17.47",
+    "block": "git",
+    "topic": "Практика коммитов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На личной ветке есть ещё не опубликованный коммит A, а позже ты заметил в нём небольшую ошибку. Хочешь собрать правку с A перед открытием MR, не потеряв другие коммиты. Исправление уже в index. Что выбрать?",
+    "options": [
+      "Сделать `git commit --fixup=A` и `git rebase -i --autosquash` от базы ветки, чтобы диапазон содержал A",
+      "Сделать reset --hard на A: он автоматически перенесёт текущую правку в A",
+      "Сделать merge --squash текущей ветки в неё же",
+      "Сделать revert A и потерять исходное исправление"
+    ],
+    "answer": 0,
+    "explanation": "commit --fixup делает коммит, помеченный для слияния с выбранным. Интерактивный rebase с --autosquash расставляет такие коммиты. Проверь итоговый diff и тесты. Переписывание опубликованной ветки требует учесть других участников.",
+    "sources": [
+      {
+        "title": "Git Reference: git-commit",
+        "url": "https://git-scm.com/docs/git-commit"
+      },
+      {
+        "title": "Git Reference: git-rebase",
+        "url": "https://git-scm.com/docs/git-rebase"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "git-conventional-team-rule",
+    "num": "17.48",
+    "block": "git",
+    "topic": "Практика коммитов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Команда настроила генерацию релизов по Conventional Commits. Ты добавил новое обратно совместимое публичное API для повторной оплаты. Какой заголовок соответствует этому соглашению?",
+    "options": [
+      "`feat(payments): add retry endpoint`",
+      "`fix(payments): add retry endpoint`",
+      "`feat(payments)!: add retry endpoint`",
+      "`add retry endpoint`"
+    ],
+    "answer": 0,
+    "explanation": "Conventional Commits — соглашение проекта. Тип feat описывает новую возможность, fix — исправление бага. Ломающее изменение обозначают через ! или BREAKING CHANGE. Автоматизация проекта использует эти метки.",
+    "sources": [
+      {
+        "title": "Conventional Commits 1.0.0",
+        "url": "https://www.conventionalcommits.org/en/v1.0.0/"
+      },
+      {
+        "title": "Pro Git: Contributing to a Project",
+        "url": "https://git-scm.com/book/en/v2/Distributed-Git-Contributing-to-a-Project"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  }
+]

@@ -141,11 +141,14 @@ def load_all():
     nums = set()
     questions = []
     seen_blocks = set()
+    block_fields = {"id", "title", "icon", "order", "direction"}
     for b in blocks:
-        if not (isinstance(b, dict) and set(b) == {"id", "title", "icon", "order", "direction"}):
-            errors.append(f"blocks.json: {{id, title, icon, order, direction}}, получено {b!r}")
+        if not (isinstance(b, dict) and block_fields <= b.keys() <= block_fields | {"complete"}):
+            errors.append(f"blocks.json: {{id, title, icon, order, direction, complete?}}, получено {b!r}")
             continue
-        if b["direction"] not in ("java", "system-design"):
+        if "complete" in b and b["complete"] is not True:
+            errors.append(f"{b['id']}: complete допускает только true")
+        if b["direction"] not in ("java", "system-design", "git-gitlab"):
             errors.append(f"{b['id']}: неизвестное направление {b['direction']!r}")
         if b["id"] in seen_blocks:
             errors.append(f"blocks.json: повтор блока {b['id']}")

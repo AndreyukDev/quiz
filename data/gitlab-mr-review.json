@@ -1,0 +1,249 @@
+[
+  {
+    "id": "gitlab-mr-review-approve-ready",
+    "num": "16.1",
+    "block": "gitlab-mr-review",
+    "topic": "Решения ревьюера",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Тебя назначили ревьюером. Цель MR понятна, актуальный diff и тесты проверены, замечаний нет, CI зелёный. От тебя ждут формального одобрения, а мерж делает ответственный. Что нажать?",
+    "options": [
+      "Approve",
+      "Comment с текстом LGTM, потому что он эквивалентен апруву",
+      "Request changes, чтобы передать MR ответственному за мерж",
+      "Merge, чтобы одновременно отметить результат ревью"
+    ],
+    "answer": 0,
+    "explanation": "Approve фиксирует решение ревьюера по просмотренной версии. Комментарий «LGTM» сам по себе не является формальным апрувом. Право на мерж и остальные условия GitLab проверяет отдельно.",
+    "sources": [
+      {
+        "title": "GitLab MR: reviews",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/reviews/"
+      },
+      {
+        "title": "GitLab MR: approvals",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/approvals/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-mr-review-nonblocking-comment",
+    "num": "16.2",
+    "block": "gitlab-mr-review",
+    "topic": "Решения ревьюера",
+    "type": "mcq",
+    "level": "senior",
+    "question": "К началу ревью у тебя вопрос к автору о названии метода. Блокирующего дефекта пока не найдено, готовность MR ты ещё не оценил. Как оставить вопрос без формального решения и без создания обсуждения, которое требует закрытия?",
+    "options": [
+      "Пара строк обычным комментарием без обсуждения с обязательным Resolve",
+      "Approve, хотя ревью ещё не закончено",
+      "Request changes, поскольку любой вопрос нужно оформить как блокирующий",
+      "Resolve thread сразу после вопроса, чтобы автор не увидел обсуждение"
+    ],
+    "answer": 0,
+    "explanation": "Обычный комментарий без обязательного разрешения передаёт обратную связь без апрува или запроса изменений. Пометка «неблокирующее» описывает намерение ревьюера. Если создать разрешаемое обсуждение, правила проекта могут потребовать закрыть его перед мержем.",
+    "sources": [
+      {
+        "title": "GitLab MR: reviews",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/reviews/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-mr-review-inline-suggestion",
+    "num": "16.3",
+    "block": "gitlab-mr-review",
+    "topic": "Решения ревьюера",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "В diff одна строка с очевидной опечаткой. Хочешь дать автору точную замену, которую он сможет применить из интерфейса GitLab. Что выбрать?",
+    "options": [
+      "Inline Suggestion с точной заменой",
+      "Обычный комментарий с описанием опечатки без suggestion",
+      "Approve без замечаний",
+      "Resolve thread на ещё не созданной правке"
+    ],
+    "answer": 0,
+    "explanation": "Suggestion прикрепляет к обсуждению конкретную правку для строки или диапазона. Автор с подходящими правами может применить её. Обычный комментарий тоже полезен, но не даёт применяемой правки.",
+    "sources": [
+      {
+        "title": "GitLab MR: suggestions",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/reviews/suggestions/"
+      },
+      {
+        "title": "GitLab MR: reviews",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/reviews/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-mr-review-blocking-defect",
+    "num": "16.4",
+    "block": "gitlab-mr-review",
+    "topic": "Решения ревьюера",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Нашёл воспроизводимый дефект, который портит данные. В проекте тебе доступен Request changes, и по правилам проекта он блокирует merge. Как оформить результат?",
+    "options": [
+      "Request changes, с комментарием о воспроизведении и условии исправления",
+      "Approve с комментарием «исправим потом»",
+      "Обычный комментарий «есть проблема» и ожидание, что он заменит Request changes",
+      "Resolve thread, чтобы обозначить серьёзность дефекта"
+    ],
+    "answer": 0,
+    "explanation": "Request changes делает блокирующее решение явным. В комментарии опиши конкретный сценарий, последствия и проверку, которую должно пройти исправление. Функция зависит от конфигурации и роли.",
+    "sources": [
+      {
+        "title": "GitLab MR: reviews",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/reviews/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-mr-review-re-review",
+    "num": "16.5",
+    "block": "gitlab-mr-review",
+    "topic": "Повторное ревью",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Автор ответил «исправил» и запушил новые коммиты. Ты оставлял блокирующее замечание. Когда закрывать своё обсуждение?",
+    "options": [
+      "Когда новый diff и проверка подтверждают исправление; затем отдельно решить, готов ли весь MR",
+      "Сразу после ответа «исправил», без просмотра diff",
+      "Только после merge, даже если обсуждение мешает мержу",
+      "Как только появится любой новый коммит в ветке"
+    ],
+    "answer": 0,
+    "explanation": "Смотри изменения после проверенной версии и результат теста или воспроизведения. Resolve означает, что вопрос обсуждения решён. Решение по всему MR принимай после проверки остального diff и отдельно обнови статус ревью при необходимости. Если ты ранее оформил Request changes и теперь готов одобрить MR, отправь новое ревью с Approve: одного Resolve недостаточно.",
+    "sources": [
+      {
+        "title": "GitLab MR: reviews",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/reviews/"
+      },
+      {
+        "title": "GitLab MR: diff versions",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/versions/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-mr-review-push-after-approval",
+    "num": "16.6",
+    "block": "gitlab-mr-review",
+    "topic": "Повторное ревью",
+    "type": "mcq",
+    "level": "senior",
+    "question": "После твоего апрува автор изменил логику платежа. В интерфейсе старый апрув пока виден. Что делать прежде, чем считать ревью актуальным?",
+    "options": [
+      "Проверить новый diff и актуальные тесты; учесть правила пересмотра и сброса апрува",
+      "Ничего: видимый апрув доказывает, что новые коммиты уже проверены",
+      "Просто повторить Approve, потому что повторное нажатие равнозначно проверке",
+      "Попросить назначить нового ревьюера, потому что старый больше не может проверить MR"
+    ],
+    "answer": 0,
+    "explanation": "Проект может сохранять или сбрасывать апрувы. Видимый статус не доказывает, что ревьюер проверил новые строки. Сравни версии MR, проверь тесты для актуального изменения и определи, нужно ли заново оформить решение.",
+    "sources": [
+      {
+        "title": "GitLab MR: approval settings",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/approvals/settings/"
+      },
+      {
+        "title": "GitLab MR: diff versions",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/versions/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-mr-review-approval-v-merge-checks",
+    "num": "16.7",
+    "block": "gitlab-mr-review",
+    "topic": "Условия мержа",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Обязательные апрувы получены и CI зелёный. GitLab сообщает: «Все обсуждения должны быть разрешены», один блокирующий thread открыт. Почему кнопка merge недоступна?",
+    "options": [
+      "Требование закрыть все обсуждения ещё не выполнено",
+      "Любой открытый thread автоматически отменяет все апрувы",
+      "Пайплайн нужно запустить повторно, даже если он зелёный",
+      "Второй апрув автоматически закроет обсуждение"
+    ],
+    "answer": 0,
+    "explanation": "Апрув, CI и разрешение обсуждений проверяются независимо. При таком правиле нужно устранить замечание и закрыть обсуждение. Дополнительный апрув не заменяет эту проверку.",
+    "sources": [
+      {
+        "title": "GitLab MR: approvals",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/approvals/"
+      },
+      {
+        "title": "GitLab MR: require resolved discussions",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "gitlab-mr-review-reviewer-edit-author-branch",
+    "num": "16.8",
+    "block": "gitlab-mr-review",
+    "topic": "Работа с веткой автора",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На ревью заметил, что исправление затронет несколько файлов и может поменять контракт API. Ты можешь предложить помощь, но с автором пока не договаривался и права на push в его ветку не подтверждены. Что делать?",
+    "options": [
+      "Описать предлагаемое изменение и договориться с автором, кто и в какой ветке его сделает",
+      "Сразу перенести изменения прямо в целевую ветку, раз ревью уже началось",
+      "Заменить ветку автора своей через принудительный push",
+      "Одобрить MR и отдельно изменить контракт без обсуждения"
+    ],
+    "answer": 0,
+    "explanation": "Обсуди изменение контракта и объём правки с автором. Если нужна твоя реализация, согласуйте подход и используй согласованный способ: правка в ветку при наличии разрешения или отдельный MR. Для локальной точной замены обычно достаточно Suggestion.",
+    "sources": [
+      {
+        "title": "GitLab MR: reviews",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/reviews/"
+      },
+      {
+        "title": "GitLab MR: suggestions",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/reviews/suggestions/"
+      },
+      {
+        "title": "GitLab MR: collaborate on merge requests",
+        "url": "https://docs.gitlab.com/user/project/merge_requests/allow_collaboration/"
+      }
+    ],
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  }
+]
