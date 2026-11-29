@@ -69,7 +69,7 @@
       "Ничего из перечисленного: компактный конструктор допустим, только если в записи нет других конструкторов"
     ],
     "answer": 0,
-    "explanation": "В компактном конструкторе параметры объявлены неявно; после его тела поля присваиваются из них автоматически. Значит, параметр можно проверить и переприсвоить (`name = name.strip();`).\nПрисваивать полю записи в теле компактного конструктора — ошибка компиляции. Канонический конструктор не может вызывать `this(...)`. Дополнительные (неканонические) конструкторы объявлять можно, но они обязаны начинаться с `this(...)`.",
+    "explanation": "В компактном конструкторе параметры объявлены неявно; после его тела поля присваиваются из них автоматически. Значит, параметр можно проверить и переприсвоить (`name = name.strip();`).\nПрисваивать полю записи в теле компактного конструктора — ошибка компиляции. Канонический конструктор не может вызывать `this(...)`. Дополнительные (неканонические) конструкторы объявлять можно, но в Java 21 они обязаны начинаться с `this(...)`.",
     "sources": [
       {
         "title": "JLS §8.10.4 Record Constructor Declarations",
@@ -121,7 +121,7 @@
     "level": "senior",
     "core": true,
     "question": "Чем `record` по существу отличается от `final`-класса с Lombok `@Value`, кроме краткости?",
-    "answer_text": "Состояние записи — это ровно её компоненты, и язык это гарантирует:\n- скрытых полей экземпляра и наследования нет; аксессоры, `equals`, `hashCode` и `toString` выводятся из компонентов;\n- деконструкция: record patterns (`o instanceof Point(var x, var y)`, Java 21) работают только с записями;\n- сериализация: запись восстанавливается через канонический конструктор, поэтому инварианты из конструктора проверяются и при десериализации;\n- рефлексия знает о компонентах: `Class.getRecordComponents()`.\n\nЦена: нет ленивых или вычисляемых полей экземпляра, нельзя сделать JPA-сущностью (класс сущности не может быть `final`, нужны no-arg конструктор и не-final поля), а глубокая неизменяемость (массивы, коллекции) — на тебе.",
+    "answer_text": "Состояние записи — это ровно её компоненты, и язык это гарантирует:\n- дополнительных полей экземпляра и наследования от произвольного класса нет; аксессоры, `equals`, `hashCode` и `toString` выводятся из компонентов;\n- деконструкция: record patterns (`o instanceof Point(var x, var y)`, Java 21) работают только с записями;\n- сериализация: запись восстанавливается через канонический конструктор, поэтому инварианты из конструктора проверяются и при десериализации;\n- рефлексия знает о компонентах: `Class.getRecordComponents()`.\n\nЦена: нет ленивых или вычисляемых полей экземпляра, по Jakarta Persistence 3.2 record нельзя объявить сущностью, а глубокая неизменяемость (массивы, коллекции) — на тебе.",
     "explanation": "Ключевое: record — языковая семантика «прозрачного носителя данных», и на неё опираются паттерны, сериализация и рефлексия.",
     "sources": [
       {
@@ -135,6 +135,10 @@
       {
         "title": "Java Object Serialization Spec: Serialization of Records",
         "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/serial-arch.html#serialization-of-records"
+      },
+      {
+        "title": "Jakarta Persistence 3.2 §2.1: Entity Class",
+        "url": "https://jakarta.ee/specifications/persistence/3.2/jakarta-persistence-spec-3.2"
       }
     ],
     "java_version": "21",
@@ -187,7 +191,7 @@
     "type": "mcq",
     "level": "senior",
     "core": true,
-    "question": "Иерархия закрыта через `sealed`, switch написан без `default`. Чем это лучше варианта с `default`?",
+    "question": "Switch expression перечисляет все известные конкретные варианты sealed-типа без default и без общего case. В чём преимущество?",
     "code": {
       "lang": "java",
       "text": [
@@ -204,13 +208,13 @@
       ]
     },
     "options": [
-      "Добавление нового наследника в `permits` сломает компиляцию всех таких switch — ни один случай не забудется",
+      "Если новый вариант не покрыт ни одним case, перекомпиляция switch выявит пробел",
       "Он быстрее: без `default` JIT строит таблицу переходов",
       "Без `default` switch не нужно перекомпилировать при добавлении наследника",
       "Разницы нет: новый наследник без перекомпиляции switch в обоих случаях молча уйдёт в ветку по умолчанию"
     ],
     "answer": 0,
-    "explanation": "Switch по sealed-типу, перечисляющий всех наследников, исчерпывающий, и `default` не нужен. Главная выгода — компилятор становится чек-листом: добавил `Triangle` в `permits`, и каждый такой switch перестал компилироваться. С `default` новый тип молча ушёл бы в ветку по умолчанию.\nЕсли иерархию поменяли и перекомпилировали без этого switch, в рантайме он бросит `MatchException` (Java 21): javac сам вставляет такой синтетический `default`. `null` по-прежнему даёт NPE, если нет `case null`.",
+    "explanation": "Исчерпывающий switch может опираться на закрытую иерархию. Если добавить новый вариант и перекомпилировать потребителя, компилятор потребует покрыть его, если нет подходящей ветки. При раздельной компиляции старый switch на Java 21 бросит MatchException только когда новый объект не подошёл ни одной ветке. Null по-прежнему требует case null.",
     "sources": [
       {
         "title": "JEP 441: Pattern Matching for switch",
@@ -459,6 +463,1112 @@
     "verified": {
       "by": "adversary-agent",
       "at": "2026-11-09"
+    }
+  },
+  {
+    "id": "java-modern-defensive-list",
+    "num": "13.13",
+    "block": "java-modern",
+    "topic": "Records",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "record Tags(List<String> values) {",
+        "    Tags { values = List.copyOf(values); }",
+        "}",
+        "var source = new ArrayList<>(List.of(\"red\"));",
+        "var tags = new Tags(source);",
+        "source.add(\"blue\");",
+        "System.out.println(tags.values());"
+      ]
+    },
+    "options": [
+      "[red]",
+      "[red, blue]",
+      "[]",
+      "UnsupportedOperationException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "[red]"
+    },
+    "explanation": "Канонический конструктор кладёт в компонент неизменяемый снимок состава списка. Изменения исходного списка записи не видны. Для изменяемых элементов такого снимка недостаточно: он не копирует элементы.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 395: Records",
+        "url": "https://openjdk.org/jeps/395"
+      },
+      {
+        "title": "Java 21 API: java.util.List",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-extra-constructor-delegates",
+    "num": "13.14",
+    "block": "java-modern",
+    "topic": "Records",
+    "type": "output",
+    "level": "senior",
+    "question": "Код компилируется на Java 21?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "record R(int n) {",
+        "    R() { System.out.println(\"empty\"); }",
+        "}",
+        "new R();"
+      ]
+    },
+    "options": [
+      "Нет: неканонический R() должен вызвать другой конструктор записи",
+      "Да: n получит 0 по умолчанию",
+      "Нет: записи могут иметь только один конструктор",
+      "Да: компилятор автоматически добавит this(0)"
+    ],
+    "answer": 0,
+    "expect": {
+      "compile_error": true
+    },
+    "explanation": "Неканонический конструктор record должен делегировать другому конструктору той же записи через this(...). Удобный корректный вариант — R() { this(0); }.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.10.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.10.4"
+      },
+      {
+        "title": "OpenJDK JEP 395: Records",
+        "url": "https://openjdk.org/jeps/395"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-record-accessor-copy-contract",
+    "num": "13.15",
+    "block": "java-modern",
+    "topic": "Records",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "record Score(int value) {",
+        "    public int value() { return Math.min(value, 100); }",
+        "}",
+        "var s = new Score(120);",
+        "System.out.println(s.value() + \" \" + s.equals(new Score(s.value())));"
+      ]
+    },
+    "options": [
+      "100 false",
+      "120 true",
+      "100 true",
+      "Не скомпилируется"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "100 false"
+    },
+    "explanation": "Явный аксессор возможен, но изменение выдаваемого значения может нарушить ожидаемый инвариант записи: восстановление из аксессоров должно давать равную запись. Сгенерированный equals сравнивает сохранённые поля компонентов и не вызывает аксессоры.",
+    "sources": [
+      {
+        "title": "Java 21 API: java.lang.Record",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Record.html"
+      },
+      {
+        "title": "JLS 21 §8.10.3",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.10.3"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-record-instance-fields",
+    "num": "13.16",
+    "block": "java-modern",
+    "topic": "Records",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какое из объявлений можно добавить в тело record R(int n), сохранив заголовок?",
+    "options": [
+      "static final int LIMIT = 100;",
+      "private final int cache = 0;",
+      "private int hits;",
+      "{ System.out.println(n); }"
+    ],
+    "answer": 0,
+    "explanation": "В record поля экземпляра определяются заголовком компонентов. Явное дополнительное поле допустимо, если оно static. Для независимого состояния экземпляра лучше использовать обычный класс.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.10.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.10.2"
+      },
+      {
+        "title": "OpenJDK JEP 395: Records",
+        "url": "https://openjdk.org/jeps/395"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-record-serialization-invariants",
+    "num": "13.17",
+    "block": "java-modern",
+    "topic": "Records",
+    "type": "recall",
+    "level": "senior",
+    "question": "При нативной Java-десериализации record Range(lo, hi) может ли восстановление обойти проверку lo <= hi в каноническом конструкторе?",
+    "answer_text": "При стандартной десериализации записи вызывается канонический конструктор с восстановленными компонентами. Проверка выполнится, а нарушение инварианта приведёт к ошибке десериализации. Обычные методы сериализации writeObject/readObject у записи игнорируются. Это относится к Java Object Serialization, у стороннего кодека другой контракт.",
+    "explanation": "Java-сериализация записи сохраняет компоненты и восстанавливает объект через канонический конструктор. Условие в нём сохраняет инвариант даже при десериализации.",
+    "sources": [
+      {
+        "title": "Java 21 Object Serialization Specification: Records",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/serial-arch.html#serialization-of-records"
+      },
+      {
+        "title": "Java 21 API: java.lang.Record",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Record.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-sealed-nonsealed-branch",
+    "num": "13.18",
+    "block": "java-modern",
+    "topic": "Sealed и исчерпывающий switch",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "public class Main {",
+        "    sealed interface Root permits Closed, Open {}",
+        "    record Closed() implements Root {}",
+        "    static non-sealed class Open implements Root {}",
+        "    static class Later extends Open {}",
+        "",
+        "    public static void main(String[] args) {",
+        "        Root x = new Later();",
+        "        System.out.println(switch (x) {",
+        "            case Closed c -> \"closed\";",
+        "            case Open o -> \"open\";",
+        "        });",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "open",
+      "closed",
+      "MatchException",
+      "Не скомпилируется: нужен case Later"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "open"
+    },
+    "explanation": "Root знает прямые варианты. Тип Open отмечен non-sealed и оставляет подветку открытой. case Open покрывает и сам Open, и всех его наследников, поэтому switch исчерпывающий.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.1.6",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.6"
+      },
+      {
+        "title": "JLS 21 §14.11.1.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.1.1"
+      },
+      {
+        "title": "OpenJDK JEP 409: Sealed Classes",
+        "url": "https://openjdk.org/jeps/409"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-sealed-same-file",
+    "num": "13.19",
+    "block": "java-modern",
+    "topic": "Sealed и исчерпывающий switch",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Может ли sealed-класс без явного permits вывести прямого наследника из соседнего .java в том же пакете?",
+    "options": [
+      "Нет. Неявный список выводится из той же единицы компиляции",
+      "Да. Достаточно общего пакета",
+      "Да. Достаточно одного module-info.java",
+      "Да. Достаточно одной папки проекта, пакеты могут отличаться"
+    ],
+    "answer": 0,
+    "explanation": "Без permits список выводится из прямых наследников в той же единице компиляции. Для подходящего наследника в другом файле перечисли его явно и соблюдай границы пакета или модуля.",
+    "sources": [
+      {
+        "title": "JLS 21 §8.1.6",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html#jls-8.1.6"
+      },
+      {
+        "title": "JLS 21 §9.1.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.1.4"
+      },
+      {
+        "title": "OpenJDK JEP 409: Sealed Classes",
+        "url": "https://openjdk.org/jeps/409"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-switch-binary-evolution",
+    "num": "13.20",
+    "block": "java-modern",
+    "topic": "Sealed и исчерпывающий switch",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Java 21: старый switch expression покрывает все известные конкретные варианты sealed-типа и не имеет default. Тип и новый вариант перекомпилировали, старый switch — нет. Что произойдёт при передаче этого нового варианта, если ни один case ему не подходит?",
+    "options": [
+      "Будет MatchException",
+      "Для любого ссылочного результата вернётся null",
+      "Приложение завершится с IncompatibleClassChangeError вместо MatchException",
+      "Селектор будет обработан как null"
+    ],
+    "answer": 0,
+    "explanation": "При отдельной компиляции новый вариант может дойти до старого исчерпывающего switch. Если ни одна ветка не подходит, поведение Java 21 — MatchException. Перекомпиляция потребителя выявит пробел, если других покрывающих веток нет.",
+    "sources": [
+      {
+        "title": "JLS 21 §15.28.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.28.2"
+      },
+      {
+        "title": "OpenJDK JEP 441: Pattern Matching for switch",
+        "url": "https://openjdk.org/jeps/441"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-switch-yield",
+    "num": "13.21",
+    "block": "java-modern",
+    "topic": "Sealed и исчерпывающий switch",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "int n = 2;",
+        "int result = 10 + switch (n) {",
+        "    case 2 -> {",
+        "        int doubled = n * 2;",
+        "        yield doubled + 1;",
+        "    }",
+        "    default -> 0;",
+        "};",
+        "System.out.println(result);"
+      ]
+    },
+    "options": [
+      "15",
+      "5",
+      "14",
+      "Не скомпилируется"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "15"
+    },
+    "explanation": "В блоке ветки switch-выражения yield передаёт значение самого switch. Затем внешнее выражение может продолжить вычисление, в отличие от return из метода.",
+    "sources": [
+      {
+        "title": "JLS 21 §14.21",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.21"
+      },
+      {
+        "title": "JLS 21 §15.28",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.28"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-guarded-case-fallback",
+    "num": "13.22",
+    "block": "java-modern",
+    "topic": "Sealed и исчерпывающий switch",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "for (Object x : new Object[]{\"ab\", \"long\", null, 7}) {",
+        "    System.out.print(switch (x) {",
+        "        case null -> \"-\";",
+        "        case String s when s.length() > 2 -> \"L\";",
+        "        case String s -> \"S\";",
+        "        default -> \"?\";",
+        "    });",
+        "}"
+      ]
+    },
+    "options": [
+      "SL-?",
+      "LL-?",
+      "SL??",
+      "Не скомпилируется: оба String доминируют"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "SL-?"
+    },
+    "explanation": "Guard вычисляется после совпадения паттерна. Guard false позволяет продолжить проверки. Узкий case с guard ставят перед общим case того же типа. case null закрывает отдельный путь null.",
+    "sources": [
+      {
+        "title": "JLS 21 §14.11.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.1"
+      },
+      {
+        "title": "JLS 21 §15.28.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.28.2"
+      },
+      {
+        "title": "OpenJDK JEP 441: Pattern Matching for switch",
+        "url": "https://openjdk.org/jeps/441"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-record-null-components",
+    "num": "13.23",
+    "block": "java-modern",
+    "topic": "Деконструкция и области видимости",
+    "type": "output",
+    "level": "middle",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "record Point(int x) {}",
+        "record Box(Point p) {}",
+        "Object o = new Box(null);",
+        "System.out.println((o instanceof Box(Point(var x))) + \" \"",
+        "    + (o instanceof Box(var p) && p == null));"
+      ]
+    },
+    "options": [
+      "false true",
+      "true true",
+      "false false",
+      "NullPointerException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "false true"
+    },
+    "explanation": "Внешний record pattern не совпадает с null. Вложенный record pattern также не совпадает с null. Но вложенный var в позиции компонента может связать null, так как это безусловный шаблон для данного компонента.",
+    "sources": [
+      {
+        "title": "JLS 21 §14.30.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.30.2"
+      },
+      {
+        "title": "OpenJDK JEP 440: Record Patterns",
+        "url": "https://openjdk.org/jeps/440"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-record-accessor-exception",
+    "num": "13.24",
+    "block": "java-modern",
+    "topic": "Деконструкция и области видимости",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "record R(int value) {",
+        "    public int value() { throw new IllegalStateException(\"broken accessor\"); }",
+        "}",
+        "Object o = new R(1);",
+        "try {",
+        "    System.out.println(o instanceof R(var v));",
+        "} catch (RuntimeException e) {",
+        "    System.out.println(e.getClass().getSimpleName() + \" \" + e.getCause().getClass().getSimpleName());",
+        "}"
+      ]
+    },
+    "options": [
+      "MatchException IllegalStateException",
+      "false",
+      "true",
+      "IllegalStateException MatchException"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "MatchException IllegalStateException"
+    },
+    "explanation": "При деконструкции вызываются аксессоры компонентов. Если вызов аксессора бросает исключение, сопоставление выходит через MatchException с исходной причиной. Просто false означает, что паттерн не подошёл.",
+    "sources": [
+      {
+        "title": "JLS 21 §14.30.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.30.2"
+      },
+      {
+        "title": "Java 21 API: java.lang.MatchException",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/MatchException.html"
+      },
+      {
+        "title": "OpenJDK JEP 440: Record Patterns",
+        "url": "https://openjdk.org/jeps/440"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-pattern-negated-or",
+    "num": "13.25",
+    "block": "java-modern",
+    "topic": "Деконструкция и области видимости",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "for (Object o : List.of(7, \"\", \"ok\")) {",
+        "    System.out.print((!(o instanceof String s) || s.isEmpty()) + \" \");",
+        "}"
+      ]
+    },
+    "options": [
+      "true true false",
+      "false true false",
+      "true false true",
+      "Не скомпилируется: s недоступна справа от ||"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "true true false"
+    },
+    "explanation": "Правая часть || вычисляется, когда левая false. Здесь слева отрицание паттерна, поэтому справа сопоставление String гарантированно удалось и s уже определена.",
+    "sources": [
+      {
+        "title": "JLS 21 §6.3.1.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-6.html#jls-6.3.1.2"
+      },
+      {
+        "title": "JLS 21 §15.20.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.20.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-case-null-default",
+    "num": "13.26",
+    "block": "java-modern",
+    "topic": "Деконструкция и области видимости",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "for (Object x : new Object[]{null, 1, \"x\"}) {",
+        "    System.out.print(switch (x) {",
+        "        case String s -> s;",
+        "        case null, default -> \"-\";",
+        "    });",
+        "}"
+      ]
+    },
+    "options": [
+      "--x",
+      "-1x",
+      "NullPointerException",
+      "Не скомпилируется"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "--x"
+    },
+    "explanation": "Метка case null, default объединяет обработку null и остальных случаев. Без явного case null обычный default не обработал бы null.",
+    "sources": [
+      {
+        "title": "JLS 21 §14.11.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-14.html#jls-14.11.1"
+      },
+      {
+        "title": "JLS 21 §15.28.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.28.2"
+      },
+      {
+        "title": "OpenJDK JEP 441: Pattern Matching for switch",
+        "url": "https://openjdk.org/jeps/441"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-unnamed-version",
+    "num": "13.27",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "С какой версии Java безымянные переменные и паттерн _ доступны как финальная возможность без --enable-preview?",
+    "options": [
+      "Java 22",
+      "Java 21",
+      "Java 23",
+      "Java 25"
+    ],
+    "answer": 0,
+    "explanation": "Java 22 финализировала безымянные переменные и паттерны. В Java 21 это preview. Они удобны, когда значение требуется по структуре синтаксиса, но использовать его не нужно.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 456: Unnamed Variables & Patterns",
+        "url": "https://openjdk.org/jeps/456"
+      }
+    ],
+    "java_version": "22",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-unnamed-local-side-effect",
+    "num": "13.28",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Фрагмент находится в методе. Что произойдёт на Java 25 без --enable-preview?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var _ = System.out.append(\"A\");",
+        "var _ = System.out.append(\"B\");",
+        "System.out.println(\"C\");"
+      ]
+    },
+    "options": [
+      "Напечатает ABC",
+      "Напечатает только C: инициализаторы пропускаются",
+      "Не скомпилируется: повторное имя _",
+      "Не скомпилируется: _ в Java 25 всё ещё preview"
+    ],
+    "answer": 0,
+    "explanation": "Безымянную переменную нельзя читать. Но её инициализатор выполняется как обычно, а имя _ можно повторять, поскольку такое объявление не вводит имя в область видимости.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 456: Unnamed Variables & Patterns",
+        "url": "https://openjdk.org/jeps/456"
+      },
+      {
+        "title": "JLS 25 §14.4.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-14.html#jls-14.4.1"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-unnamed-pattern",
+    "num": "13.29",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Фрагмент находится в методе. Что напечатает Java 25?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "record Box(String data) {}",
+        "Object x = new Box(null);",
+        "System.out.println(x instanceof Box(_));"
+      ]
+    },
+    "options": [
+      "true",
+      "false",
+      "NullPointerException",
+      "Не скомпилируется без --enable-preview"
+    ],
+    "answer": 0,
+    "explanation": "Безымянный паттерн _ в компоненте не создаёт переменную. При внешнем совпадении с Box он допускает и null в компоненте. Это отличается от вложенного record pattern, которому нужен объект для деконструкции.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 456: Unnamed Variables & Patterns",
+        "url": "https://openjdk.org/jeps/456"
+      },
+      {
+        "title": "JLS 25 §14.30.2",
+        "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-14.html#jls-14.30.2"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-constructor-prologue",
+    "num": "13.30",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "В файле Main.java ниже. Что напечатает запуск на Java 25 без флагов preview?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class Main {",
+        "    static class Base {",
+        "        Base(int n) { System.out.print(\"base\"); }",
+        "    }",
+        "    static class Child extends Base {",
+        "        Child(int n) {",
+        "            if (n < 0) throw new IllegalArgumentException();",
+        "            super(n);",
+        "        }",
+        "    }",
+        "    public static void main(String[] args) {",
+        "        try { new Child(-1); }",
+        "        catch (IllegalArgumentException e) { System.out.println(\"rejected\"); }",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "rejected",
+      "baserejected",
+      "base",
+      "Не скомпилируется: super должен быть первым оператором"
+    ],
+    "answer": 0,
+    "explanation": "Java 25 допускает пролог до явного вызова super или this. Валидация параметра до super позволяет остановить создание раньше побочных эффектов предка. В Java 21 явно записанный вызов super или this должен стоять первым оператором.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 513: Flexible Constructor Bodies",
+        "url": "https://openjdk.org/jeps/513"
+      },
+      {
+        "title": "Oracle: Significant changes in JDK 25",
+        "url": "https://docs.oracle.com/en/java/javase/25/migrate/significant-changes-jdk-25.html"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-constructor-early-field",
+    "num": "13.31",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Весь пример в Main.java. Что напечатает Java 25?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class Main {",
+        "    static class Base {",
+        "        Base() { System.out.println(read()); }",
+        "        int read() { return -1; }",
+        "    }",
+        "    static class Child extends Base {",
+        "        final int n;",
+        "        Child(int n) {",
+        "            this.n = n;",
+        "            super();",
+        "        }",
+        "        @Override int read() { return n; }",
+        "    }",
+        "    public static void main(String[] args) { new Child(7); }",
+        "}"
+      ]
+    },
+    "options": [
+      "7",
+      "-1",
+      "0",
+      "Не скомпилируется из-за присваивания до super"
+    ],
+    "answer": 0,
+    "explanation": "Правила раннего контекста позволяют присвоить поле самого класса без инициализатора до super. Обычные чтения полей и вызовы методов на строящемся this по-прежнему запрещены. Здесь вызов из Base видит уже записанное значение.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 513: Flexible Constructor Bodies",
+        "url": "https://openjdk.org/jeps/513"
+      },
+      {
+        "title": "Oracle: Significant changes in JDK 25",
+        "url": "https://docs.oracle.com/en/java/javase/25/migrate/significant-changes-jdk-25.html"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-constructor-early-this",
+    "num": "13.32",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Скомпилируются ли эти два класса на Java 25?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class Base {",
+        "    Base(int n) {}",
+        "}",
+        "class Child extends Base {",
+        "    Child(int n) {",
+        "        verify();",
+        "        super(n);",
+        "    }",
+        "    void verify() {}",
+        "}"
+      ]
+    },
+    "options": [
+      "Нет: verify() — вызов метода на строящемся this до super",
+      "Да: любой метод можно вызвать до super в Java 25",
+      "Да: вызов метода будет перенесён после super",
+      "Нет: класс Java 25 вообще не может определить пролог конструктора"
+    ],
+    "answer": 0,
+    "explanation": "Пролог допускает проверку параметров и ограниченное присваивание полей. Вызов метода на this до super запрещён: объект ещё находится в раннем контексте создания.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 513: Flexible Constructor Bodies",
+        "url": "https://openjdk.org/jeps/513"
+      },
+      {
+        "title": "JLS 25 §8.8.7.1",
+        "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-8.html#jls-8.8.7.1"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-compact-source-main",
+    "num": "13.33",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "middle",
+    "core": true,
+    "question": "Файл Hello.java содержит только этот код. Что делает java Hello.java на JDK 25 без preview?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "void main() {",
+        "    IO.println(\"hello\");",
+        "}"
+      ]
+    },
+    "options": [
+      "Напечатает hello",
+      "Откажется: main обязательно должен быть static",
+      "Откажется: класс Hello обязательно объявлять явно",
+      "Откажется: компактный исходник всё ещё preview"
+    ],
+    "answer": 0,
+    "explanation": "В Java 25 компактный исходник может объявлять main без явного класса и без static. Лаунчер создаёт подходящий экземпляр. java.lang.IO доступен по имени класса.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 512: Compact Source Files and Instance Main Methods",
+        "url": "https://openjdk.org/jeps/512"
+      },
+      {
+        "title": "Oracle: Significant changes in JDK 25",
+        "url": "https://docs.oracle.com/en/java/javase/25/migrate/significant-changes-jdk-25.html"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-instance-main-args",
+    "num": "13.34",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Файл Hello.java. Что напечатает java Hello.java one two на Java 25?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "void main() { IO.println(\"zero\"); }",
+        "void main(String[] args) { IO.println(\"args \" + args.length); }"
+      ]
+    },
+    "options": [
+      "args 2",
+      "zero",
+      "args 0",
+      "Не скомпилируется: нельзя иметь два main"
+    ],
+    "answer": 0,
+    "explanation": "На Java 25 класс может иметь main без параметров и с String[]. При наличии подходящей сигнатуры с String[] выбирают её, даже когда аргументов нет. Для нестатического main лаунчер должен создать экземпляр.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 512: Compact Source Files and Instance Main Methods",
+        "url": "https://openjdk.org/jeps/512"
+      },
+      {
+        "title": "JLS 25 §12.1.4",
+        "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-12.html#jls-12.1.4"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-module-import-collision",
+    "num": "13.35",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как сделать так, чтобы в этом файле Java 25 List обозначал java.util.List?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "import module java.base;",
+        "import module java.desktop;",
+        "class Main {",
+        "    List<String> names;",
+        "}"
+      ]
+    },
+    "options": [
+      "Добавить import java.util.List;",
+      "Поменять порядок двух import module",
+      "Заменить List<String> на List: неоднозначность исчезнет",
+      "Добавить import module java.base; второй раз"
+    ],
+    "answer": 0,
+    "explanation": "import module импортирует доступные публичные типы экспортируемых пакетов, включая варианты из нескольких модулей. Когда простое имя становится неоднозначным, явный import конкретного типа имеет приоритет над импортами по требованию.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 511: Module Import Declarations",
+        "url": "https://openjdk.org/jeps/511"
+      },
+      {
+        "title": "JLS 25 §7.5.5",
+        "url": "https://docs.oracle.com/javase/specs/jls/se25/html/jls-7.html#jls-7.5.5"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-string-templates-withdrawn",
+    "num": "13.36",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что произойдёт с синтаксисом `STR.\"Hello \\{name}\"` из Java 21 preview при переходе на Java 25?",
+    "options": [
+      "Его нельзя использовать: preview удалили начиная с JDK 23",
+      "Он финализирован в Java 25, флаги больше не нужны",
+      "Он продолжает работать в Java 25 с --enable-preview",
+      "Он автоматически компилируется как text block"
+    ],
+    "answer": 0,
+    "explanation": "String Templates были preview в JDK 21 и 22. Они не были продолжены в JDK 23 и недоступны в Java 25. Text blocks и обычное formatted остаются самостоятельными возможностями.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 430: String Templates (Preview)",
+        "url": "https://openjdk.org/jeps/430"
+      },
+      {
+        "title": "OpenJDK JEP 459: String Templates (Second Preview)",
+        "url": "https://openjdk.org/jeps/459"
+      },
+      {
+        "title": "Oracle JDK 23 release notes",
+        "url": "https://www.oracle.com/java/technologies/javase/23all-relnotes.html"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-primitive-pattern-preview",
+    "num": "13.37",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Фрагмент в теле метода запускается на JDK 25 с включённым preview. Что напечатает?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "for (long x : new long[]{7L, Long.MAX_VALUE}) {",
+        "    System.out.println(x instanceof int i);",
+        "}"
+      ]
+    },
+    "options": [
+      "true, затем false",
+      "true, затем true",
+      "false, затем false",
+      "Не скомпилируется даже с preview"
+    ],
+    "answer": 0,
+    "explanation": "JDK 25 предлагает примитивные паттерны как preview. Для данного long совпадение с int-паттерном означает, что преобразование сохраняет значение. 7 помещается в int, Long.MAX_VALUE — нет.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 507: Primitive Types in Patterns (Third Preview)",
+        "url": "https://openjdk.org/jeps/507"
+      },
+      {
+        "title": "Oracle: Significant changes in JDK 25",
+        "url": "https://docs.oracle.com/en/java/javase/25/migrate/significant-changes-jdk-25.html"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "java-modern-preview-flags",
+    "num": "13.38",
+    "block": "java-modern",
+    "topic": "Java 22–25",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Класс использует примитивный pattern из preview Java 25. Как его скомпилировать и запустить на JDK 25?",
+    "options": [
+      "javac --release 25 --enable-preview Main.java, затем java --enable-preview Main",
+      "javac --release 25 Main.java, затем java --enable-preview Main",
+      "javac --release 25 --enable-preview Main.java, затем java Main",
+      "javac --release 21 --enable-preview Main.java на JDK 25, затем java Main"
+    ],
+    "answer": 0,
+    "explanation": "Preview нужно явно включать при компиляции и запуске. На JDK 25 javac принимает preview только для текущего исходного релиза. Поведение и синтаксис preview могут измениться к следующей версии.",
+    "sources": [
+      {
+        "title": "OpenJDK JEP 12: Preview Features",
+        "url": "https://openjdk.org/jeps/12"
+      },
+      {
+        "title": "Java 25 javac tool",
+        "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "adversary-agent",
+      "at": "2026-11-29"
     }
   }
 ]
