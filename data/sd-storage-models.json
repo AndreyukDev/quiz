@@ -1,0 +1,883 @@
+[
+  {
+    "id": "sd-storage-models-choose-model",
+    "num": "27.1",
+    "block": "sd-storage-models",
+    "topic": "Выбор модели",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какой вопрос стоит задать до выбора SQL, key-value или document для нового хранилища заказов?",
+    "core": true,
+    "options": [
+      "Сколько таблиц сейчас в тестовой базе",
+      "Какую СУБД проще записать в контейнерный манифест",
+      "Какие запросы выполняются, какие данные меняются вместе, какие инварианты и допустимая свежесть нужны",
+      "Сколько полей в самом большом объекте Java"
+    ],
+    "answer": 2,
+    "explanation": "Выбор опирается на паттерны доступа и гарантии. Уточни ключи, диапазоны, частоту запросов, границу атомарной работы и ожидаемый объём. Это позволит сравнить несколько моделей на одном сценарии.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Constraints",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+      },
+      {
+        "title": "DynamoDB · Core components",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html"
+      },
+      {
+        "title": "MongoDB · Embedding vs. references",
+        "url": "https://www.mongodb.com/docs/manual/data-modeling/concepts/embedding-vs-references/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-sql-invariant",
+    "num": "27.2",
+    "block": "sd-storage-models",
+    "topic": "Реляционная модель",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Заказ и резерв меняются вместе в одном хранилище. Нужны ссылки между записями, общая транзакция и запросы по разным сочетаниям связанных полей. Какой вариант прямо поддерживает все требования?",
+    "core": true,
+    "options": [
+      "Хранить нормализованные сущности в SQL с ограничениями и менять их одной транзакцией",
+      "Хранить заказ и резерв независимыми ключами через API только GET и PUT без общей атомарной операции",
+      "Хранить отдельные JSON-файлы в объектном хранилище и периодически проверять ссылки",
+      "Считать результаты полнотекстового поиска источником резерва, обновлять индекс асинхронно"
+    ],
+    "answer": 0,
+    "explanation": "Транзакция связывает изменения, а ограничения проверяют часть правил независимо от вызывающего кода. При конкуренции отдельно продумай защиту остатка. Другие модели могут иметь свои транзакции, поэтому сравнивай конкретные гарантии.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      },
+      {
+        "title": "PostgreSQL · Constraints",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-history-price",
+    "num": "27.3",
+    "block": "sd-storage-models",
+    "topic": "Реляционная модель",
+    "type": "mcq",
+    "level": "senior",
+    "question": "После покупки меняется цена в каталоге. Старая квитанция должна показывать фактическую цену продажи. Откуда её читать?",
+    "options": [
+      "Из актуальной карточки товара по внешнему ключу",
+      "Из кэша текущей цены, если TTL достаточно большой",
+      "Из цены, которая находится в поисковом индексе",
+      "Из позиции заказа, где цена зафиксирована в момент покупки"
+    ],
+    "answer": 3,
+    "explanation": "Цена каталога описывает текущий оффер, цена в позиции — состоявшуюся сделку. Сохрани исторически значимые атрибуты вместе с заказом. Ссылку на товар можно использовать для остальных сведений.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Constraints",
+        "url": "https://www.postgresql.org/docs/current/ddl-constraints.html"
+      },
+      {
+        "title": "PostgreSQL · Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-kv-key",
+    "num": "27.4",
+    "block": "sd-storage-models",
+    "topic": "Ключ–значение",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Одноразовый код подтверждения читают по случайному ID. Нужны точечные операции и ограниченный срок хранения. Поиск по полям и связи не требуются. Подходит ли key-value?",
+    "core": true,
+    "options": [
+      "Только если можно выполнить JOIN между кодами и пользователями",
+      "Да, если можно атомарно пометить действующий код использованным и соблюсти срок действия",
+      "Да, даже если два потока могут независимо принять один и тот же код",
+      "Нет, key-value применим только к данным без срока жизни"
+    ],
+    "answer": 1,
+    "explanation": "Ключевой доступ подходит к паттерну чтения. Проверка срока и однократное использование — отдельные требования. Проверь поддерживаемую атомарную операцию, например условное изменение состояния ключа.",
+    "sources": [
+      {
+        "title": "DynamoDB · Core components",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html"
+      },
+      {
+        "title": "DynamoDB · Time to Live",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-kv-new-query",
+    "num": "27.5",
+    "block": "sd-storage-models",
+    "topic": "Ключ–значение",
+    "type": "recall",
+    "level": "senior",
+    "question": "Хранилище выдаёт заказ по `orderId`. Появился частый запрос «все заказы клиента по времени». Что проверить перед масштабированием этого запроса?",
+    "answer_text": "Запросить отдельный путь по ключу клиента с порядком по времени, например вторичный индекс или проекцию. Определить свежесть результата и цену сопровождения. При ограниченном наборе можно отдельно оценить полный обход.",
+    "explanation": "Точечный поиск по `orderId` не обслуживает новую ось запросов. Новый путь чтения требует дополнительного индекса или структуры, которую нужно обновлять при записи.",
+    "sources": [
+      {
+        "title": "DynamoDB · Core components",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/HowItWorks.CoreComponents.html"
+      },
+      {
+        "title": "DynamoDB · Key condition expressions for Query",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Query.KeyConditionExpressions.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-ttl-contract",
+    "num": "27.6",
+    "block": "sd-storage-models",
+    "topic": "Жизненный цикл",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В DynamoDB код должен стать непригодным ровно в заданный момент, а TTL удаляет запись фоново. Как реализовать проверку?",
+    "options": [
+      "Проверять время истечения при использовании, а TTL применять для уборки",
+      "Принимать код, пока его ключ существует, потому что TTL удаляет немедленно",
+      "Убрать время истечения, поскольку наличие TTL означает запрет чтения",
+      "Проверять срок только при создании кода"
+    ],
+    "answer": 0,
+    "explanation": "Истёкший элемент может оставаться в хранилище до фонового удаления. Бизнес-проверка должна исключать истёкшие коды независимо от наличия записи.",
+    "sources": [
+      {
+        "title": "DynamoDB · Time to Live",
+        "url": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/TTL.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-document-embed",
+    "num": "27.7",
+    "block": "sd-storage-models",
+    "topic": "Документная модель",
+    "type": "mcq",
+    "level": "senior",
+    "question": "У анкеты есть небольшой ограниченный набор настроек, который читают вместе и меняют как единое целое. Настройки отдельно не переиспользуются. Как смоделировать это в документной БД?",
+    "core": true,
+    "options": [
+      "Сделать документ на каждое поле и обновлять поля независимыми запросами",
+      "Хранить настройки только в отдельном поисковом индексе",
+      "Выделить по сервису на каждую группу настроек, чтобы собрать анкету из ответов",
+      "Вложить настройки в документ анкеты и использовать атомарность операции над этим документом"
+    ],
+    "answer": 3,
+    "explanation": "Совпадающие паттерны чтения и изменения оправдывают вложение. Например, MongoDB гарантирует атомарность отдельных операций записи на уровне документа. Проверь размер и частоту изменений.",
+    "sources": [
+      {
+        "title": "MongoDB · Embedding vs. references",
+        "url": "https://www.mongodb.com/docs/manual/data-modeling/concepts/embedding-vs-references/"
+      },
+      {
+        "title": "MongoDB · Atomicity and transactions",
+        "url": "https://www.mongodb.com/docs/manual/core/write-operations-atomicity/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-document-unbounded",
+    "num": "27.8",
+    "block": "sd-storage-models",
+    "topic": "Документная модель",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В документе пользователя хотят хранить список всех действий за весь срок жизни. Клиенты обычно читают только последние 20 действий. Как изменить модель?",
+    "options": [
+      "Продолжать наращивать один документ, выбирая только 20 элементов в ответе",
+      "Хранить действия отдельными документами с ключом пользователя и порядком по времени",
+      "Копировать всю историю в каждый новый документ пользователя",
+      "Заменить действия строкой JSON внутри того же документа"
+    ],
+    "answer": 1,
+    "explanation": "Неограниченный массив увеличивает документ и нагрузку при обновлениях. Отдельные записи позволяют ограничить чтение окном. При необходимости можно отдельно держать ограниченную сводку.",
+    "sources": [
+      {
+        "title": "MongoDB · Embedding vs. references",
+        "url": "https://www.mongodb.com/docs/manual/data-modeling/concepts/embedding-vs-references/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-document-duplicates",
+    "num": "27.9",
+    "block": "sd-storage-models",
+    "topic": "Документная модель",
+    "type": "recall",
+    "level": "senior",
+    "question": "Имя продавца продублировано в документах всех товаров. Он меняет имя, и пользователи должны видеть новую форму без смешения версий. Что предложишь?",
+    "answer_text": "Хранить авторитетное имя у продавца и подставлять его при чтении, если нужна единая актуальная версия. Если чтение должно обходиться без обращения к владельцу, согласовать допустимое отставание проекций и процесс обновления.",
+    "explanation": "Дублирование ускоряет некоторые чтения, но увеличивает число обновлений. Требование к свежести определяет, можно ли обновлять копии асинхронно.",
+    "sources": [
+      {
+        "title": "MongoDB · Embedding vs. references",
+        "url": "https://www.mongodb.com/docs/manual/data-modeling/concepts/embedding-vs-references/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-object-payload",
+    "num": "27.10",
+    "block": "sd-storage-models",
+    "topic": "Объектное хранилище",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Приложение хранит видео по 2 ГБ, а по владельцу, статусу и дате ищет только метаданные. Как разделить данные?",
+    "core": true,
+    "options": [
+      "Хранить видео как объекты, а метаданные и ключи объектов — отдельными записями в БД",
+      "Собирать список видео по владельцу полным чтением каждого объекта",
+      "Поместить видео в инвертированный индекс и искать статус по содержимому видео",
+      "Хранить разные копии полного видео под каждым значением фильтра"
+    ],
+    "answer": 0,
+    "explanation": "Объектный интерфейс подходит для чтения содержимого по ключу. Отдельная модель метаданных обслуживает фильтры и хранит жизненный статус. Проверь порядок фиксации и способ убрать недоступные ссылки и бесхозные объекты.",
+    "sources": [
+      {
+        "title": "Amazon S3 · What is Amazon S3?",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+      },
+      {
+        "title": "Amazon S3 · GetObject API",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-object-orphan",
+    "num": "27.11",
+    "block": "sd-storage-models",
+    "topic": "Объектное хранилище",
+    "type": "recall",
+    "level": "senior",
+    "question": "Загрузка файла в объектное хранилище завершилась, а запись метаданных упала. Между системами нет общей транзакции. Как спроектировать восстановление?",
+    "answer_text": "Выдать загрузке стабильный ID, вести состояние `pending` до подтверждённой записи метаданных и переобрабатывать попытку. Для зависших попыток сверять наличие объекта и очищать подтверждённые сироты по оговорённому правилу.",
+    "explanation": "Успешная операция в объектном хранилище не означает успешную запись в БД. Читателю нужен статус, обозначающий готовность. Очистка должна отличать сироту от загрузки, которая ещё идёт.",
+    "sources": [
+      {
+        "title": "Amazon S3 · What is Amazon S3?",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+      },
+      {
+        "title": "PostgreSQL · Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-object-range",
+    "num": "27.12",
+    "block": "sd-storage-models",
+    "topic": "Объектное хранилище",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Клиент продолжает скачивание большого неизменяемого файла с 8 МБ. Какие свойства нужны у контракта, чтобы получить совместимый хвост?",
+    "options": [
+      "Указать offset в имени бакета и взять текущую версию файла",
+      "Чтение заданного диапазона байтов и гарантия, что запрос относится к той же версии объекта",
+      "Скачать диапазон новой версии, если размер совпадает с прежней",
+      "Получить только метаданные объекта и считать, что они содержат недостающие байты"
+    ],
+    "answer": 1,
+    "explanation": "Диапазон позволяет получить часть объекта. Если по ключу содержимое заменяется, используй неизменяемый ключ, ID версии или условное чтение, чтобы не склеить байты от разных версий.",
+    "sources": [
+      {
+        "title": "Amazon S3 · GetObject API",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-object-lifecycle",
+    "num": "27.13",
+    "block": "sd-storage-models",
+    "topic": "Жизненный цикл",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Записи выгрузок редко читают после месяца, но весь год их нужно уметь восстановить. Какой подход позволяет экономить на хранении и соблюдать это условие?",
+    "options": [
+      "Удалять после месяца и хранить только строку метаданных до года",
+      "Выбирать самый дешёвый класс без учёта времени восстановления",
+      "Настроить переход в подходящий класс хранения после месяца, согласовать задержку восстановления и удалить по истечении года",
+      "Удалять непрочитанные файлы в конце дня и восстанавливать из обычного кэша"
+    ],
+    "answer": 2,
+    "explanation": "Политика жизненного цикла может отдельно определять переход и удаление. При выборе класса оцени цену запросов и восстановления, сроки доступности и требования к репликам и версиям.",
+    "sources": [
+      {
+        "title": "Amazon S3 · Object Lifecycle",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-object-version-deletion",
+    "num": "27.14",
+    "block": "sd-storage-models",
+    "topic": "Жизненный цикл",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В S3 включено версионирование. Обычный GET после удаления ключа больше не возвращает объект. Достаточно ли этого, если требуется удалить все хранимые версии файла?",
+    "options": [
+      "Нет, нужно проверить прежние версии, политику удаления и ограничения хранения",
+      "Да, отсутствие текущего объекта означает удаление всех байтов и резервных копий",
+      "Да, если после удаления перечитать список ключей",
+      "Да, если осталась только одна запись с метаданными"
+    ],
+    "answer": 0,
+    "explanation": "В версионированном бакете удаление текущего ключа может создать delete marker. Предыдущие версии могут оставаться доступными по их идентификаторам. Сроки и возможность очистки определяются политикой и ограничениями хранения.",
+    "sources": [
+      {
+        "title": "Amazon S3 · Delete markers",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/DeleteMarker.html"
+      },
+      {
+        "title": "Amazon S3 · Object Lifecycle",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lifecycle-mgmt.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-search-role",
+    "num": "27.15",
+    "block": "sd-storage-models",
+    "topic": "Поисковый индекс",
+    "type": "mcq",
+    "level": "senior",
+    "question": "По каталогу нужны текстовый поиск, ранжирование и подсказки. Запись товара и проверка его статуса должны сохранять инварианты. Как распределить роли?",
+    "core": true,
+    "options": [
+      "Хранить все данные только в полнотекстовом индексе и считать ранжирование гарантией целостности",
+      "Сделать индекс источником записи товара, а в БД складывать только старые версии",
+      "Считать совпадение ключа в объектном хранилище полноценным поиском по словам",
+      "Хранить авторитетные данные у владельца каталога, а в поисковый индекс передавать нужные для поиска поля"
+    ],
+    "answer": 3,
+    "explanation": "Поисковый индекс обслуживает свой паттерн чтения. В этом проекте он производный. Изменения приходят из каталога, а решения, требующие актуального статуса, опираются на источник.",
+    "sources": [
+      {
+        "title": "Elastic · Elasticsearch index fundamentals",
+        "url": "https://www.elastic.co/docs/manage-data/data-store/index-basics"
+      },
+      {
+        "title": "Elastic · Near real-time search",
+        "url": "https://www.elastic.co/docs/manage-data/data-store/near-real-time-search"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-search-lag",
+    "num": "27.16",
+    "block": "sd-storage-models",
+    "topic": "Поисковый индекс",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Товар сняли с продажи. Через секунду поиск его ещё показывает, а кнопка заказа активна. Где окончательно проверять возможность покупки?",
+    "core": true,
+    "options": [
+      "Только в поисковой выдаче, так как пользователь уже увидел карточку товара",
+      "При создании заказа по авторитетному состоянию с нужным контрактом согласованности",
+      "Только при обновлении поискового индекса",
+      "В локальном кэше клиента, который прочитал товар до снятия"
+    ],
+    "answer": 1,
+    "explanation": "У производной выборки есть задержка доставки и видимости изменения. Она может выдавать устаревший статус. Защита продажи должна быть на пути изменения бизнес-состояния.",
+    "sources": [
+      {
+        "title": "Elastic · Elasticsearch index fundamentals",
+        "url": "https://www.elastic.co/docs/manage-data/data-store/index-basics"
+      },
+      {
+        "title": "Elastic · Near real-time search",
+        "url": "https://www.elastic.co/docs/manage-data/data-store/near-real-time-search"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-search-text-key",
+    "num": "27.17",
+    "block": "sd-storage-models",
+    "topic": "Поисковый индекс",
+    "type": "recall",
+    "level": "senior",
+    "question": "Есть точный артикул и поиск по словам названия. Почему выписать оба запроса как «поиск строки» недостаточно?",
+    "answer_text": "Точный поиск должен сопоставить артикул целиком по согласованным правилам нормализации. Поиск по названию может разбивать текст на термы и ранжировать совпадения. Проверю правила индексации для обоих полей.",
+    "explanation": "Путь точного сравнения и полнотекстовый поиск имеют разную семантику. Если артикул обработать как произвольный текст, получатель может увидеть неполные совпадения.",
+    "sources": [
+      {
+        "title": "Elastic · Elasticsearch index fundamentals",
+        "url": "https://www.elastic.co/docs/manage-data/data-store/index-basics"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-btree-range",
+    "num": "27.18",
+    "block": "sd-storage-models",
+    "topic": "B-tree и LSM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Нужен частый поиск по диапазону дат с выдачей в порядке даты. Какое свойство B-tree прямо помогает?",
+    "core": true,
+    "options": [
+      "Упорядоченные ключи позволяют найти начало диапазона и проходить соседние ключи",
+      "Записи сгруппированы только по хешу, поэтому доступны соседние даты",
+      "B-tree автоматически обрабатывает произвольный текст по словам",
+      "B-tree устраняет стоимость поддержания индекса при записи"
+    ],
+    "answer": 0,
+    "explanation": "B-tree поддерживает поиск по порядку ключей и диапазонам. Будет ли индекс выбран для конкретного запроса, зависит от селективности, порядка сортировки и стоимости чтения.",
+    "sources": [
+      {
+        "title": "PostgreSQL · B-Tree Indexes",
+        "url": "https://www.postgresql.org/docs/current/btree.html"
+      },
+      {
+        "title": "PostgreSQL · Index Types",
+        "url": "https://www.postgresql.org/docs/current/indexes-types.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-lsm-write-path",
+    "num": "27.19",
+    "block": "sd-storage-models",
+    "topic": "B-tree и LSM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как обычно проходит запись в LSM-движке с включённым журналом, например RocksDB?",
+    "options": [
+      "Каждая запись немедленно обновляет все старые файлы в произвольных местах",
+      "Запись сразу становится одним неизменяемым файлом, файлы никогда не объединяются",
+      "Запись откладывается навсегда до первого диапазонного запроса",
+      "Запись проходит через журнал и структуру в памяти. Содержимое выгружается в отсортированные файлы, которые позднее объединяются"
+    ],
+    "answer": 3,
+    "explanation": "Записи накапливаются в memtable и сбрасываются в SST. Compaction объединяет версии в файлах и меняет объём работы чтения и записи. Условия подтверждения устойчивости зависят от настроек журнала и синхронизации.",
+    "sources": [
+      {
+        "title": "RocksDB · Overview",
+        "url": "https://github.com/meta/rocksdb/wiki/RocksDB-Overview"
+      },
+      {
+        "title": "RocksDB · Compaction",
+        "url": "https://github.com/meta/rocksdb/wiki/Compaction"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-compaction-lag",
+    "num": "27.20",
+    "block": "sd-storage-models",
+    "topic": "B-tree и LSM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Записи продолжают поступать, фоновые слияния LSM не успевают, а число файлов растёт. Как это может сказаться на сервисе?",
+    "options": [
+      "Запись обязательно ускорится, потому что объём фоновой работы вырос",
+      "Чтения могут проверять больше файлов, а накопленный долг compaction может ограничить запись",
+      "Поиску будет нужен ровно один файл при любом числе файлов и настройках",
+      "Загрузка диска перестанет влиять, поскольку данные хранятся в отсортированном виде"
+    ],
+    "answer": 1,
+    "explanation": "Чтение может столкнуться с большим числом перекрывающихся файлов, а слияния расходуют I/O. Отдельно наблюдай долг compaction, фактические записи на диск и хвост задержки.",
+    "sources": [
+      {
+        "title": "RocksDB · Compaction",
+        "url": "https://github.com/meta/rocksdb/wiki/Compaction"
+      },
+      {
+        "title": "RocksDB · Tuning Guide",
+        "url": "https://github.com/meta/rocksdb/wiki/RocksDB-Tuning-Guide"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-write-amplification",
+    "num": "27.21",
+    "block": "sd-storage-models",
+    "topic": "Усиление I/O",
+    "type": "mcq",
+    "level": "senior",
+    "question": "За одинаковое окно приложение записало 30 ГБ логических данных, а на диск движка попало 180 ГБ с учётом журнала и слияний. Каков коэффициент усиления записи в этих границах?",
+    "options": [
+      "0,17×",
+      "150×",
+      "6×",
+      "210×"
+    ],
+    "answer": 2,
+    "explanation": "Отношение физических записанных байтов к логическим в заданных границах равно 180 ÷ 30 = 6. Для сравнения движков измеряй одинаковые границы и различай пики compaction и устойчивый режим.",
+    "sources": [
+      {
+        "title": "RocksDB · Tuning Guide",
+        "url": "https://github.com/meta/rocksdb/wiki/RocksDB-Tuning-Guide"
+      },
+      {
+        "title": "RocksDB · Compaction",
+        "url": "https://github.com/meta/rocksdb/wiki/Compaction"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-read-amplification",
+    "num": "27.22",
+    "block": "sd-storage-models",
+    "topic": "Усиление I/O",
+    "type": "recall",
+    "level": "senior",
+    "question": "Какой вопрос задашь, если точечное чтение одного объекта стало затрагивать больше SST-файлов?",
+    "answer_text": "Проверю перекрытие файлов и уровней, целевые запросы с попаданием и промахом и фактические I/O. Для отсутствующих ключей оценю фильтры, затем разберу, хватает ли ресурса на compaction.",
+    "explanation": "Усиление чтения зависит от того, сколько данных или операций чтения требуется для логического запроса. Bloom-фильтр может исключить файл с отсутствующим ключом, но положительный результат всё ещё требует проверки.",
+    "sources": [
+      {
+        "title": "RocksDB · Tuning Guide",
+        "url": "https://github.com/meta/rocksdb/wiki/RocksDB-Tuning-Guide"
+      },
+      {
+        "title": "RocksDB · Bloom Filter",
+        "url": "https://github.com/meta/rocksdb/wiki/RocksDB-Bloom-Filter"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-storage-tradeoff",
+    "num": "27.23",
+    "block": "sd-storage-models",
+    "topic": "B-tree и LSM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Один движок быстрее пишет поток измерений, другой даёт более стабильный p99 чтения на смешанной нагрузке. Как сравнить их для архитектуры сервиса?",
+    "options": [
+      "Выбрать LSM только по среднему ingest первого короткого прогона",
+      "Выбрать B-tree, потому что индекс всегда имеет одинаковую задержку",
+      "Сравнить только байты полезных данных и считать физическую запись одинаковой",
+      "Нагрузить обоих реальными чтениями и записями, проверить SLO и I/O на длинном окне с compaction, затем сравнить стоимость"
+    ],
+    "answer": 3,
+    "explanation": "У хранилищ разные профили I/O. Длинный тест показывает конкуренцию чтения, записи и фоновых операций. Гарантии и стоимость сравнивают при одном сценарии и одинаковых требованиях устойчивости.",
+    "sources": [
+      {
+        "title": "PostgreSQL · B-Tree Indexes",
+        "url": "https://www.postgresql.org/docs/current/btree.html"
+      },
+      {
+        "title": "RocksDB · Compaction",
+        "url": "https://github.com/meta/rocksdb/wiki/Compaction"
+      },
+      {
+        "title": "RocksDB · Tuning Guide",
+        "url": "https://github.com/meta/rocksdb/wiki/RocksDB-Tuning-Guide"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-wal-recovery",
+    "num": "27.24",
+    "block": "sd-storage-models",
+    "topic": "Устойчивость и WAL",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Движок подтвердил устойчивую транзакцию, но при аварии часть страниц данных не успела попасть на диск. Зачем здесь журнал предзаписи?",
+    "options": [
+      "Журнал нужен только, чтобы хранить историю SQL для аналитиков",
+      "Восстановление может повторить необходимые изменения по устойчивому журналу",
+      "Журнал гарантированно отменяет все подтверждённые транзакции после сбоя",
+      "Журнал заменяет отдельное резервное копирование при потере всего диска"
+    ],
+    "answer": 1,
+    "explanation": "При корректной настройке WAL запись журнала устойчива раньше связанных страниц данных. После сбоя нужные изменения воспроизводятся. Потеря носителя требует отдельного плана резервирования и восстановления.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Write-Ahead Logging",
+        "url": "https://www.postgresql.org/docs/current/wal-intro.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-projection-rebuild",
+    "num": "27.25",
+    "block": "sd-storage-models",
+    "topic": "Восстановление производных данных",
+    "type": "recall",
+    "level": "senior",
+    "question": "Нужно пересобрать поисковый индекс, пока каталог принимает записи. Как построить переход, чтобы новая версия не потеряла изменения?",
+    "core": true,
+    "answer_text": "Получить согласованный снимок и соответствующую ему позицию в журнале изменений. Загружать снимок, применять накопившиеся изменения и удаления с этой границы, сверить отставание и выборку, затем переключить чтение.",
+    "explanation": "Снимок и поток изменений должны соединяться без пробела. Учитывай повторную обработку и удаление записей. Перед переключением проверь полноту и свежесть новой проекции.",
+    "sources": [
+      {
+        "title": "Debezium · PostgreSQL connector and snapshots",
+        "url": "https://debezium.io/documentation/reference/stable/connectors/postgresql.html"
+      },
+      {
+        "title": "Elastic · Reindex documents",
+        "url": "https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-reindex"
+      },
+      {
+        "title": "Elastic · Elasticsearch index fundamentals",
+        "url": "https://www.elastic.co/docs/manage-data/data-store/index-basics"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-projection-version",
+    "num": "27.26",
+    "block": "sd-storage-models",
+    "topic": "Восстановление производных данных",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Пока пересобирался индекс, для товара уже применилось изменение версии 8. Потом воркер снимка прислал состояние версии 6. Как избежать отката данных?",
+    "options": [
+      "Сравнивать версии из одного источника для каждого ключа и отклонять запись старее уже применённой",
+      "Принимать последнюю доставленную запись независимо от её версии",
+      "Перезаписывать индекс снимком, поскольку снимок содержит больше товаров",
+      "Сравнивать время приёма в двух воркерах вместо версии источника"
+    ],
+    "answer": 0,
+    "explanation": "События и снимок могут прийти в другом порядке. Запись в проекции должна проверять сравнимую версию источника. Политика удаления должна сохранять защиту от запоздалого восстановления удалённой записи.",
+    "sources": [
+      {
+        "title": "Debezium · PostgreSQL connector and snapshots",
+        "url": "https://debezium.io/documentation/reference/stable/connectors/postgresql.html"
+      },
+      {
+        "title": "Elasticsearch Index API · External versioning",
+        "url": "https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-index"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-projection-log-gap",
+    "num": "27.27",
+    "block": "sd-storage-models",
+    "topic": "Восстановление производных данных",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Позиция отставшей проекции больше недоступна в журнале изменений. Можно ли просто начать читать новые события с текущего момента?",
+    "options": [
+      "Да, все пропущенные изменения будут включены в первое новое событие",
+      "Да, если заново создать поисковый alias",
+      "Да, если сделать только сравнение числа записей в старой проекции и источнике",
+      "Нужен новый согласованный снимок и новый старт потока либо другой источник пропущенных изменений"
+    ],
+    "answer": 3,
+    "explanation": "Пропуск оставляет старые значения и пропущенные удаления. Новый снимок даёт точку восстановления с актуальными значениями и требует удалить отсутствующие в нём записи или строить отдельную проекцию.",
+    "sources": [
+      {
+        "title": "Debezium · PostgreSQL connector and snapshots",
+        "url": "https://debezium.io/documentation/reference/stable/connectors/postgresql.html"
+      },
+      {
+        "title": "Elastic · Reindex documents",
+        "url": "https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-reindex"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-case-catalog",
+    "num": "27.28",
+    "block": "sd-storage-models",
+    "topic": "Сквозной кейс",
+    "type": "recall",
+    "level": "senior",
+    "question": "Каталог хранит записи товаров, большие фотографии и полнотекстовый поиск. Цену меняют часто, покупка всегда должна использовать актуальное значение. Как разложить данные и проверить восстановление?",
+    "answer_text": "Авторитет цены и статуса оставить у каталога. В объектном хранилище держать фотографии, в поисковом индексе — поля для чтения с оговорённой свежестью. На покупке проверять цену и статус у владельца. Для индекса проверить восстановление из снимка и изменений, а для фотографий — согласование статуса и очистку сирот.",
+    "explanation": "Каждое хранилище обслуживает свой путь доступа. Зафиксируй владельца записи, требования к свежести и способ восстановления каждого производного состояния. Протестируй снятие товара с продажи и потерю индекса.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      },
+      {
+        "title": "Amazon S3 · What is Amazon S3?",
+        "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/Welcome.html"
+      },
+      {
+        "title": "Elastic · Elasticsearch index fundamentals",
+        "url": "https://www.elastic.co/docs/manage-data/data-store/index-basics"
+      },
+      {
+        "title": "Debezium · PostgreSQL connector and snapshots",
+        "url": "https://debezium.io/documentation/reference/stable/connectors/postgresql.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-lsm-tombstone",
+    "num": "27.29",
+    "block": "sd-storage-models",
+    "topic": "B-tree и LSM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В LSM ключ удалили, но в старом SST ещё лежит его значение. Почему нельзя сразу выбросить запись об удалении из более нового файла?",
+    "options": [
+      "Чтобы приложение могло получить старое значение через обычный GET после удаления",
+      "Пока старая версия может участвовать в чтении, отметка удаления должна скрывать её",
+      "Потому что каждый удалённый ключ обязан храниться вечно в каждом SST",
+      "Потому что запись об удалении нужна только для подсчёта коэффициента усиления записи"
+    ],
+    "answer": 1,
+    "explanation": "Tombstone скрывает более старые значения. Compaction может убрать версии и отметку, когда это безопасно для нужных снимков и более старое значение уже не может снова попасть в результат чтения. Освобождение файлов зависит и от активных читателей.",
+    "sources": [
+      {
+        "title": "RocksDB · Deletion patterns in LSM",
+        "url": "https://rocksdb.org/blog/2018/11/21/delete-range.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-storage-models-inverted-index",
+    "num": "27.30",
+    "block": "sd-storage-models",
+    "topic": "Поисковый индекс",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Запрос ищет товары по термам «красный» и «рюкзак». Что позволяет поиску быстро найти кандидатов по каждому терму?",
+    "options": [
+      "Инвертированный индекс сопоставляет терму список документов, в которых он встречается",
+      "Полный список термов документа загружает каждый товар перед любой проверкой",
+      "Хранилище объектов сортирует ключи по весу слов внутри фотографий",
+      "Индекс уникальных ID сразу даёт релевантность по словам названия"
+    ],
+    "answer": 0,
+    "explanation": "Поиск находит списки документов по термам и комбинирует их согласно условиям запроса. Анализ текста, фильтры и ранжирование влияют на окончательный результат.",
+    "sources": [
+      {
+        "title": "Elastic · How the inverted index looks up terms",
+        "url": "https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/doc-values"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]
