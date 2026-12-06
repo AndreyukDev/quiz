@@ -75,7 +75,7 @@
       "Проверить наличие ключа перед списанием, а результат сохранить в памяти инстанса"
     ],
     "answer": 0,
-    "explanation": "Уникальность определяет, какая попытка имеет право создать платёж, а общая транзакция связывает захват ключа со списанием и сохранением ссылки на результат. После сбоя видны либо обе записи, либо ни одной.",
+    "explanation": "Уникальность определяет, какая попытка имеет право создать платёж, а общая транзакция связывает захват ключа со списанием и сохранением ссылки на результат. После сбоя ключ, списание и ссылка на результат видны только вместе, если транзакция зафиксировалась.",
     "sources": [
       {
         "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
@@ -87,8 +87,8 @@
       }
     ],
     "verified": {
-      "by": "adversary-agent",
-      "at": "2026-11-29"
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
     }
   },
   {
@@ -167,7 +167,7 @@
       "Попросить клиента немедленно повторить второй запрос под новым ключом"
     ],
     "answer": 0,
-    "explanation": "Атомарный захват ключа назначает одного исполнителя. Захват должен завершиться в пределах дедлайна: например, вставка с уникальным индексом может ждать чужой коммит. Ответ «в обработке» или временный конфликт позволяет сохранить тот же ключ для следующей попытки.",
+    "explanation": "Атомарный захват ключа назначает одного исполнителя. Захват должен завершиться в пределах дедлайна: например, вставка с уникальным индексом может ждать чужой коммит. Если сервер достоверно знает, что попытка выполняется, он может сообщить это по контракту. Если захват завершился таймаутом и состояние не установлено, возвращай временный отказ с возможностью снова использовать тот же ключ.",
     "sources": [
       {
         "title": "AWS Builders’ Library: Making retries safe with idempotent APIs",
@@ -187,8 +187,8 @@
       }
     ],
     "verified": {
-      "by": "adversary-agent",
-      "at": "2026-11-29"
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
     }
   },
   {
@@ -622,6 +622,311 @@
     "verified": {
       "by": "adversary-agent",
       "at": "2026-11-29"
+    }
+  },
+  {
+    "id": "sd-idempotency-commit-unknown",
+    "num": "14.21",
+    "block": "sd-idempotency",
+    "topic": "Неизвестный результат",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сервис передал COMMIT при создании заказа, но соединение с БД оборвалось до подтверждения. Ключ, эффект и результат фиксируются одной транзакцией. Как восстановиться?",
+    "core": true,
+    "options": [
+      "Дать заказу новый ключ, потому что потеря соединения всегда откатывает транзакцию",
+      "Сразу вернуть успех, потому что приложение успело отправить COMMIT",
+      "Сохранить тот же ключ и сверить исход у авторитетного хранилища. Если нужна повторная попытка, пройти тот же атомарный захват",
+      "Проверить отставшую реплику и создать новый заказ, если его там пока нет"
+    ],
+    "answer": 2,
+    "explanation": "Приложение не знает, успела ли БД зафиксировать транзакцию. Отсутствие результата в чтении с задержкой этого не доказывает. Повтор с тем же ключом и атомарной проверкой позволяет учесть уже зафиксированную попытку.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library · Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Oracle Database · Transaction Guard for Improving Client Failover",
+        "url": "https://docs.oracle.com/en/database/oracle/oracle-database/26/racad/ensuring-application-continuity/transaction-guard-for-improving-client-failover.html"
+      },
+      {
+        "title": "PostgreSQL · Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-idempotency-provider-no-guarantee",
+    "num": "14.22",
+    "block": "sd-idempotency",
+    "topic": "Внешний провайдер",
+    "type": "recall",
+    "level": "senior",
+    "question": "Платёжный провайдер не поддерживает ключи, не позволяет надёжно проверить статус по ID и после таймаута может выполнить запрос. Бизнес запрещает двойное списание. Что должен сделать сервис?",
+    "core": true,
+    "answer_text": "Пометить операцию как неизвестную и прервать автоматические списания по этому намерению. Перейти к сверке по доступным подтверждениям или ручному разбору. Для гарантированного автоматического восстановления нужен контракт у провайдера, позволяющий отличить первую попытку от повтора.",
+    "explanation": "Сервис не может различить потерянный ответ об успехе и недоставленный запрос. Локальная блокировка защищает конкурирующую обработку внутри сервиса, но не раскрывает внешний результат.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library · Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "AWS Builders’ Library · Timeouts, retries, and backoff with jitter",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-idempotency-retry-after-deadline",
+    "num": "14.23",
+    "block": "sd-idempotency",
+    "topic": "Политика повторов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "API разрешил повтор с тем же ключом и вернул `Retry-After: 2`. Клиент должен соблюдать Retry-After. До общего дедлайна осталось 1,5 с. Что должен сделать синхронный клиент?",
+    "core": true,
+    "options": [
+      "Запустить повтор через 1,5 с, сократив указанную сервером паузу",
+      "Повторить сразу с новым ключом, чтобы уложиться в дедлайн",
+      "Игнорировать общий дедлайн и ждать 2 с в любом случае",
+      "Завершить ожидание по своему контракту, не начинать в этом окне повтор и сохранить ключ для последующего решения"
+    ],
+    "answer": 3,
+    "explanation": "Пауза до разрешённого повтора длиннее оставшегося бюджета. Если продукт допускает продолжение в фоне, это отдельный режим с собственным бюджетом и тем же намерением.",
+    "sources": [
+      {
+        "title": "RFC 9110 §10.2.3 · Retry-After",
+        "url": "https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3"
+      },
+      {
+        "title": "AWS Builders’ Library · Timeouts, retries, and backoff with jitter",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-idempotency-layer-amplification",
+    "num": "14.24",
+    "block": "sd-idempotency",
+    "topic": "Политика повторов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Клиент, шлюз и сервис каждый допускают одну исходную попытку и до двух повторов на вызов следующего уровня. Все попытки исчерпываются, объединения нет. Сколько вызовов самого нижнего провайдера может породить один пользовательский запрос?",
+    "options": [
+      "9",
+      "27",
+      "6",
+      "3"
+    ],
+    "answer": 1,
+    "explanation": "Одна исходная попытка и два повтора дают до трёх дочерних вызовов. Когда каждый из трёх уровней исчерпал все попытки, нижний сервис получает 3 × 3 × 3 = 27 вызовов. Один ключ не убирает сетевую нагрузку.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library · Timeouts, retries, and backoff with jitter",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      },
+      {
+        "title": "Google SRE · Addressing Cascading Failures",
+        "url": "https://sre.google/sre-book/addressing-cascading-failures/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-idempotency-shared-retry-budget",
+    "num": "14.25",
+    "block": "sd-idempotency",
+    "topic": "Политика повторов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Каждый исходящий запрос ограничен одним повтором. При общем сбое почти все клиенты повторяют запросы, и доля ретраев растёт до половины вызовов. Чем ограничить их долю при массовом сбое?",
+    "options": [
+      "Увеличить лимит повторов на каждый запрос, чтобы накапливался запас",
+      "Использовать тот же ключ, полагаясь на то, что он автоматически уберёт сетевые вызовы",
+      "Ввести общий бюджет повторов на зависимость, например квоту на дополнительные попытки за окно, и пропускать повторы при её исчерпании",
+      "Добавить jitter и считать, что он ограничит общее число повторов"
+    ],
+    "answer": 2,
+    "explanation": "Дедлайн и лимит на запрос ограничивают одну цепочку. Общий бюджет ограничивает нагрузку всей группы клиентов на зависимость. Jitter распределяет попытки во времени.",
+    "sources": [
+      {
+        "title": "Google SRE · Addressing Cascading Failures",
+        "url": "https://sre.google/sre-book/addressing-cascading-failures/"
+      },
+      {
+        "title": "AWS Builders’ Library · Timeouts, retries, and backoff with jitter",
+        "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-idempotency-retention-window",
+    "num": "14.26",
+    "block": "sd-idempotency",
+    "topic": "Срок гарантии",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Контракт требует принимать безопасный повтор до 24 часов с момента первой принятой операции. Предложено удалять записи ключей через 12 часов. Как согласовать хранение и обещание?",
+    "options": [
+      "Удерживать дедупликацию как минимум весь обещанный срок либо сохранять эквивалентную долговечную защиту, доступную для повторов",
+      "Сократить TTL до 12 часов и считать поздний повтор таким же безопасным по строке ключа",
+      "Начать отсчёт от получения повтора, даже если исходная запись уже удалена",
+      "Назначить новый ключ каждому повтору после 12 часов и оставить обещание прежним"
+    ],
+    "answer": 0,
+    "explanation": "Окно контракта должно опираться на реально доступное состояние дедупликации. Если после хранения записи остаётся бизнес-уникальность, она должна защищать нужный эффект, а сохранённые данные должны позволять выполнить контракт ответа.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library · Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Stripe API · Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-idempotency-active-cleanup",
+    "num": "14.27",
+    "block": "sd-idempotency",
+    "topic": "Срок гарантии",
+    "type": "mcq",
+    "level": "senior",
+    "question": "У фоновой попытки истёк lease, но исход ещё неизвестен. Задача очистки предлагает удалить её как завершённую, чтобы освободить ключ. Как поступить?",
+    "options": [
+      "Удалить запись и заново запустить внешний вызов с новым ключом",
+      "Считать истечение lease подтверждением, что побочного эффекта не было",
+      "Пометить операцию успешной и стереть внешний ID",
+      "Сохранить запись попытки, передать владение с новой версией и сверить исход. Очистку проводить по отдельной политике для допустимых состояний"
+    ],
+    "answer": 3,
+    "explanation": "Lease определяет, кто вправе продолжать работу, а срок хранения управляет доступностью истории и дедупликации. Неопределённую попытку нельзя превратить в новую только потому, что старый исполнитель исчез.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library · Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "Stripe · Advanced error handling",
+        "url": "https://docs.stripe.com/error-low-level"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-idempotency-parameter-fingerprint",
+    "num": "14.28",
+    "block": "sd-idempotency",
+    "topic": "Конфликт параметров",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Две JSON-формы одного платежа отличаются порядком полей. Во время постепенной раскатки сервер меняет способ вычислять отпечаток. Контракт при этом считает параметры эквивалентными. Как сохранить повторы совместимыми?",
+    "options": [
+      "Хешировать сырое тело JSON и менять алгоритм только на новых узлах по ходу раскатки",
+      "Сравнивать нормализованные существенные параметры по стабильным правилам и сохранять совместимость с версиями отпечатка старых попыток",
+      "Считать одинаковую длину тела подтверждением одинаковых параметров",
+      "Перестать сравнивать параметры до окончания раскатки"
+    ],
+    "answer": 1,
+    "explanation": "Детерминированное представление устраняет разницу сериализации. Какие поля существенны и какие значения равнозначны, определяет API. При смене алгоритма нужно поддержать уже сохранённую версию или сравнить сохранённые параметры.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library · Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      },
+      {
+        "title": "RFC 8785 · JSON Canonicalization Scheme",
+        "url": "https://www.rfc-editor.org/rfc/rfc8785.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-idempotency-result-replay",
+    "num": "14.29",
+    "block": "sd-idempotency",
+    "topic": "Возврат результата",
+    "type": "mcq",
+    "level": "senior",
+    "question": "API гарантирует воспроизведение первоначального окончательного ответа. При создании брони он вернул 201 с состоянием `CONFIRMED`. Позже бронь отменили отдельной операцией. Что должен вернуть повтор запроса создания с тем же ключом внутри окна?",
+    "options": [
+      "Новый 201 после повторного создания брони",
+      "Текущий ответ об отмене, даже если он отличается от сохранённого ответа создания",
+      "Исходный 201 с зафиксированным результатом создания, а текущее состояние отдавать через чтение ресурса",
+      "404 и удаление ключа, поскольку активной брони больше нет"
+    ],
+    "answer": 2,
+    "explanation": "Повтор ранее завершённой операции и чтение текущего состояния — разные контракты. Если обещан исходный ответ, сохрани данные для его воспроизведения. Ссылка на изменяемый ресурс сама по себе ответа не фиксирует.",
+    "sources": [
+      {
+        "title": "Stripe API · Idempotent requests",
+        "url": "https://docs.stripe.com/api/idempotent_requests"
+      },
+      {
+        "title": "AWS Builders’ Library · Making retries safe with idempotent APIs",
+        "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-idempotency-competing-terminal",
+    "num": "14.30",
+    "block": "sd-idempotency",
+    "topic": "Параллельные попытки",
+    "type": "recall",
+    "level": "senior",
+    "question": "Два запроса одновременно пытаются завершить одну локальную заявку. Первый подтверждает её и создаёт выдачу, второй отменяет заявку. Из `PENDING` допустим только один переход, эффект хранится в той же БД. Как обеспечить правило при разных ключах?",
+    "answer_text": "Атомарно выполнять переход только из PENDING и проверять, что именно этот запрос его выиграл. Выдачу и окончательный результат фиксировать в той же транзакции. Проигравшей попытке вернуть исход по правилам API без нового эффекта.",
+    "explanation": "Предварительное чтение PENDING создаёт гонку. Условное изменение либо проверка версии под блокировкой определяет победителя, а общая транзакция связывает выбор состояния и эффект.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Transaction Isolation",
+        "url": "https://www.postgresql.org/docs/current/transaction-iso.html"
+      },
+      {
+        "title": "PostgreSQL · Transactions",
+        "url": "https://www.postgresql.org/docs/current/tutorial-transactions.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
     }
   }
 ]
