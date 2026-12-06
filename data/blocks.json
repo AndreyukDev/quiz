@@ -25,5 +25,6 @@
   {"id": "jvm-gc", "title": "JVM, GC и диагностика", "icon": "⚙️", "direction": "java", "order": 24, "complete": true},
   {"id": "sd-capacity", "title": "Требования и расчёт нагрузки", "icon": "📐", "direction": "system-design", "order": 25, "complete": true},
   {"id": "sd-boundaries-api", "title": "Границы системы и API", "icon": "🔗", "direction": "system-design", "order": 26, "complete": true},
-  {"id": "sd-storage-models", "title": "Модели данных и хранилища", "icon": "🗄️", "direction": "system-design", "order": 27, "complete": true}
+  {"id": "sd-storage-models", "title": "Модели данных и хранилища", "icon": "🗄️", "direction": "system-design", "order": 27, "complete": true},
+  {"id": "sd-sharding", "title": "Шардирование и масштабирование данных", "icon": "🧩", "direction": "system-design", "order": 28, "complete": true}
 ]
