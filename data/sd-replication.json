@@ -1,0 +1,1084 @@
+[
+  {
+    "id": "sd-replication-async-failover",
+    "num": "29.1",
+    "block": "sd-replication",
+    "topic": "Репликация и lag",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Первичный узел подтвердил запись после устойчивого локального сохранения. Репликация асинхронная. Узел безвозвратно потерян до передачи записи, приложение переключилось на реплику. Что увидит клиент?",
+    "core": true,
+    "options": [
+      "Запись обязана появиться при первом чтении с реплики",
+      "Протокол автоматически восстановит байты по одному успешному HTTP-ответу",
+      "Подтверждённой записи может не быть на новом лидере",
+      "Локальное подтверждение само по себе означает устойчивую запись на большинстве узлов"
+    ],
+    "answer": 2,
+    "explanation": "При асинхронной репликации подтверждение могло уйти до копирования. После потери единственной копии переключение не восстановит данные. Различай точку подтверждения, размещение копий и допустимый RPO.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Log-Shipping Standby Servers",
+        "url": "https://www.postgresql.org/docs/current/warm-standby.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-sync-ack",
+    "num": "29.2",
+    "block": "sd-replication",
+    "topic": "Репликация и lag",
+    "type": "mcq",
+    "level": "senior",
+    "question": "PostgreSQL ждёт, пока настроенная синхронная реплика устойчиво сбросит WAL на диск. Запрос на этой реплике стартует сразу после подтверждения коммита, но WAL ещё не воспроизведён. Что гарантировано?",
+    "core": true,
+    "options": [
+      "WAL сохранён на нужной реплике, новое значение ещё может быть невидимо её запросам",
+      "Новая строка гарантированно видна при любом чтении с любой реплики",
+      "Раз запись пока не видна, WAL существует только в памяти лидера",
+      "Устойчивый сброс WAL означает, что реплика уже применила изменение"
+    ],
+    "answer": 0,
+    "explanation": "Получение журнала, устойчивое сохранение и применение — разные этапы. Если подтверждение должно ждать видимости на участвующей реплике PostgreSQL, проверь семантику remote_apply.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Log-Shipping Standby Servers",
+        "url": "https://www.postgresql.org/docs/current/warm-standby.html"
+      },
+      {
+        "title": "PostgreSQL · WAL Configuration and synchronous_commit",
+        "url": "https://www.postgresql.org/docs/current/runtime-config-wal.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-lag-measure",
+    "num": "29.3",
+    "block": "sd-replication",
+    "topic": "Репликация и lag",
+    "type": "recall",
+    "level": "senior",
+    "question": "В PostgreSQL приложение читает слишком старые заказы с read replica. Как отличить задержку передачи журнала от задержки применения?",
+    "answer_text": "Сопоставлю позиции WAL на первичном и позиции получения, записи, сброса и применения на реплике. Проверю пользовательскую свежесть и время окна измерения.",
+    "explanation": "Один показатель в секундах не объясняет, где накопилась очередь и сколько займёт догонка. Разница позиций показывает объём неприменённых данных на конкретном шаге.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Log-Shipping Standby Servers",
+        "url": "https://www.postgresql.org/docs/current/warm-standby.html"
+      },
+      {
+        "title": "PostgreSQL · Cumulative Statistics System",
+        "url": "https://www.postgresql.org/docs/current/monitoring-stats.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-sync-tradeoff",
+    "num": "29.4",
+    "block": "sd-replication",
+    "topic": "Репликация и lag",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Для операции выбран режим, в котором коммит ждёт устойчивого ответа одного заданного удалённого узла. Связь с ним пропала, а обход требования запрещён. Каков эффект?",
+    "options": [
+      "Коммит продолжится с теми же гарантиями и задержкой за счёт локальной копии",
+      "Подтверждение коммита будет ждать или завершится по заданному таймауту. Успешно подтвердить без удалённого ответа нельзя",
+      "Пропадёт только возможность читать на удалённом узле, запись не заметит проблемы",
+      "Успех HTTP автоматически гарантирует, что удалённый узел получил коммит"
+    ],
+    "answer": 1,
+    "explanation": "Синхронное ожидание делает доступность и задержку подтверждения зависимыми от требуемых участников. Доступность и устойчивость сравнивай при конкретной схеме подтверждений и отказов.",
+    "sources": [
+      {
+        "title": "PostgreSQL · Log-Shipping Standby Servers",
+        "url": "https://www.postgresql.org/docs/current/warm-standby.html"
+      },
+      {
+        "title": "PostgreSQL · WAL Configuration and synchronous_commit",
+        "url": "https://www.postgresql.org/docs/current/runtime-config-wal.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-read-own-writes",
+    "num": "29.5",
+    "block": "sd-replication",
+    "topic": "Гарантии чтения",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Пользователь меняет адрес доставки и обновляет страницу. Чтение может попасть на отставшую реплику. Как дать read-your-writes для этой сессии?",
+    "core": true,
+    "options": [
+      "Направить повторное чтение на любую реплику и сравнить локальные часы",
+      "На стороне сервера считать, что успешный POST означает мгновенную видимость на любой реплике",
+      "Передать чтению минимальную позицию записи и ждать её применения либо читать с источника, который уже содержит её",
+      "Повторять запрос с повышенным таймаутом, но разрешать ответ из любого состояния"
+    ],
+    "answer": 2,
+    "explanation": "Сессия должна видеть собственную успешно подтверждённую запись. Токен задаёт нижнюю границу версии или позиции в подходящей области. После таймаута выбери явно предусмотренный исход.",
+    "sources": [
+      {
+        "title": "Azure Cosmos DB · Manage Consistency",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-manage-consistency"
+      },
+      {
+        "title": "PostgreSQL · Log-Shipping Standby Servers",
+        "url": "https://www.postgresql.org/docs/current/warm-standby.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-monotonic-reads",
+    "num": "29.6",
+    "block": "sd-replication",
+    "topic": "Гарантии чтения",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сессия сначала увидела версию профиля 9. Следующий запрос попал на другую реплику, которая применяет только версию 7. Что нужно для монотонных чтений?",
+    "options": [
+      "Подождать версию не старее 9 либо выбрать реплику, где она уже доступна",
+      "Вернуть 7, потому что сессия сама ничего не записывала",
+      "Считать предыдущий ответ недействительным после смены реплики",
+      "Сравнить время ответа и выбрать результат, пришедший последним"
+    ],
+    "answer": 0,
+    "explanation": "Монотонность касается уже наблюдённых версий в пределах сессии. Read-your-writes покрывает собственные записи. Гарантия должна сохраняться при смене маршрута, если это обещано контрактом.",
+    "sources": [
+      {
+        "title": "Azure Cosmos DB · Manage Consistency",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-manage-consistency"
+      },
+      {
+        "title": "Azure Cosmos DB · Consistency Levels",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-bounded-staleness",
+    "num": "29.7",
+    "block": "sd-replication",
+    "topic": "Гарантии чтения",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Публичная витрина допускает отставание до пяти секунд, обычная реплика периодически отстаёт на минуту. Как реализовать обещание клиенту?",
+    "options": [
+      "Считать любой ответ eventual consistency автоматически свежим в пределах пяти секунд",
+      "Задать TTL ответа пять секунд, не проверяя свежесть исходного чтения",
+      "Проверить только медиану лага и считать, что все ответы укладываются",
+      "Измерять свежесть, выбирать читающий узел в пределах границы, а при её нарушении менять маршрут, ожидать или возвращать оговорённый отказ"
+    ],
+    "answer": 3,
+    "explanation": "Ограниченная допустимая давность требует контроля границы. TTL кэша учитывает время жизни копии, исходное значение уже могло быть устаревшим. При выходе за границу контракт должен определять поведение.",
+    "sources": [
+      {
+        "title": "Azure Cosmos DB · Consistency Levels",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels"
+      },
+      {
+        "title": "PostgreSQL · Cumulative Statistics System",
+        "url": "https://www.postgresql.org/docs/current/monitoring-stats.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-eventual-convergence",
+    "num": "29.8",
+    "block": "sd-replication",
+    "topic": "Гарантии чтения",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что обещает eventual consistency для значения после того, как новые изменения прекратились, связь восстановилась и доставка и разрешение конфликтов работают?",
+    "options": [
+      "Любой следующий запрос после успешной записи увидит её",
+      "Реплики со временем сойдутся к одному значению. Точный срок и порядок промежуточных чтений требуют отдельного обещания",
+      "Реплики обязаны сойтись за один сетевой RTT",
+      "Любые две записи автоматически сохранят оба намерения пользователя"
+    ],
+    "answer": 1,
+    "explanation": "Сходимость не задаёт границу задержки или выбор бизнес-правила. Отдельно определи, какой результат даёт разрешение конкурирующих изменений и что увидит пользователь до сходимости.",
+    "sources": [
+      {
+        "title": "Azure Cosmos DB · Consistency Levels",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels"
+      },
+      {
+        "title": "DeCandia et al. · Dynamo, §§4.4–4.7",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-linear-after-write",
+    "num": "29.9",
+    "block": "sd-replication",
+    "topic": "Модели консистентности",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Запись X=1 успешно завершилась. После этого другой клиент начал линеаризуемое чтение того же ключа. Других записей нет. Что может вернуть завершившееся чтение?",
+    "core": true,
+    "options": [
+      "0 или 1, если клиенты подключены к разным узлам",
+      "Только 0, пока не обновятся вообще все реплики",
+      "Только 1",
+      "0, если клиент до этого ни разу не писал в этот ключ"
+    ],
+    "answer": 2,
+    "explanation": "Линейризуемая история сохраняет реальный порядок неперекрывающихся операций. Если чтение завершается успешно, оно должно учитывать уже завершившуюся запись. Реплика может ждать догонку или перенаправить чтение.",
+    "sources": [
+      {
+        "title": "Herlihy and Wing · Linearizability",
+        "url": "https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf"
+      },
+      {
+        "title": "etcd · API Guarantees",
+        "url": "https://etcd.io/docs/v3.6/learning/api_guarantees/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-linear-overlap",
+    "num": "29.10",
+    "block": "sd-replication",
+    "topic": "Модели консистентности",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Исходно X=0. Клиент начал чтение до завершения записи X=1, интервалы операций перекрылись, других операций нет. Какие результаты допускает линеаризуемость?",
+    "options": [
+      "0 или 1, если выбранный порядок совместим с интервалами операций",
+      "Только 1, поскольку запись была вызвана до конца чтения",
+      "Только 0, поскольку запись ответила после начала чтения",
+      "Любое целое значение, так как операции пересеклись"
+    ],
+    "answer": 0,
+    "explanation": "Перекрывающиеся операции можно упорядочить в обе стороны, если результат соответствует поведению ключа. Неперекрывающиеся операции упорядочены их временем завершения и начала.",
+    "sources": [
+      {
+        "title": "Herlihy and Wing · Linearizability",
+        "url": "https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-serial-vs-strict",
+    "num": "29.11",
+    "block": "sd-replication",
+    "topic": "Модели консистентности",
+    "type": "recall",
+    "level": "senior",
+    "question": "Система обещает serializability для транзакций. Почему для требования «прочитать результат уже завершённой чужой транзакции» нужно ещё оговорить порядок по реальному времени?",
+    "core": true,
+    "answer_text": "Serializability требует эквивалентности некоторому последовательному порядку. Строгая сериализуемость требует согласовать этот порядок с неперекрывающимися интервалами реальных транзакций.",
+    "explanation": "Вопрос про обещание контракта, а не про конкретную БД. Serializable в общем смысле сам по себе не задаёт порядок внешнего наблюдения. Проверяй дополнительные гарантии реализации.",
+    "sources": [
+      {
+        "title": "Google Cloud Spanner · TrueTime and external consistency",
+        "url": "https://docs.cloud.google.com/spanner/docs/true-time-external-consistency"
+      },
+      {
+        "title": "Herlihy and Wing · Linearizability",
+        "url": "https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-single-key-multi-invariant",
+    "num": "29.12",
+    "block": "sd-replication",
+    "topic": "Модели консистентности",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Линеаризуемые операции работают по одному ключу. Перевод сначала уменьшает A, затем увеличивает B отдельным запросом. Что может увидеть читатель между операциями?",
+    "options": [
+      "Только старые A и B или только новые A и B, потому что оба ключа линеаризуемы",
+      "Уменьшенный A и ещё старый B: общий инвариант требует отдельной атомарной границы",
+      "Никакие значения, потому что два ключа всегда блокируют друг друга",
+      "Только новый B, поскольку линеаризуемость меняет порядок вызовов в одном потоке"
+    ],
+    "answer": 1,
+    "explanation": "У каждой операции есть своя точка применения. Сочетание двух отдельных операций оставляет промежуток с частичным эффектом. Для инварианта используй многообъектную транзакцию или иную модель.",
+    "sources": [
+      {
+        "title": "Herlihy and Wing · Linearizability",
+        "url": "https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf"
+      },
+      {
+        "title": "Google Cloud Spanner · TrueTime and external consistency",
+        "url": "https://docs.cloud.google.com/spanner/docs/true-time-external-consistency"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-cap-partition",
+    "num": "29.13",
+    "block": "sd-replication",
+    "topic": "CAP и сетевой разрыв",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два региона потеряли связь. Нужно, чтобы по итогам операции последнее свободное место мог получить только один клиент. Чем можно пожертвовать на части узлов?",
+    "core": true,
+    "options": [
+      "Точностью часов при условии, что обе стороны продолжат подтверждать запись",
+      "Только скоростью восстановления сети, но ни одной бизнес-гарантией",
+      "Успешным выполнением операции на стороне, которая не может согласовать право на запись",
+      "Только локальным кэшированием, сохраняя независимые подтверждения на обеих сторонах"
+    ],
+    "answer": 2,
+    "explanation": "При разделении сети нельзя одновременно гарантировать линеаризуемую запись и доступность этой операции на каждой изолированной стороне. Можно ждать или отказать там, где полномочия не подтверждены.",
+    "sources": [
+      {
+        "title": "Gilbert and Lynch · Brewer’s Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services",
+        "url": "https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer6.pdf"
+      },
+      {
+        "title": "Ongaro and Ousterhout · Raft extended paper",
+        "url": "https://raft.github.io/raft.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-cap-by-operation",
+    "num": "29.14",
+    "block": "sd-replication",
+    "topic": "CAP и сетевой разрыв",
+    "type": "recall",
+    "level": "senior",
+    "question": "При сетевом разрыве витрина допускает устаревшую выдачу, а резерв товара требует исключить двойную продажу. Как спроектировать поведение этих операций?",
+    "core": true,
+    "answer_text": "Чтение витрины можно продолжать по локальной копии с явно оговорённой свежестью или предупреждением. Подтверждать резерв там, где доступно согласованное право записи. Для другой стороны определить ожидание или отказ.",
+    "explanation": "Операциям нужны разные контракты. Доступность устаревающего просмотра можно сохранить независимо от требования к единственному владельцу записи резерва.",
+    "sources": [
+      {
+        "title": "Gilbert and Lynch · Brewer’s Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services",
+        "url": "https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer6.pdf"
+      },
+      {
+        "title": "Azure Cosmos DB · Consistency Levels",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-cap-availability",
+    "num": "29.15",
+    "block": "sd-replication",
+    "topic": "CAP и сетевой разрыв",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сторона сетевого разрыва отвечает 503 на допустимый запрос резервирования. Что можно сказать о доступности самой операции резерва на этой стороне?",
+    "options": [
+      "Да. Любой ответ, включая 503, удовлетворяет требованию CAP",
+      "Да. Отказ всегда эквивалентен подтверждению изменения",
+      "Да, если статус ошибки фиксирован и повторяем",
+      "Сервер быстро сообщил об отказе. Зарезервировать место через эту сторону нельзя"
+    ],
+    "answer": 3,
+    "explanation": "Быстрый HTTP-ответ и выполнение операции — разные свойства. В формальной модели CAP рассматривают выполнение операций чтения и записи. Произвольный ответ об отказе не реализует допустимую запись.",
+    "sources": [
+      {
+        "title": "Gilbert and Lynch · Brewer’s Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services",
+        "url": "https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer6.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-quorum-overlap",
+    "num": "29.16",
+    "block": "sd-replication",
+    "topic": "Кворумы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Пять фиксированных реплик ключа, без подмены узлов. Запись ждёт 3, чтение берёт ответы от 3. Сколько узлов у них гарантированно общие?",
+    "core": true,
+    "options": [
+      "Всегда ровно три",
+      "Хотя бы один",
+      "Ни одного, если ответы пришли в разном порядке",
+      "Хотя бы два"
+    ],
+    "answer": 1,
+    "explanation": "Два подмножества размеров R и W во вселенной N пересекаются не менее чем на R + W − N элементов. Здесь 3 + 3 − 5 = 1. Пересечение задаёт контакт с записью, а способ выбора значения определяется протоколом.",
+    "sources": [
+      {
+        "title": "DeCandia et al. · Dynamo, §§4.4–4.7",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-quorum-asymmetry",
+    "num": "29.17",
+    "block": "sd-replication",
+    "topic": "Кворумы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Фиксированный набор N=5, R=2, W=4. По условию для выполнения нужны только столько доступных ответов и достижимы любые оставшиеся реплики. Сколько отказов выдерживают чтение и запись соответственно?",
+    "options": [
+      "Чтение два, запись два",
+      "Чтение один, запись три",
+      "Чтение три, запись один",
+      "Обе операции три"
+    ],
+    "answer": 2,
+    "explanation": "После трёх отказов остаются две реплики, этого хватает на R=2. Для W=4 можно потерять не больше одной. География, выбор лидера и состояние реплик могут дополнительно влиять на реальные гарантии.",
+    "sources": [
+      {
+        "title": "DeCandia et al. · Dynamo, §§4.4–4.7",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-quorum-is-not-order",
+    "num": "29.18",
+    "block": "sd-replication",
+    "topic": "Кворумы",
+    "type": "recall",
+    "level": "senior",
+    "question": "Система пишет на W реплик и читает с R, причём R+W>N. Команда объявляет протокол линеаризуемым, не определив версии, конкурентные записи и смену лидера. Как проверить вывод?",
+    "core": true,
+    "answer_text": "Пересечение наборов — только часть доказательства. Нужно описать, как выбираются версии, разрешаются гонки и частичные записи, как меняются владельцы, а также как чтение соблюдает порядок уже завершённых операций.",
+    "explanation": "Даже чтение с реплики, которая участвовала в подтверждении, не определяет результат без протокола. Например, правило выбора по несогласованным физическим часам может предпочесть более старую в реальном времени запись.",
+    "sources": [
+      {
+        "title": "DeCandia et al. · Dynamo, §§4.4–4.7",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      },
+      {
+        "title": "Herlihy and Wing · Linearizability",
+        "url": "https://www.cs.cmu.edu/~wing/publications/HerlihyWing90.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-sloppy-quorum",
+    "num": "29.19",
+    "block": "sd-replication",
+    "topic": "Кворумы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Домашние реплики ключа A, B и C. При отказе части узлов запись W=2 приняли A и временный D. Затем чтение R=2 отвечает с B и C до передачи данных из D. Что показывает пример?",
+    "options": [
+      "Пересечение гарантировано, потому что 2+2>3, значит B или C уже хранит запись",
+      "D автоматически становится общим ответившим узлом, даже если его не опрашивали",
+      "Любой ответ от B и C содержит состояние D независимо от задержки передачи",
+      "Наборы могут не пересечься. Арифметика R+W>3 не переносится на произвольную подмену участников"
+    ],
+    "answer": 3,
+    "explanation": "Классическая формула пересечения требует общего фиксированного множества участников. В sloppy quorum временный узел может хранить запись для последующей передачи (hinted handoff). Пока она не произошла, домашние реплики могут отставать.",
+    "sources": [
+      {
+        "title": "DeCandia et al. · Dynamo, §§4.4–4.7",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-repair-vs-invariant",
+    "num": "29.20",
+    "block": "sd-replication",
+    "topic": "Кворумы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Чтение обнаружило разные версии на репликах и запустило read repair. Можно ли этим обеспечить, что два изолированных писателя никогда не подтвердят одну и ту же бронь?",
+    "options": [
+      "Да. После восстановления связи исправленная копия отменит факт второго подтверждения у клиента",
+      "Нет. Read repair помогает исправлять расходящиеся копии, а исключительность подтверждения требует отдельной координации",
+      "Да. Read repair предотвращает любые конкурирующие записи",
+      "Да, если каждая сторона проверяет только своё локальное состояние"
+    ],
+    "answer": 1,
+    "explanation": "Исправление копий после чтения действует после возможного расхождения. Нельзя отменить уже обещанный клиенту эффект одной только сходимостью. Для брони определи согласованного владельца и правило фиксации.",
+    "sources": [
+      {
+        "title": "DeCandia et al. · Dynamo, §§4.4–4.7",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      },
+      {
+        "title": "Gilbert and Lynch · Brewer’s Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services",
+        "url": "https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer6.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-majority-partition",
+    "num": "29.21",
+    "block": "sd-replication",
+    "topic": "Raft и лидер",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В кластере Raft из пяти голосующих узлов сеть разделилась на тройку и пару. Старый лидер остался в паре. Что возможно при стабильном разрыве и исправных узлах внутри групп?",
+    "core": true,
+    "options": [
+      "Старый лидер подтверждает любые записи до получения сообщения о новых выборах",
+      "Каждая группа независимо образует большинство от своего текущего размера",
+      "Тройка может избрать лидера и подтвердить запись. Пара не способна подтвердить новую запись большинством",
+      "Ни одна группа не может подтверждать запись, пока на связи меньше пяти узлов"
+    ],
+    "answer": 2,
+    "explanation": "Большинство считают от действующей конфигурации. Старый лидер может ещё считать себя лидером локально, но у пары нет трёх голосов или подтверждений журнала для коммита.",
+    "sources": [
+      {
+        "title": "Ongaro and Ousterhout · Raft extended paper",
+        "url": "https://raft.github.io/raft.pdf"
+      },
+      {
+        "title": "etcd · FAQ",
+        "url": "https://etcd.io/docs/v3.6/faq/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-raft-election-freshness",
+    "num": "29.22",
+    "block": "sd-replication",
+    "topic": "Raft и лидер",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В Raft голосующий узел сравнивает журнал кандидата со своим. У кандидата много записей, но термин последней записи меньше, чем у голосующего. Как он оценит журнал кандидата?",
+    "options": [
+      "Кандидат отстаёт для этого голосующего. Сначала сравнивают термин последней записи, затем её индекс при равных терминах",
+      "Кандидат будет более актуален из-за большего общего числа записей",
+      "Сравнивают только физическое время последней записи",
+      "Сравнение зависит только от сетевой задержки до кандидата"
+    ],
+    "answer": 0,
+    "explanation": "Ограничение голосования не позволяет одной длиной затмить более поздний термин. Оно помогает сохранить подтверждённые записи при смене лидера.",
+    "sources": [
+      {
+        "title": "Ongaro and Ousterhout · Raft extended paper",
+        "url": "https://raft.github.io/raft.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-raft-commit-term",
+    "num": "29.23",
+    "block": "sd-replication",
+    "topic": "Raft и лидер",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Новый лидер Raft видит, что запись прошлого термина уже есть на большинстве узлов. Может ли он объявить её зафиксированной только по этому наблюдению?",
+    "options": [
+      "Да, для прямой фиксации любая запись на большинстве достаточна независимо от термина",
+      "Нет, запись прошлого термина никогда нельзя зафиксировать",
+      "Да, если запись пришла с самым поздним временем по часам лидера",
+      "Само большинство копий записи прошлого термина недостаточно. Лидер может зафиксировать её косвенно, когда фиксирует более позднюю запись текущего термина"
+    ],
+    "answer": 3,
+    "explanation": "По правилам Raft лидер продвигает commitIndex по большинству для записи из своего термина. После фиксации такой записи предыдущие записи того же префикса тоже зафиксированы.",
+    "sources": [
+      {
+        "title": "Ongaro and Ousterhout · Raft extended paper",
+        "url": "https://raft.github.io/raft.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-raft-linear-read",
+    "num": "29.24",
+    "block": "sd-replication",
+    "topic": "Raft и лидер",
+    "type": "recall",
+    "level": "senior",
+    "question": "В протоколе чтения из раздела 8 статьи о Raft лидер отвечает без отдельной записи на каждый запрос. Какие проверки защищают от устаревшего лидера и неприменённого журнала?",
+    "answer_text": "Учесть зафиксированную запись текущего термина, например no-op в начале срока лидера. Подтвердить лидерство обменом с большинством и дождаться применения журнала до безопасной позиции чтения.",
+    "explanation": "Зафиксированная запись своего термина определяет подтверждённый префикс для нового лидера. Обмен с большинством проверяет, что лидер ещё имеет право отвечать. Само чтение использует уже применённое состояние.",
+    "sources": [
+      {
+        "title": "Ongaro and Ousterhout · Raft §8 Client interaction",
+        "url": "https://raft.github.io/raft.pdf"
+      },
+      {
+        "title": "etcd · API Guarantees",
+        "url": "https://etcd.io/docs/v3.6/learning/api_guarantees/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-raft-reconfigure",
+    "num": "29.25",
+    "block": "sd-replication",
+    "topic": "Raft и лидер",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Кластер меняет состав голосующих узлов. Почему в joint consensus Raft переход требует большинства старого состава и большинства нового?",
+    "options": [
+      "Чтобы любой переход можно было провести при падении всех узлов старого состава",
+      "Чтобы можно было независимо выбрать по одному лидеру в каждом составе",
+      "Чтобы старый и новый составы не могли независимо принимать несовместимые решения в обход друг друга",
+      "Чтобы гарантировать одинаковую сетевую задержку до всех новых узлов"
+    ],
+    "answer": 2,
+    "explanation": "В переходной конфигурации решения проверяются по обеим группам. Простое одномоментное переключение у разных узлов позволило бы существовать двум непересекающимся большинствам.",
+    "sources": [
+      {
+        "title": "Ongaro and Ousterhout · Raft extended paper",
+        "url": "https://raft.github.io/raft.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-lease-pause",
+    "num": "29.26",
+    "block": "sd-replication",
+    "topic": "Leases и fencing",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Воркер A получил lease и завис на паузе. Срок вышел, право работы получил B. A продолжил старую операцию и отправил запись. Почему повторная проверка lease в коде A не даёт полной защиты?",
+    "options": [
+      "A мог остановиться после проверки, а запрос задержаться в сети. Права надо контролировать на стороне ресурса при записи",
+      "Срок lease автоматически отзывает все уже отправленные запросы у получателя",
+      "Если A хотя бы раз видел действующий lease, его операции могут исполняться вечно",
+      "Проверка lease устраняет сетевые задержки между A и ресурсом"
+    ],
+    "answer": 0,
+    "explanation": "Lease ограничивает срок выдачи полномочий, но не останавливает процесс и не удаляет старые сообщения. Получатель должен различать поколения владельцев и проверять их атомарно с эффектом.",
+    "sources": [
+      {
+        "title": "Burrows · The Chubby Lock Service",
+        "url": "https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/"
+      },
+      {
+        "title": "Martin Kleppmann · How to do distributed locking",
+        "url": "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-fencing-token",
+    "num": "29.27",
+    "block": "sd-replication",
+    "topic": "Leases и fencing",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Воркер A пишет с токеном 8, B пишет с токеном 9. Ресурс уже принял операцию B. Что требуется при запоздалом запросе A?",
+    "core": true,
+    "options": [
+      "Проверить только, что 8 и 9 различаются, и принять оба",
+      "Принять 8 как более раннего владельца ресурса",
+      "Сравнить время отправки на узлах и применить запрос с более поздним локальным timestamp",
+      "Атомарно сравнить токен с максимальным применённым для ресурса и отклонить 8"
+    ],
+    "answer": 3,
+    "explanation": "Возрастающий токен задаёт поколение права на запись. Ресурс должен хранить границу и проверять её вместе с изменением. Если он не участвует в проверке, токен сам по себе не защищает эффект.",
+    "sources": [
+      {
+        "title": "Burrows · The Chubby Lock Service",
+        "url": "https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/"
+      },
+      {
+        "title": "Martin Kleppmann · How to do distributed locking",
+        "url": "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-fencing-not-seen",
+    "num": "29.28",
+    "block": "sd-replication",
+    "topic": "Leases и fencing",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Ресурс хранит максимальный токен только среди принятых операций. Последний токен у него 8. Сервис координации уже выдал 9, но ресурс пока его не видел. Обязан ли ресурс отклонить запрос с 8 на основании одной такой проверки?",
+    "options": [
+      "Да. Все ресурсы получают новый номер атомарно при выдаче lease",
+      "Нет. По своему состоянию ресурс ещё не знает о 9. Немедленный отзыв требует другой проверки или предварительного продвижения границы",
+      "Да. Токен 8 сам содержит признак истечения",
+      "Да. После выдачи 9 запросы с 8 физически не доставляются"
+    ],
+    "answer": 1,
+    "explanation": "Сравнение с локальным максимумом не получает уведомление о новом lease автоматически. Оно исключает возврат к старому поколению после принятия более высокого. Более строгая гарантия должна быть частью протокола.",
+    "sources": [
+      {
+        "title": "Martin Kleppmann · How to do distributed locking",
+        "url": "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
+      },
+      {
+        "title": "Burrows · The Chubby Lock Service",
+        "url": "https://research.google/pubs/the-chubby-lock-service-for-loosely-coupled-distributed-systems/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-clock-lww",
+    "num": "29.29",
+    "block": "sd-replication",
+    "topic": "Часы, версии и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два региона по очереди меняют поле. Более раннюю запись пометили часами, которые спешат. Слияние выбирает максимальный физический timestamp. Какой результат возможен?",
+    "options": [
+      "Поздняя запись всегда выигрывает при любой синхронизации часов",
+      "Конфликт исчезнет, если timestamp хранить в наносекундах",
+      "Победит более ранняя в реальном времени запись из-за перекоса часов",
+      "Победившее значение обязательно сохранит смысл обоих изменений"
+    ],
+    "answer": 2,
+    "explanation": "Last-write-wins нуждается в определённом порядке конфликтов. Локальные часы без нужных гарантий его не привязывают к реальному порядку операций. Даже точный порядок может потерять одно намерение, если выбирается одно значение.",
+    "sources": [
+      {
+        "title": "Lamport · Time, Clocks, and the Ordering of Events in a Distributed System",
+        "url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/Time-Clocks-and-the-Ordering-of-Events-in-a-Distributed-System.pdf"
+      },
+      {
+        "title": "DeCandia et al. · Dynamo, §§4.4–4.7",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-lamport",
+    "num": "29.30",
+    "block": "sd-replication",
+    "topic": "Часы, версии и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Логические часы Лэмпорта дали A число 5, а B число 8. Можно ли из 5 < 8 вывести, что B причинно зависит от A?",
+    "options": [
+      "Нет. Причинный порядок сохраняется в числах, но сравнение чисел само по себе не доказывает причинную связь",
+      "Да. Любые разные значения логических часов доказывают зависимость",
+      "Да, если часы измеряют время в миллисекундах",
+      "Нет, потому что логические часы вообще не учитывают передачу сообщений"
+    ],
+    "answer": 0,
+    "explanation": "Если событие A причинно предшествует B, корректные часы Лэмпорта дадут L(A) < L(B). Обратное утверждение неверно: у независимых событий числа тоже могут быть разными.",
+    "sources": [
+      {
+        "title": "Lamport · Time, Clocks, and the Ordering of Events in a Distributed System",
+        "url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/Time-Clocks-and-the-Ordering-of-Events-in-a-Distributed-System.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-vector-versions",
+    "num": "29.31",
+    "block": "sd-replication",
+    "topic": "Часы, версии и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Для одного объекта версии представлены векторами (2, 1) и (1, 2) по одному набору реплик. Что означает их сравнение?",
+    "options": [
+      "Первая заведомо новее, потому что её первый элемент больше",
+      "Версии равны, поскольку суммы компонент одинаковы",
+      "Вторая заведомо новее, потому что последний элемент больше",
+      "Версии несравнимы покомпонентно. Ни одна не содержит полной истории другой"
+    ],
+    "answer": 3,
+    "explanation": "Вектор доминирует над другим, если все компоненты не меньше и хотя бы одна больше. Здесь каждая версия опережает другую по своей компоненте. Нужно явно разрешить конфликт.",
+    "sources": [
+      {
+        "title": "DeCandia et al. · Dynamo, §§4.4–4.7",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-domain-merge",
+    "num": "29.32",
+    "block": "sd-replication",
+    "topic": "Часы, версии и конфликты",
+    "type": "recall",
+    "level": "senior",
+    "question": "Два клиента редактируют корзину в разных регионах. Один добавил товар, другой удалил тот же товар. Почему объединение множеств всех полученных значений не решает конфликт?",
+    "answer_text": "Простое объединение может вернуть удалённый элемент. Нужно выбрать семантику add-wins или remove-wins либо упорядочить изменения у одного владельца, и хранить метаданные, достаточные для этой гарантии.",
+    "explanation": "Механизм репликации доставляет изменения. Как совместить намерения, решает контракт предметной области. Объединение подходит лишь операциям, для которых его свойство действительно нужно.",
+    "sources": [
+      {
+        "title": "DeCandia et al. · Dynamo, §§4.4–4.7",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-reservation-case",
+    "num": "29.33",
+    "block": "sd-replication",
+    "topic": "Сквозной кейс",
+    "type": "recall",
+    "level": "senior",
+    "question": "Бронь места реплицируется в нескольких зонах. Витрина читает реплики, а в момент разделения старый писатель теряет большинство. Что проверить, чтобы не подтвердить две брони и дать пользователю предсказуемое чтение?",
+    "answer_text": "Подтверждать бронь через согласованного писателя и кворум. На стороне без кворума предусмотреть отказ или ожидание. После записи ждать нужную позицию при чтении статуса, а для устаревающей витрины задать другой SLO. При смене владельца проверять поколение на пути записи и тестировать паузу старого воркера, лаг и догонку.",
+    "explanation": "В кейсе отдельные гарантии у записи, статуса сессии и витрины. Проверь, какие ответы реально видел клиент, какие записи были подтверждены и как восстанавливаются участники после разделения.",
+    "sources": [
+      {
+        "title": "Ongaro and Ousterhout · Raft extended paper",
+        "url": "https://raft.github.io/raft.pdf"
+      },
+      {
+        "title": "Gilbert and Lynch · Brewer’s Conjecture and the Feasibility of Consistent, Available, Partition-Tolerant Web Services",
+        "url": "https://groups.csail.mit.edu/tds/papers/Gilbert/Brewer6.pdf"
+      },
+      {
+        "title": "Azure Cosmos DB · Manage Consistency",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/how-to-manage-consistency"
+      },
+      {
+        "title": "Martin Kleppmann · How to do distributed locking",
+        "url": "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-prefix-gap",
+    "num": "29.34",
+    "block": "sd-replication",
+    "topic": "Гарантии чтения",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Журнал применяет операции 1, 2 и 3 в этом порядке. API обещает чтение согласованного префикса именно этого журнала. Какой результат нарушает гарантию?",
+    "core": true,
+    "options": [
+      "Показать только эффект 1 с отставшей реплики",
+      "Показать эффекты 1 и 3, хотя эффект 2 должен быть виден в том же ответе",
+      "Показать эффекты 1 и 2",
+      "Показать все три эффекта"
+    ],
+    "answer": 1,
+    "explanation": "Согласованный префикс может отставать, но у него нет дыр в согласованном порядке. Чтобы не увидеть более старый префикс на следующем чтении, нужно отдельно гарантировать монотонность в сессии.",
+    "sources": [
+      {
+        "title": "Azure Cosmos DB · Consistency Levels",
+        "url": "https://learn.microsoft.com/en-us/azure/cosmos-db/consistency-levels"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-session-writes",
+    "num": "29.35",
+    "block": "sd-replication",
+    "topic": "Гарантии записи",
+    "type": "recall",
+    "level": "senior",
+    "question": "Клиент записал W1, затем после переключения реплики хочет выполнить W2. В другом случае клиент сначала прочитал запись другого пользователя, а затем публикует ответ на неё. Какие две гарантии нужны?",
+    "answer_text": "Монотонные записи упорядочивают W2 после предыдущей записи той же сессии. Writes-follow-reads упорядочивает запись ответа после состояния, наблюдённого чтением, включая записи других сессий.",
+    "explanation": "Обе гарантии несут зависимость на сторону записи. Для их соблюдения можно передавать контекст версии или выбирать узел, где зависимые операции уже учтены.",
+    "sources": [
+      {
+        "title": "Terry et al. · Session Guarantees for Weakly Consistent Replicated Data",
+        "url": "https://www.cs.utexas.edu/~dahlin/Classes/GradOS/papers/SessionGuaranteesPDIS.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-anti-entropy",
+    "num": "29.36",
+    "block": "sd-replication",
+    "topic": "Кворумы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "У реплик расходится редко читаемый ключ, а read repair запускается только при чтении этого ключа. Что помогает обнаружить и исправить расхождение без пользовательского запроса?",
+    "options": [
+      "Фоновая сверка диапазонов и обмен недостающими версиями между репликами",
+      "Ожидание следующего чтения как единственный способ восстановления",
+      "Увеличение клиентского таймаута для других ключей",
+      "Замена журнала на локальное измерение времени"
+    ],
+    "answer": 0,
+    "explanation": "Anti-entropy ищет расхождения независимо от частоты пользовательских чтений. Например, деревья Меркла помогают найти отличающиеся диапазоны. Read repair исправляет различие, обнаруженное конкретным чтением.",
+    "sources": [
+      {
+        "title": "DeCandia et al. · Dynamo §4.7 Handling Permanent Failures",
+        "url": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-lamport-tie",
+    "num": "29.37",
+    "block": "sd-replication",
+    "topic": "Часы, версии и конфликты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На двух узлах независимые события получили одинаковую метку Лэмпорта. Как задать воспроизводимый полный порядок событий, сохранив причинные предшествования?",
+    "options": [
+      "Упорядочить по времени прибытия сообщений в каждом читателе",
+      "Считать равные метки доказательством причинной зависимости",
+      "Переупорядочить все события только по ID узла, игнорируя метку",
+      "Сортировать по паре из метки Лэмпорта и стабильного уникального ID узла"
+    ],
+    "answer": 3,
+    "explanation": "Идентификатор узла разбивает ничью. Правильные часы уже ставят причинного предшественника раньше по метке, а разрешение равенства даёт общий порядок для независимо возникших событий.",
+    "sources": [
+      {
+        "title": "Lamport · Time, Clocks, and the Ordering of Events in a Distributed System",
+        "url": "https://www.microsoft.com/en-us/research/wp-content/uploads/2016/12/Time-Clocks-and-the-Ordering-of-Events-in-a-Distributed-System.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-replication-raft-lease-read",
+    "num": "29.38",
+    "block": "sd-replication",
+    "topic": "Raft и лидер",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Raft-реализация хочет отвечать на чтение, полагаясь на действующий leader lease без проверки кворума на каждый запрос. Какое допущение критично для безопасности этого пути?",
+    "options": [
+      "Достаточно иметь локальный таймер без ограничений на его поведение",
+      "Срок владения должен оставаться безопасным при допустимом расхождении хода часов и паузах. По истечении требуется снова подтвердить полномочия",
+      "Достаточно однажды избрать лидера, затем можно игнорировать номер термина",
+      "Даже неприменённый журнал можно игнорировать, пока lease не истёк"
+    ],
+    "answer": 1,
+    "explanation": "Ошибочное представление о действующем lease позволяет прежнему лидеру ответить после смены лидера. Проверка через кворум даёт другой путь. В обоих случаях чтение должно опираться на необходимый применённый префикс.",
+    "sources": [
+      {
+        "title": "Ongaro and Ousterhout · Raft §8 Client interaction",
+        "url": "https://raft.github.io/raft.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]
