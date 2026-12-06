@@ -1,0 +1,744 @@
+[
+  {
+    "id": "java-io-nio-short-read",
+    "num": "19.1",
+    "block": "java-io-nio",
+    "topic": "Чтение и EOF",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Нужно прочитать четырёхбайтовый заголовок из InputStream. Почему одного read(header) недостаточно?",
+    "answer_text": "read может вернуть меньше четырёх даже при наличии следующих байтов, поэтому нужен цикл либо readNBytes с проверкой количества",
+    "explanation": "Заполнение массива целиком не входит в контракт read. EOF обозначается -1, а уже прочитанный заголовок на границе EOF может быть неполным.",
+    "sources": [
+      {
+        "title": "Java 21 API · InputStream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/InputStream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-available",
+    "num": "19.2",
+    "block": "java-io-nio",
+    "topic": "Чтение и EOF",
+    "type": "mcq",
+    "level": "senior",
+    "question": "InputStream.available() вернул 0. Как трактовать это значение?",
+    "options": [
+      "Поток точно закончился",
+      "Сейчас не гарантируется чтение хотя бы одного байта без блокировки",
+      "Следующий read вернёт 0",
+      "Поток уже закрыт"
+    ],
+    "answer": 1,
+    "explanation": "available возвращает оценку. У базовой реализации она всегда нулевая, а EOF проверяется результатом фактического чтения.",
+    "sources": [
+      {
+        "title": "Java 21 API · InputStream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/InputStream.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-bytes-to-text",
+    "num": "19.3",
+    "block": "java-io-nio",
+    "topic": "Чтение текста",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "UTF-8 символ разрезан между двумя порциями InputStream. Как получить корректный текст без ручного склеивания байтов?",
+    "options": [
+      "Декодировать каждую порцию через new String с UTF-8",
+      "Декодировать ISO-8859-1 и склеить строки",
+      "Провести весь поток через один InputStreamReader с UTF-8",
+      "Вызывать новый InputStreamReader для каждой порции"
+    ],
+    "answer": 2,
+    "explanation": "Один декодер сохраняет состояние между чтениями. Независимое декодирование двух фрагментов не восстанавливает байты одного символа.",
+    "sources": [
+      {
+        "title": "Java 21 API · InputStreamReader",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/InputStreamReader.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-large-file",
+    "num": "19.4",
+    "block": "java-io-nio",
+    "topic": "Чтение текста",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Нужно посчитать строки гигабайтного файла с ограниченной кучей. Какой способ соответствует задаче?",
+    "options": [
+      "Вызвать Files.readAllLines и size",
+      "Вызвать Files.readString и split",
+      "Вызвать Files.readAllBytes и преобразовать весь массив в строку",
+      "Открыть Files.lines в try-with-resources и потребить поток счётчиком"
+    ],
+    "answer": 3,
+    "explanation": "Files.lines читает лениво. Закрытие Stream освобождает открытый файл даже при прерывании обработки. Ограничение на размер отдельной строки остаётся.",
+    "sources": [
+      {
+        "title": "Java 21 API · Files",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-path-resolution",
+    "num": "19.5",
+    "block": "java-io-nio",
+    "topic": "Пути и ссылки",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "В чём разница между path.normalize() и path.toRealPath() при наличии символических ссылок?",
+    "answer_text": "normalize меняет путь лексически, а toRealPath получает реальный путь существующего объекта с учётом режима ссылок",
+    "explanation": "Лексическая свёртка имени и .. может изменить адрес при наличии символической ссылки. По умолчанию toRealPath разрешает ссылки; NOFOLLOW_LINKS меняет эту семантику.",
+    "sources": [
+      {
+        "title": "Java 21 API · Path",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Path.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-absolute-resolve",
+    "num": "19.6",
+    "block": "java-io-nio",
+    "topic": "Пути и ссылки",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код при объединении каталога app и абсолютного пути к config?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var root = java.nio.file.Path.of(\"\").toAbsolutePath().getRoot();",
+        "var app = root.resolve(\"srv\").resolve(\"app\");",
+        "var config = root.resolve(\"etc\").resolve(\"config\");",
+        "System.out.println(app.resolve(config).equals(config));"
+      ]
+    },
+    "options": [
+      "true",
+      "false",
+      "IllegalArgumentException",
+      "InvalidPathException"
+    ],
+    "answer": 0,
+    "explanation": "При resolve абсолютный аргумент возвращается как есть. Для относительного аргумента resolve присоединяет его к базовому пути.",
+    "sources": [
+      {
+        "title": "Java 21 API · Path",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Path.html"
+      }
+    ],
+    "java_version": "21",
+    "expect": {
+      "stdout": "true"
+    },
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-missing-file",
+    "num": "19.7",
+    "block": "java-io-nio",
+    "topic": "Пути и ссылки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Files.exists(path) вернул false перед открытием файла. Что следует из этого результата?",
+    "options": [
+      "Файл точно отсутствует, доступы проверены",
+      "Файл гарантированно не появится до открытия",
+      "Файл не существует или существование не удалось определить в момент проверки",
+      "Следующий open обязательно завершится NoSuchFileException"
+    ],
+    "answer": 2,
+    "explanation": "Проверка мгновенная и может устареть, а отсутствие доступа также мешает определить существование. Обрабатывай ошибку операции открытия.",
+    "sources": [
+      {
+        "title": "Java 21 API · Files",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-atomic-replace",
+    "num": "19.8",
+    "block": "java-io-nio",
+    "topic": "Запись и целостность",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Нужно опубликовать готовый файл так, чтобы читатель не увидел частично записанный новый файл. Что предусмотреть?",
+    "options": [
+      "Открыть целевой файл с TRUNCATE_EXISTING и писать по частям",
+      "Сначала удалить цель, затем скопировать временный файл поверх",
+      "Проверить Files.exists и вызвать обычный copy",
+      "Записать временный файл и запрашивать ATOMIC_MOVE у провайдера, отдельно обработав отсутствие поддержки и поведение при существующей цели"
+    ],
+    "answer": 3,
+    "explanation": "Атомарность относится к перемещению, при её отсутствии должен быть явный исход. При ATOMIC_MOVE другие опции игнорируются, а поведение при существующей цели зависит от реализации.",
+    "sources": [
+      {
+        "title": "Java 21 API · Files",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-durability",
+    "num": "19.9",
+    "block": "java-io-nio",
+    "topic": "Запись и целостность",
+    "type": "recall",
+    "level": "senior",
+    "question": "Почему успешный атомарный rename и FileChannel.force(true) нужно рассматривать отдельно?",
+    "answer_text": "Rename влияет на атомарность публикации, force — на запись изменений файла и его метаданных для поддерживаемого локального устройства",
+    "explanation": "У операций разные гарантии. Из force для файла нельзя вывести переносимую гарантию сохранности записи родительского каталога при отключении питания.",
+    "sources": [
+      {
+        "title": "Java 21 API · FileChannel",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/FileChannel.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-append",
+    "num": "19.10",
+    "block": "java-io-nio",
+    "topic": "Запись и целостность",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два процесса пишут длинные записи в один файл с APPEND. Можно считать, что операции всегда сохранят границы записей?",
+    "options": [
+      "Да, APPEND атомарен для произвольной группы вызовов write",
+      "Нет, атомарность позиционирования у конца и записи зависит от системы, а одна запись приложения может потребовать нескольких вызовов",
+      "Да, если оба писателя используют Java 21",
+      "Да, если запись хранится в heap ByteBuffer"
+    ],
+    "answer": 1,
+    "explanation": "Контракт FileChannel оставляет атомарность продвижения к концу и записи зависимой от системы. Границы логических записей требуют отдельного решения.",
+    "sources": [
+      {
+        "title": "Java 21 API · FileChannel",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/FileChannel.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-walk-errors",
+    "num": "19.11",
+    "block": "java-io-nio",
+    "topic": "Обход и наблюдение",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Для обхода дерева нужно продолжить после ошибки доступа к отдельной записи и записать эту ошибку. Где задать политику?",
+    "options": [
+      "В Stream.filter перед проверкой доступа",
+      "В Path.normalize перед входом в каталог",
+      "В FileVisitor.visitFileFailed, возвращая CONTINUE для выбранных ошибок",
+      "В WatchKey.reset после ошибки"
+    ],
+    "answer": 2,
+    "explanation": "walkFileTree передаёт ошибки посещения через visitFileFailed. Другие стадии обхода, например завершение обработки каталога, имеют собственные callbacks.",
+    "sources": [
+      {
+        "title": "Java 21 API · FileVisitor",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/FileVisitor.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-watch-overflow",
+    "num": "19.12",
+    "block": "java-io-nio",
+    "topic": "Обход и наблюдение",
+    "type": "mcq",
+    "level": "senior",
+    "question": "WatchService вернул событие OVERFLOW. Как восстановить индекс содержимого каталога?",
+    "options": [
+      "Принять событие за удаление последнего файла",
+      "Применить события из очереди и считать их полной историей",
+      "Вызвать reset и восстановить пропущенные имена из ключа",
+      "Повторно сверить индекс с текущим состоянием каталога"
+    ],
+    "answer": 3,
+    "explanation": "OVERFLOW сигнализирует о потере событий. Очередь не даёт полной истории, поэтому нужен повторный снимок и правила согласования с новыми событиями.",
+    "sources": [
+      {
+        "title": "Java 21 API · WatchService",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/WatchService.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-flip",
+    "num": "19.13",
+    "block": "java-io-nio",
+    "topic": "Буферы и каналы",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код после заполнения части ByteBuffer?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var b = java.nio.ByteBuffer.allocate(8);",
+        "b.put((byte) 4).put((byte) 5).flip();",
+        "System.out.println(b.position() + \" \" + b.limit() + \" \" + b.remaining());"
+      ]
+    },
+    "options": [
+      "0 2 2",
+      "2 8 6",
+      "2 2 0",
+      "0 8 8"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "0 2 2"
+    },
+    "explanation": "flip переносит прежний position в limit и ставит position в ноль. Читать можно ровно уже записанные два байта.",
+    "sources": [
+      {
+        "title": "Java 21 API · Buffer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/Buffer.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-compact",
+    "num": "19.14",
+    "block": "java-io-nio",
+    "topic": "Буферы и каналы",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Парсер прочитал полный кадр и оставил начало следующего кадра в ByteBuffer. Как подготовить место, сохранив хвост?",
+    "options": [
+      "Вызвать clear и дочитать данные с позиции 0",
+      "Вызвать compact, дочитать данные и снова flip",
+      "Вызвать flip дважды и дочитать данные",
+      "Вызвать rewind и дочитать данные"
+    ],
+    "answer": 1,
+    "explanation": "compact переносит байты между position и limit в начало. position встанет после перенесённых байтов, limit — в capacity.",
+    "sources": [
+      {
+        "title": "Java 21 API · ByteBuffer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/ByteBuffer.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-slice",
+    "num": "19.15",
+    "block": "java-io-nio",
+    "topic": "Буферы и каналы",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var b = java.nio.ByteBuffer.wrap(new byte[]{1, 2, 3});",
+        "b.position(1);",
+        "var s = b.slice();",
+        "s.put(0, (byte) 7);",
+        "System.out.println(b.get(1) + \" \" + b.position() + \" \" + s.position());"
+      ]
+    },
+    "options": [
+      "2 1 0",
+      "7 0 1",
+      "7 1 0",
+      "2 0 0"
+    ],
+    "answer": 2,
+    "expect": {
+      "stdout": "7 1 0"
+    },
+    "explanation": "slice создаёт общий вид начиная с позиции исходного буфера. Абсолютный put в виде меняет общий байт, курсоры остаются независимыми.",
+    "sources": [
+      {
+        "title": "Java 21 API · ByteBuffer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/ByteBuffer.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-readonly-view",
+    "num": "19.16",
+    "block": "java-io-nio",
+    "topic": "Буферы и каналы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Есть ByteBuffer и созданный через asReadOnlyBuffer вид. Может ли вид прочитать изменения, записанные через исходный буфер?",
+    "options": [
+      "Нет, метод всегда копирует содержимое",
+      "Нет, изменения видны только до первого чтения",
+      "Да, но только когда position обоих объектов одинаков",
+      "Да, содержимое общее, read-only ограничивает запись через этот вид"
+    ],
+    "answer": 3,
+    "explanation": "Read-only вид имеет независимые позицию, лимит и метку. Копию для неизменяемого снимка нужно создавать отдельно.",
+    "sources": [
+      {
+        "title": "Java 21 API · ByteBuffer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/ByteBuffer.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-partial-transfer",
+    "num": "19.17",
+    "block": "java-io-nio",
+    "topic": "Буферы и каналы",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Копирование через FileChannel.transferTo рассчитано на весь файл. Почему нужно проверить возвращённое значение?",
+    "answer_text": "Оно может быть меньше запрошенного, включая 0, поэтому надо учитывать прогресс и обрабатывать отсутствие прогресса",
+    "explanation": "transferTo возвращает фактически переданное количество байтов. Для канала назначения в неблокирующем режиме нулевой прогресс требует ожидания готовности или другой политики, а не бесконечного busy loop.",
+    "sources": [
+      {
+        "title": "Java 21 API · FileChannel",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/FileChannel.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-positional-channel",
+    "num": "19.18",
+    "block": "java-io-nio",
+    "topic": "Буферы и каналы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два чтения FileChannel.read(dst, offset) указывают смещения явно. Что происходит с текущей позицией канала?",
+    "options": [
+      "Позиция канала становится offset последнего вызова",
+      "Позиция канала не меняется",
+      "Позиция канала всегда обнуляется",
+      "Позиция канала увеличивается на ёмкость dst"
+    ],
+    "answer": 1,
+    "explanation": "Позиционное чтение меняет состояние dst, а не общий курсор FileChannel. Для конкурентных операций используй отдельные буферы.",
+    "sources": [
+      {
+        "title": "Java 21 API · FileChannel",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/FileChannel.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-mapped-lifetime",
+    "num": "19.19",
+    "block": "java-io-nio",
+    "topic": "Буферы и каналы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "После map() закрыли FileChannel. Что спецификация обещает про отображение?",
+    "options": [
+      "Закрытие канала немедленно освобождает отображение",
+      "После close любой get бросает ClosedChannelException",
+      "Отображение остаётся действительным до сборки его MappedByteBuffer",
+      "Отображение автоматически становится копией на куче"
+    ],
+    "answer": 2,
+    "explanation": "Отображение независимо от канала. Управление временем жизни важно, если требуется своевременно освобождать ресурс.",
+    "sources": [
+      {
+        "title": "Java 21 API · FileChannel",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/FileChannel.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-async-buffer",
+    "num": "19.20",
+    "block": "java-io-nio",
+    "topic": "Буферы и каналы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему нельзя отдать один ByteBuffer двум одновременно выполняемым операциям AsynchronousFileChannel?",
+    "options": [
+      "Асинхронный канал требует буфер ёмкостью ровно в одну страницу",
+      "Вторая операция заменяет результат первой по спецификации",
+      "AsynchronousFileChannel поддерживает только неизменяемые массивы",
+      "Операции могут изменять состояние и содержимое буфера до своего завершения"
+    ],
+    "answer": 3,
+    "explanation": "Документация требует не обращаться к буферу до завершения операции и не использовать один буфер одновременно в нескольких I/O операциях.",
+    "sources": [
+      {
+        "title": "Java 21 API · AsynchronousFileChannel",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/AsynchronousFileChannel.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-serialization-filter",
+    "num": "19.21",
+    "block": "java-io-nio",
+    "topic": "Сериализация",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сервис сохраняет поддержку Java-сериализации для ограниченного набора типов. Какие ограничения позволяет выразить ObjectInputFilter?",
+    "options": [
+      "Допуск типов и ограничения глубины, ссылок, байтов и размера массивов",
+      "Подтверждение подлинности отправителя по подписи",
+      "Сохранение формата JSON между версиями JVM",
+      "Автоматическое выполнение в отдельном процессе"
+    ],
+    "answer": 0,
+    "explanation": "Фильтр ограничивает допустимые параметры десериализации. Права на операции и бизнес-инварианты сервис проверяет отдельно.",
+    "sources": [
+      {
+        "title": "Java 21 API · ObjectInputFilter",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-zip-fs",
+    "num": "19.22",
+    "block": "java-io-nio",
+    "topic": "Провайдеры",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что даёт открытие ZIP как файловой системы JDK?",
+    "options": [
+      "Автоматическую распаковку всего архива в текущий каталог",
+      "Доступ к записям через Path и Files в файловой системе архива с отдельным временем жизни",
+      "Гарантию, что архив поддержит все операции основной ФС",
+      "Единое пространство относительных путей между ZIP и host ФС"
+    ],
+    "answer": 1,
+    "explanation": "Провайдер предоставляет представление архива в виде файловой системы. Путь разбирается в контексте этого провайдера, ресурс следует закрывать.",
+    "sources": [
+      {
+        "title": "Java 21 API · module-summary",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/jdk.zipfs/module-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-output-sync",
+    "num": "19.23",
+    "block": "java-io-nio",
+    "topic": "Запись и целостность",
+    "type": "recall",
+    "level": "senior",
+    "question": "Поток вывода в файл буферизуется. Почему успешного flush недостаточно, чтобы принять данные за сохранённые на устройстве?",
+    "answer_text": "flush передаёт буферизованные байты нижележащему потоку. Для локального файла синхронизация с устройством требует отдельной операции.",
+    "explanation": "У FileOutputStream можно получить FileDescriptor и вызвать sync после flush. FileChannel.force предоставляет соответствующую гарантию для локального файла с учётом параметра метаданных.",
+    "sources": [
+      {
+        "title": "Java 21 API · FileDescriptor.sync",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/FileDescriptor.html#sync()"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-basic-attributes",
+    "num": "19.24",
+    "block": "java-io-nio",
+    "topic": "Пути и файлы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Обходу нужны размер файла, тип и время модификации. Как запросить их вместе и отдельно решить, следовать ли по символической ссылке?",
+    "options": [
+      "Вызвать Files.readAttributes с BasicFileAttributes.class и при необходимости LinkOption.NOFOLLOW_LINKS.",
+      "Вызвать Files.isRegularFile, который возвращает и размер, и время",
+      "Прочитать метаданные из Path.normalize()",
+      "Вызвать FileChannel.force, чтобы он вернул атрибуты"
+    ],
+    "answer": 0,
+    "explanation": "BasicFileAttributes собирает основные метаданные. Атомарность чтения всех полей зависит от провайдера, POSIX-права требуют поддерживаемого представления атрибутов.",
+    "sources": [
+      {
+        "title": "Java 21 API · Files.readAttributes",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-gathering-write",
+    "num": "19.25",
+    "block": "java-io-nio",
+    "topic": "Буферы и каналы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Заголовок и тело лежат в разных ByteBuffer. Можно ли записать оба в FileChannel без предварительного объединения?",
+    "options": [
+      "Да, но FileChannel возьмёт только самый маленький буфер",
+      "Да, передать массив буферов в gathering write и проверять позиции и число записанных байтов.",
+      "Нет, операция с массивом всегда копирует буферы в один новый ByteBuffer",
+      "Нет, записать больше одного буфера можно только через ObjectOutputStream"
+    ],
+    "answer": 1,
+    "explanation": "Канал читает очередные данные из буферов по порядку. Операция может записать не всё, поэтому сохраняй прогресс по position каждого буфера.",
+    "sources": [
+      {
+        "title": "Java 21 API · GatheringByteChannel",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/GatheringByteChannel.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-io-nio-walk-close",
+    "num": "19.26",
+    "block": "java-io-nio",
+    "topic": "Обход и наблюдение",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Files.walk(root).findFirst() сразу нашёл подходящий файл. Кто освобождает каталоги, открытые ленивым обходом?",
+    "core": true,
+    "options": [
+      "findFirst всегда вызывает close",
+      "Сборщик мусора закрывает каталоги до возврата findFirst",
+      "Код, который открыл Stream, должен закрыть его через try-with-resources.",
+      "Достаточно закрыть Path результата"
+    ],
+    "answer": 2,
+    "explanation": "Короткое терминальное действие оставляет завершение владения ресурсом вызывающему коду. Закрытие Stream освобождает открытые каталоги.",
+    "sources": [
+      {
+        "title": "Java 21 API · Files.walk",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/file/Files.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]

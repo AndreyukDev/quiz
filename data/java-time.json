@@ -1,0 +1,900 @@
+[
+  {
+    "id": "java-time-type-choice-recall-01",
+    "num": "18.1",
+    "block": "java-time",
+    "topic": "Выбор типа",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Какие типы выбрать для момента прихода события, встречи в 09:00 по Берлину, ежедневного отчёта в 03:00 по времени офиса и даты рождения?",
+    "answer_text": "Момент события — Instant. Встреча — LocalDateTime и ZoneId, если её смысл в местном времени. Отчёт — правило повторения, LocalTime и ZoneId. Дата рождения — LocalDate.",
+    "explanation": "У места есть меняющиеся правила, поэтому для календарного расписания сохрани регион. OffsetDateTime содержит смещение, которое уже определяет момент, но не задаёт правила будущих запусков.",
+    "sources": [
+      {
+        "title": "Javadoc: java.time — обзор пакета",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/package-summary.html"
+      },
+      {
+        "title": "Javadoc: Instant",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Instant.html"
+      },
+      {
+        "title": "Javadoc: ZonedDateTime — описание класса",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-offset-parse-to-zone-01",
+    "num": "18.2",
+    "block": "java-time",
+    "topic": "Момент, смещение и зона",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Время события пришло в строке s со смещением. Как разобрать строку именно в OffsetDateTime и получить время того же события в Берлине?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "String s = \"2024-05-01T10:00:00+03:00\";",
+        "ZoneId berlin = ZoneId.of(\"Europe/Berlin\");"
+      ]
+    },
+    "options": [
+      "OffsetDateTime.parse(s).toLocalDateTime().atZone(berlin) — 09:00 в берлинской зоне",
+      "`OffsetDateTime.parse(s).atZoneSameInstant(berlin)` — `2024-05-01T09:00+02:00[Europe/Berlin]`",
+      "`OffsetDateTime.parse(s).atZoneSimilarLocal(berlin)` — `2024-05-01T09:00+02:00[Europe/Berlin]`",
+      "`OffsetDateTime.parse(s).atZoneSameInstant(berlin)` — `2024-05-01T10:00+02:00[Europe/Berlin]`"
+    ],
+    "answer": 1,
+    "explanation": "10:00+03:00 соответствует 07:00Z. atZoneSameInstant сохраняет этот момент, результат в Берлине — 09:00. Варианты, которые сохраняют только местные поля, здесь меняют момент.",
+    "sources": [
+      {
+        "title": "Javadoc: OffsetDateTime.atZoneSameInstant",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/OffsetDateTime.html#atZoneSameInstant(java.time.ZoneId)"
+      },
+      {
+        "title": "Javadoc: OffsetDateTime.atZoneSimilarLocal",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/OffsetDateTime.html#atZoneSimilarLocal(java.time.ZoneId)"
+      },
+      {
+        "title": "Javadoc: ZonedDateTime.parse",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#parse(java.lang.CharSequence)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-same-instant-same-local-01",
+    "num": "18.3",
+    "block": "java-time",
+    "topic": "Конвертация зон",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Есть `ZonedDateTime` со временем Europe/Berlin. Задача (1): записать момент события в лог в UTC. Задача (2): перенести ежедневную задачу «в 09:00 по Берлину» на 09:00 UTC. Какие методы решают каждую задачу?",
+    "options": [
+      "(1) `withZoneSameInstant(UTC)`; (2) `withZoneSameLocal(UTC)`",
+      "(1) `withZoneSameLocal(UTC)`; (2) `withZoneSameInstant(UTC)`",
+      "в обеих задачах `withZoneSameInstant(UTC)`",
+      "в обеих задачах `withZoneSameLocal(UTC)`"
+    ],
+    "answer": 0,
+    "explanation": "`withZoneSameInstant` сохраняет момент и меняет показания часов — так переводят событие в другую зону. `withZoneSameLocal` сохраняет локальное время и меняет момент — так переносят расписание. Для 09:00 по Берлину `withZoneSameInstant` даст 07:00 или 08:00 UTC в зависимости от сезона. Если локальное время в новой зоне попадает в gap, `withZoneSameLocal` сдвинет его вперёд, как `ofLocal`.",
+    "sources": [
+      {
+        "title": "Javadoc: ZonedDateTime.withZoneSameInstant",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#withZoneSameInstant(java.time.ZoneId)"
+      },
+      {
+        "title": "Javadoc: ZonedDateTime.withZoneSameLocal",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#withZoneSameLocal(java.time.ZoneId)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-equals-is-equal-01",
+    "num": "18.4",
+    "block": "java-time",
+    "topic": "Равенство и момент",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "import java.time.*;",
+        "class Main {",
+        "    public static void main(String[] args) {",
+        "        ZonedDateTime utc = ZonedDateTime.of(2024, 5, 1, 7, 0, 0, 0, ZoneOffset.UTC);",
+        "        ZonedDateTime berlin = utc.withZoneSameInstant(ZoneId.of(\"Europe/Berlin\"));",
+        "        System.out.println(utc.equals(berlin) + \" \" + utc.isEqual(berlin)",
+        "                + \" \" + utc.toInstant().equals(berlin.toInstant()));",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "false true true",
+      "true true true",
+      "false false true",
+      "false false false"
+    ],
+    "answer": 0,
+    "explanation": "`equals` у `ZonedDateTime` сравнивает локальное время, смещение и зону — после перевода они другие. `isEqual` сравнивает только моменты, как и `equals` у `Instant`. То же у `OffsetDateTime`: `equals` сравнивает локальное время и смещение, `isEqual` — момент. Сравнивать «одно и то же событие» нужно по `Instant`; `HashSet<ZonedDateTime>` после перевода зон одинаковые события не схлопнет.",
+    "sources": [
+      {
+        "title": "Javadoc: ZonedDateTime.equals",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#equals(java.lang.Object)"
+      },
+      {
+        "title": "Javadoc: ChronoZonedDateTime.isEqual",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/chrono/ChronoZonedDateTime.html#isEqual(java.time.chrono.ChronoZonedDateTime)"
+      },
+      {
+        "title": "Javadoc: OffsetDateTime.equals и isEqual",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/OffsetDateTime.html#isEqual(java.time.OffsetDateTime)"
+      }
+    ],
+    "java_version": "21",
+    "expect": {
+      "stdout": "false true true"
+    },
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-strict-zone-offset",
+    "num": "18.5",
+    "block": "java-time",
+    "topic": "Правила зоны",
+    "level": "senior",
+    "question": "В запросе переданы местная дата, регион и смещение. Как проверить, что смещение допустимо для указанной даты в этом регионе?",
+    "explanation": "ofStrict отвергает комбинацию с недопустимым смещением. Для ofLocal переданное смещение является предпочтением при выборе.",
+    "sources": [
+      {
+        "title": "Java 21 API · ZonedDateTime",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html"
+      }
+    ],
+    "java_version": "21",
+    "type": "mcq",
+    "options": [
+      "Вызвать local.atZone(zone)",
+      "Вызвать local.atOffset(offset)",
+      "Вызвать ZonedDateTime.ofLocal(local, zone, offset)",
+      "Вызвать ZonedDateTime.ofStrict(local, offset, zone)"
+    ],
+    "answer": 3,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-dst-gap-at-zone-01",
+    "num": "18.6",
+    "block": "java-time",
+    "topic": "Переход часов: gap",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "В Europe/Berlin 31.03.2024 в 02:00 часы переводят на час вперёд. Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "import java.time.LocalDate;",
+        "import java.time.ZoneId;",
+        "import java.time.ZonedDateTime;",
+        "",
+        "public class Main {",
+        "    public static void main(String[] args) {",
+        "        ZoneId berlin = ZoneId.of(\"Europe/Berlin\");",
+        "        ZonedDateTime start = LocalDate.of(2024, 3, 31).atTime(2, 30).atZone(berlin);",
+        "        System.out.println(start + \" | \" + start.toInstant());",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "2024-03-31T03:30+02:00[Europe/Berlin] | 2024-03-31T01:30:00Z",
+      "2024-03-31T02:30+01:00[Europe/Berlin] | 2024-03-31T01:30:00Z",
+      "2024-03-31T02:30+01:00[Europe/Berlin] | 2024-03-31T00:30:00Z",
+      "исключение DateTimeException: локальное время 02:30 в этой зоне не существует"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2024-03-31T03:30+02:00[Europe/Berlin] | 2024-03-31T01:30:00Z"
+    },
+    "explanation": "Локального времени 02:30 в этот день не существует (gap). Правило для gap — сдвинуть локальное время вперёд на длину интервала: получится 03:30 уже в летнем смещении +02:00, то есть 01:30:00Z. Исключения нет, значение молча подгоняется. Поэтому время пользователя хранят как `LocalDateTime` + `ZoneId`. Варианты с +01:00 забывают про переход, с 00:30Z — ещё и ошибаются в смещении.",
+    "sources": [
+      {
+        "title": "Javadoc: ZonedDateTime — описание класса (Gap, Overlap)",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html"
+      },
+      {
+        "title": "Javadoc: ZonedDateTime.of(LocalDateTime, ZoneId)",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#of(java.time.LocalDateTime,java.time.ZoneId)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-reminder-in-gap-recall-01",
+    "num": "18.7",
+    "block": "java-time",
+    "topic": "Переход часов: gap",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Пользователь в Europe/Berlin поставил напоминание на 31.03.2024 02:30. В эту ночь часы переводятся с 02:00 на 03:00. Что вернёт `LocalDateTime.of(2024, 3, 31, 2, 30).atZone(berlin)` и как хранить задачу, чтобы не потерять намерение пользователя?",
+    "answer_text": "atZone сдвинет ввод на длину разрыва и вернёт 03:30+02:00. Храни LocalDateTime и ZoneId, а политику разрыва задай явно: отклонить ввод, запросить подтверждение или сдвигать.",
+    "explanation": "В разрыве нет допустимого смещения. Если важно сохранить исходное намерение, одних нормализованных полей ZonedDateTime или вычисленного Instant недостаточно.",
+    "sources": [
+      {
+        "title": "Javadoc: LocalDateTime.atZone",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/LocalDateTime.html#atZone(java.time.ZoneId)"
+      },
+      {
+        "title": "Javadoc: ZonedDateTime.ofLocal",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#ofLocal(java.time.LocalDateTime,java.time.ZoneId,java.time.ZoneOffset)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-dst-overlap-duration-01",
+    "num": "18.8",
+    "block": "java-time",
+    "topic": "Переход часов: overlap",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "В Europe/Berlin 27.10.2024 в 03:00 часы переводят на час назад. Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "import java.time.Duration;",
+        "import java.time.ZoneId;",
+        "import java.time.ZonedDateTime;",
+        "",
+        "public class Main {",
+        "    public static void main(String[] args) {",
+        "        ZoneId berlin = ZoneId.of(\"Europe/Berlin\");",
+        "        ZonedDateTime from = ZonedDateTime.of(2024, 10, 27, 2, 30, 0, 0, berlin);",
+        "        ZonedDateTime to = ZonedDateTime.of(2024, 10, 27, 4, 30, 0, 0, berlin);",
+        "        System.out.println(from + \" | \" + Duration.between(from, to)",
+        "                + \" | \" + Duration.between(from.toLocalDateTime(), to.toLocalDateTime()));",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "2024-10-27T02:30+01:00[Europe/Berlin] | PT2H | PT2H",
+      "2024-10-27T02:30+02:00[Europe/Berlin] | PT3H | PT2H",
+      "2024-10-27T02:30+02:00[Europe/Berlin] | PT2H | PT2H",
+      "2024-10-27T02:30+02:00[Europe/Berlin] | PT3H | PT3H"
+    ],
+    "answer": 1,
+    "expect": {
+      "stdout": "2024-10-27T02:30+02:00[Europe/Berlin] | PT3H | PT2H"
+    },
+    "explanation": "После перевода время 02:30 существует дважды. `of` при overlap берёт более раннее смещение (+02:00), второй момент попадает уже в +01:00. Реально прошло 3 часа: `Duration.between` по `ZonedDateTime` считает моменты (00:30Z → 03:30Z). Тот же вызов для `LocalDateTime` видит только цифры на часах — 2 часа. Смещение +01:00 у первого момента даёт `withLaterOffsetAtOverlap()` или `ofLocal` с предпочтительным смещением.",
+    "sources": [
+      {
+        "title": "Javadoc: ZonedDateTime — описание класса (Overlap)",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html"
+      },
+      {
+        "title": "Javadoc: Duration.between",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Duration.html#between(java.time.temporal.Temporal,java.time.temporal.Temporal)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-later-offset-overlap-01",
+    "num": "18.9",
+    "block": "java-time",
+    "topic": "Переход часов: overlap",
+    "type": "output",
+    "level": "senior",
+    "question": "В ночь перевода часов назад (Europe/Berlin, 27.10.2024) время 02:30 существует дважды. Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "import java.time.*;",
+        "class Main {",
+        "    public static void main(String[] args) {",
+        "        ZonedDateTime first = ZonedDateTime.of(2024, 10, 27, 2, 30, 0, 0,",
+        "                ZoneId.of(\"Europe/Berlin\"));",
+        "        System.out.println(first + \" | \" + first.withLaterOffsetAtOverlap());",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "2024-10-27T02:30+02:00[Europe/Berlin] | 2024-10-27T02:30+01:00[Europe/Berlin]",
+      "2024-10-27T02:30+01:00[Europe/Berlin] | 2024-10-27T02:30+02:00[Europe/Berlin]",
+      "2024-10-27T02:30+02:00[Europe/Berlin] | 2024-10-27T02:30+02:00[Europe/Berlin]",
+      "исключение DateTimeException: смещение неоднозначно"
+    ],
+    "answer": 0,
+    "explanation": "`of` разрешает overlap в пользу более раннего смещения — летнего +02:00. `withLaterOffsetAtOverlap` выбирает второе появление того же локального времени, зимнее +01:00: это другой момент, на час позже. Вне overlap оба метода возвращают прежнее значение. Пару методов применяют там, где важен однозначный момент: аудит, биллинг, логи. Исключений эти методы не бросают.",
+    "sources": [
+      {
+        "title": "Javadoc: ZonedDateTime.withLaterOffsetAtOverlap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#withLaterOffsetAtOverlap()"
+      },
+      {
+        "title": "Javadoc: ZonedDateTime.ofLocal",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#ofLocal(java.time.LocalDateTime,java.time.ZoneId,java.time.ZoneOffset)"
+      }
+    ],
+    "java_version": "21",
+    "expect": {
+      "stdout": "2024-10-27T02:30+02:00[Europe/Berlin] | 2024-10-27T02:30+01:00[Europe/Berlin]"
+    },
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-plus-days-vs-duration-01",
+    "num": "18.10",
+    "block": "java-time",
+    "topic": "Стенка и прошедшее время",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "31.03.2024 в Europe/Berlin часы уходят на час вперёд. Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "import java.time.Duration;",
+        "import java.time.LocalDate;",
+        "import java.time.ZoneId;",
+        "import java.time.ZonedDateTime;",
+        "",
+        "public class Main {",
+        "    public static void main(String[] args) {",
+        "        ZoneId berlin = ZoneId.of(\"Europe/Berlin\");",
+        "        ZonedDateTime start = LocalDate.of(2024, 3, 30).atTime(12, 0).atZone(berlin);",
+        "        System.out.println(start.plusDays(1) + \" | \" + start.plus(Duration.ofDays(1)));",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "2024-03-31T12:00+02:00[Europe/Berlin] | 2024-03-31T13:00+02:00[Europe/Berlin]",
+      "2024-03-31T12:00+02:00[Europe/Berlin] | 2024-03-31T12:00+02:00[Europe/Berlin]",
+      "2024-03-31T13:00+02:00[Europe/Berlin] | 2024-03-31T12:00+02:00[Europe/Berlin]",
+      "2024-03-31T13:00+02:00[Europe/Berlin] | 2024-03-31T13:00+02:00[Europe/Berlin]"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2024-03-31T12:00+02:00[Europe/Berlin] | 2024-03-31T13:00+02:00[Europe/Berlin]"
+    },
+    "explanation": "`plusDays` у `ZonedDateTime` работает на локальной линии: прибавляет календарный день и сохраняет 12:00 на часах. `plus(Duration)` прибавляет к моменту ровно 24 часа — после перехода это 13:00 по Берлину. «Завтра в то же время» — `plusDays` или `Period`; «через 24 часа» — `Duration`. У `Instant` расхождения нет: там есть только прошедшее время.",
+    "sources": [
+      {
+        "title": "Javadoc: ZonedDateTime.plusDays",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#plusDays(long)"
+      },
+      {
+        "title": "Javadoc: ZonedDateTime.plus(long, TemporalUnit)",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#plus(long,java.time.temporal.TemporalUnit)"
+      },
+      {
+        "title": "Javadoc: Period — Duration и Period при добавлении в ZonedDateTime",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Period.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-day-boundary-01",
+    "num": "18.11",
+    "block": "java-time",
+    "topic": "Начало дня",
+    "type": "output",
+    "level": "senior",
+    "question": "Нужна суточная выгрузка за 31.03.2024 по Берлину, интервал `[from, to)`. Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "import java.time.Duration;",
+        "import java.time.LocalDate;",
+        "import java.time.ZoneId;",
+        "import java.time.ZonedDateTime;",
+        "",
+        "public class Main {",
+        "    public static void main(String[] args) {",
+        "        ZoneId berlin = ZoneId.of(\"Europe/Berlin\");",
+        "        LocalDate day = LocalDate.of(2024, 3, 31);",
+        "        ZonedDateTime from = day.atStartOfDay(berlin);",
+        "        ZonedDateTime to = day.plusDays(1).atStartOfDay(berlin);",
+        "        System.out.println(from.toInstant() + \" | \" + to.toInstant()",
+        "                + \" | \" + Duration.between(from, to));",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "2024-03-30T23:00:00Z | 2024-03-31T22:00:00Z | PT23H",
+      "2024-03-31T00:00:00Z | 2024-04-01T00:00:00Z | PT24H",
+      "2024-03-30T23:00:00Z | 2024-03-31T23:00:00Z | PT24H",
+      "2024-03-31T00:00:00Z | 2024-03-31T22:00:00Z | PT22H"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "2024-03-30T23:00:00Z | 2024-03-31T22:00:00Z | PT23H"
+    },
+    "explanation": "`atStartOfDay(zone)` даёт начало суток по правилам зоны. Ночь 31.03 в Берлине: полночь ещё в +01:00, а следующие сутки начинаются уже в +02:00 — получается 23 часа. Выгрузка по UTC-границам суток захватила бы другой набор событий. `atStartOfDay()` без зоны возвращает `LocalDateTime` в полночь — это не момент, пока не добавлена зона.",
+    "sources": [
+      {
+        "title": "Javadoc: LocalDate.atStartOfDay(ZoneId)",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/LocalDate.html#atStartOfDay(java.time.ZoneId)"
+      },
+      {
+        "title": "Javadoc: LocalDate.atStartOfDay()",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/LocalDate.html#atStartOfDay()"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-instant-plus-30-days-01",
+    "num": "18.12",
+    "block": "java-time",
+    "topic": "Duration и Period",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Токен выдан в `Instant issuedAt`, срок жизни — 30 суток. Какой вариант даст момент, который может отличаться от трёх остальных?",
+    "options": [
+      "`issuedAt.atZone(BERLIN).plusDays(30).toInstant()`",
+      "`issuedAt.plus(Duration.ofDays(30))`",
+      "`issuedAt.plus(30, ChronoUnit.DAYS)`",
+      "`issuedAt.plusMillis(30L * 24 * 60 * 60 * 1000)`"
+    ],
+    "answer": 0,
+    "explanation": "`Instant` знает только прошедшее время: три варианта с `Duration`, `ChronoUnit.DAYS` и миллисекундами дают ровно 720 часов. Вариант с зоной идёт по локальной линии: «тот же час на часах через 30 дней», а внутри интервала может попасться перевод часов — тогда 719 или 721 час. Для TTL и таймаутов нужен `Duration`; для «до такого же числа следующего месяца» — `Period` с `LocalDate`. `Instant` не поддерживает `MONTHS`: `issuedAt.plus(Period.ofMonths(1))` бросит `UnsupportedTemporalTypeException`.",
+    "sources": [
+      {
+        "title": "Javadoc: Instant.isSupported(TemporalUnit)",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Instant.html#isSupported(java.time.temporal.TemporalUnit)"
+      },
+      {
+        "title": "Javadoc: Period — Duration и Period",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Period.html"
+      },
+      {
+        "title": "Javadoc: ZonedDateTime.plusDays",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html#plusDays(long)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-period-to-string-01",
+    "num": "18.13",
+    "block": "java-time",
+    "topic": "Duration и Period",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "import java.time.Duration;",
+        "import java.time.LocalDate;",
+        "import java.time.Period;",
+        "",
+        "public class Main {",
+        "    public static void main(String[] args) {",
+        "        LocalDate start = LocalDate.of(2024, 1, 31);",
+        "        System.out.println(Duration.ofSeconds(90) + \" \" + Duration.ofDays(1)",
+        "                + \" \" + Period.ofDays(45)",
+        "                + \" \" + Period.between(start, LocalDate.of(2024, 4, 30)));",
+        "    }",
+        "}"
+      ]
+    },
+    "options": [
+      "PT1M30S PT24H P45D P2M30D",
+      "PT90S PT24H P1M15D P2M30D",
+      "PT1M30S P1D P45D P60D",
+      "PT1M30S PT24H P1M15D P3M"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "PT1M30S PT24H P45D P2M30D"
+    },
+    "explanation": "`Duration` — точное число секунд и наносекунд: 90 секунд печатаются как 1 минута 30 секунд, сутки — всегда 24 часа. `Period` — годы, месяцы и дни по отдельности, без пересчёта: 45 дней не становятся месяцем, а `normalized()` трогает только годы и месяцы. `Period.between(31.01, 30.04)` считает полные месяцы от 31-го числа: до 31.03 — два месяца, затем 30 дней. Из-за этого `between` и `plusMonths` не обратны друг другу на конце месяца.",
+    "sources": [
+      {
+        "title": "Javadoc: Duration.toString",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Duration.html#toString()"
+      },
+      {
+        "title": "Javadoc: Period.between",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Period.html#between(java.time.LocalDate,java.time.LocalDate)"
+      },
+      {
+        "title": "Javadoc: Period.normalized",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Period.html#normalized()"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-plus-months-clamp-01",
+    "num": "18.14",
+    "block": "java-time",
+    "topic": "Месяцы и конец месяца",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Подписка началась `LocalDate.of(2024, 1, 31)`, списание — раз в месяц «в тот же день». Что вернут `start.plusMonths(1)` и `start.plusMonths(2)`? И что получится, если каждый месяц прибавлять к дате предыдущего списания?",
+    "options": [
+      "2024-02-29 и 2024-03-31; цепочка от предыдущей даты уйдёт на 2024-03-29",
+      "2024-03-01 и 2024-04-01; цепочка даст те же даты",
+      "2024-02-28 и 2024-03-31; цепочка уйдёт на 2024-03-28",
+      "`plusMonths(1)` бросит `DateTimeException`: 31 февраля не существует"
+    ],
+    "answer": 0,
+    "explanation": "Если дня нет в новом месяце, `plusMonths` берёт последний его день: 31.01 + 1 месяц = 29.02. Счёт всегда идёт от 31 января, поэтому +2 месяца даёт 31.03. Цепочка же считает от 29.02 и теряет исходный день: 29.02 + 1 месяц = 29.03, дальше 29.04. Даты списания считают от якоря подписки; для «последнего дня месяца» нужны `YearMonth` или `TemporalAdjusters.lastDayOfMonth()`.",
+    "sources": [
+      {
+        "title": "Javadoc: LocalDate.plusMonths",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/LocalDate.html#plusMonths(long)"
+      },
+      {
+        "title": "Javadoc: YearMonth.atEndOfMonth",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/YearMonth.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-clock-injection-01",
+    "num": "18.15",
+    "block": "java-time",
+    "topic": "Clock",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Тест на границе месяцев создаёт фиксированные часы и вызывает `LocalDate.now(clock)`. Что вернётся и почему вызов не зависит от настроек JVM на машине теста?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "Clock clock = Clock.fixed(Instant.parse(\"2024-12-08T23:00:00Z\"),",
+        "        ZoneId.of(\"Europe/Berlin\"));",
+        "LocalDate today = LocalDate.now(clock);"
+      ]
+    },
+    "options": [
+      "`2024-12-09`: момент и зона берутся из `clock`",
+      "`2024-12-08`: `LocalDate` считает по UTC независимо от зоны в `clock`",
+      "`2024-12-09`: зона берётся из `ZoneId.systemDefault()`, а `clock` даёт только момент",
+      "`2024-12-08` или `2024-12-09` в зависимости от `user.timezone`"
+    ],
+    "answer": 0,
+    "explanation": "LocalDate.now(clock) вычисляет дату из момента и зоны переданных часов. В Берлине при UTC+01:00 момент 8 декабря 23:00Z соответствует полуночи 9 декабря.",
+    "sources": [
+      {
+        "title": "Javadoc: LocalDate.now(Clock)",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/LocalDate.html#now(java.time.Clock)"
+      },
+      {
+        "title": "Javadoc: Clock.fixed",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Clock.html#fixed(java.time.Instant,java.time.ZoneId)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-simpledateformat-thread-safety-01",
+    "num": "18.16",
+    "block": "java-time",
+    "topic": "Парсинг и форматирование",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "В синглтоне лежит `private static final SimpleDateFormat FMT`, им парсят даты из запросов. Под нагрузкой изредка приходят неверные даты и `NumberFormatException`. Что происходит и что изменить?",
+    "answer_text": "`SimpleDateFormat` не потокобезопасен: он держит общее состояние (`Calendar`, буфер, поля) прямо в экземпляре. Параллельные вызовы через один `static final` экземпляр портят это состояние — результат зависит от interleaving: неверная дата, сдвинутый год или `NumberFormatException`.\n\nЗамена — `DateTimeFormatter`: он неизменяемый и потокобезопасный, его можно держать в `static final`. Форматтер один, а `parse` и `format` на нём выполняются без блокировок.\n\nЕсли старый API трогать нельзя, для `SimpleDateFormat` нужны отдельный экземпляр на вызов или `ThreadLocal`. `synchronized` тоже снимает гонку, но ставит все запросы в очередь. То же правило действует для `DateFormat` и `Calendar`.",
+    "explanation": "Ключевое: `SimpleDateFormat` изменяемый и не потокобезопасный, один общий экземпляр под нагрузкой даёт неверные даты или исключения. Для машинных форматов — `static final DateTimeFormatter`. Если остаётся `SimpleDateFormat` — новый экземпляр на вызов или `ThreadLocal`.",
+    "sources": [
+      {
+        "title": "Javadoc: SimpleDateFormat — потокобезопасность",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/text/SimpleDateFormat.html"
+      },
+      {
+        "title": "Javadoc: DateTimeFormatter — immutable и thread-safe",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/format/DateTimeFormatter.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-strict-format",
+    "num": "18.17",
+    "block": "java-time",
+    "topic": "Форматирование",
+    "level": "senior",
+    "question": "Какой форматтер использует ISO-подобный календарный год из четырёх цифр и отклоняет 2023-02-29?",
+    "explanation": "u обозначает пролептический год, y — год эры, Y — недельный год. Режим SMART может скорректировать день до последнего существующего.",
+    "sources": [
+      {
+        "title": "Java 21 API · DateTimeFormatter",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/format/DateTimeFormatter.html"
+      }
+    ],
+    "java_version": "21",
+    "type": "mcq",
+    "options": [
+      "Шаблон YYYY-MM-dd и STRICT",
+      "Шаблон yyyy-MM-dd и STRICT без эры",
+      "Шаблон uuuu-MM-dd и SMART",
+      "Шаблон uuuu-MM-dd и ResolverStyle.STRICT"
+    ],
+    "answer": 3,
+    "core": true,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-week-year",
+    "num": "18.18",
+    "block": "java-time",
+    "topic": "Форматирование",
+    "level": "senior",
+    "question": "Почему при шаблоне YYYY-MM-dd даты конца декабря иногда показывают следующий год?",
+    "explanation": "Для обычной календарной даты используй uuuu-MM-dd. Недельный год сочетается с недельными полями.",
+    "sources": [
+      {
+        "title": "Java 21 API · DateTimeFormatter",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/format/DateTimeFormatter.html"
+      }
+    ],
+    "java_version": "21",
+    "type": "mcq",
+    "options": [
+      "Y всегда округляет последний месяц вверх",
+      "MM интерпретирует декабрь в UTC",
+      "dd указывает порядковый день года",
+      "Y обозначает год на основе недель, граница зависит от недельных правил"
+    ],
+    "answer": 3,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-elapsed-source",
+    "num": "18.19",
+    "block": "java-time",
+    "topic": "Часы",
+    "level": "senior",
+    "question": "Каким источником измерить длительность операции внутри процесса, если системные часы могут быть скорректированы?",
+    "explanation": "Начало отсчёта nanoTime произвольно. Смысл имеет разность показаний одной JVM. Instant прикладных часов подходит для отметки времени события.",
+    "sources": [
+      {
+        "title": "Java 21 API · System",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.html"
+      }
+    ],
+    "java_version": "21",
+    "type": "mcq",
+    "options": [
+      "Разностью LocalTime.now",
+      "Абсолютным значением System.nanoTime как epoch nanos",
+      "Числом миллисекунд в текущем Instant",
+      "Разностью показаний System.nanoTime из этой JVM"
+    ],
+    "answer": 3,
+    "core": true,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-epoch-precision",
+    "num": "18.20",
+    "block": "java-time",
+    "topic": "Точность",
+    "level": "senior",
+    "question": "Что теряется при преобразовании Instant с дробной миллисекундой в epoch millis и обратно?",
+    "explanation": "Метод возвращает целочисленное число миллисекунд. Для моментов перед эпохой полезно проверить границу: минус одна наносекунда превращается в -1 миллисекунду.",
+    "sources": [
+      {
+        "title": "Java 21 API · Instant",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Instant.html"
+      }
+    ],
+    "java_version": "21",
+    "type": "mcq",
+    "options": [
+      "Дата UTC",
+      "Идентификатор региона из Instant",
+      "Смещение до эпохи у всех отрицательных значений",
+      "Доля миллисекунды"
+    ],
+    "answer": 3,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-legacy-conversion",
+    "num": "18.21",
+    "block": "java-time",
+    "topic": "Совместимость",
+    "level": "senior",
+    "question": "Как преобразовать обычную java.util.Date в Instant с сохранением доступной точности?",
+    "explanation": "java.util.Date хранит момент с точностью до миллисекунды. Для java.sql.Date контракт отличается: toInstant бросает UnsupportedOperationException.",
+    "sources": [
+      {
+        "title": "Java 21 API · Date",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Date.html"
+      },
+      {
+        "title": "Java 21 API · java.sql.Date.toInstant",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.sql/java/sql/Date.html#toInstant()"
+      }
+    ],
+    "java_version": "21",
+    "type": "mcq",
+    "options": [
+      "Передать date.getTime() в Instant.ofEpochSecond",
+      "Перенести LocalDate из date.toString()",
+      "Сначала применить системное смещение к значению date.getTime()",
+      "Вызвать date.toInstant()"
+    ],
+    "answer": 3,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-recurrence-contract",
+    "num": "18.22",
+    "block": "java-time",
+    "topic": "Модели времени",
+    "level": "senior",
+    "question": "Что хранить для еженедельного запуска по местным часам, если смещение региона меняется?",
+    "explanation": "Интервал в секундах после первого запуска сдвинет час при переходе на другое смещение. Сохрани исходное правило для перерасчёта.",
+    "sources": [
+      {
+        "title": "Java 21 API · ZonedDateTime",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/ZonedDateTime.html"
+      }
+    ],
+    "java_version": "21",
+    "type": "recall",
+    "answer_text": "Правило повторения, местное время и ZoneId. Границы gap и overlap обработать явно, вычисленный Instant использовать для конкретного исполнения.",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-negative-duration",
+    "num": "18.23",
+    "block": "java-time",
+    "topic": "Точность",
+    "level": "senior",
+    "question": "Как Duration хранит отрицательную субсекундную длительность, например Duration.ofNanos(-1)?",
+    "explanation": "Наносекундная часть нормализована в диапазон от нуля до 999999999. Отрицательное значение означает, что секунды и наносекунды нужно рассматривать вместе.",
+    "sources": [
+      {
+        "title": "Java 21 API · Duration",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/Duration.html"
+      }
+    ],
+    "java_version": "21",
+    "type": "mcq",
+    "options": [
+      "0 секунд и -1 наносекунда",
+      "-1 секунда и -1 наносекунда",
+      "0 секунд и 999999999 наносекунд",
+      "-1 секунда и 999999999 наносекунд"
+    ],
+    "answer": 3,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-time-format-zone-id",
+    "num": "18.24",
+    "block": "java-time",
+    "topic": "Форматирование",
+    "level": "senior",
+    "question": "Какой элемент шаблона DateTimeFormatter выводит идентификатор Europe/Berlin из ZonedDateTime?",
+    "explanation": "VV выводит идентификатор зоны. XXX и Z задают форматы смещений, z выводит текстовое имя зоны.",
+    "sources": [
+      {
+        "title": "Java 21 API · DateTimeFormatter",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/format/DateTimeFormatter.html"
+      }
+    ],
+    "java_version": "21",
+    "type": "mcq",
+    "options": [
+      "XXX",
+      "Z",
+      "z",
+      "VV"
+    ],
+    "answer": 3,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]

@@ -1,0 +1,650 @@
+[
+  {
+    "id": "java-networking-tcp-framing",
+    "num": "22.1",
+    "block": "java-networking",
+    "topic": "TCP и сокеты",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Отправитель делает два последовательных write, каждый по одному сообщению. Какие границы увидит получатель при read?",
+    "options": [
+      "TCP даёт поток байтов, границы двух write не сохраняются",
+      "Ровно один read на каждый write",
+      "Два сообщения всегда придут в одном read",
+      "TCP передаст разделитель между вызовами write"
+    ],
+    "answer": 0,
+    "explanation": "Кадрирование задаёт прикладной протокол: фиксированный размер, длина с ограничением или разделитель. Чтение может дать неполный кадр и начало следующего.",
+    "sources": [
+      {
+        "title": "RFC 9293 §2.2 · TCP",
+        "url": "https://www.rfc-editor.org/rfc/rfc9293.html#section-2.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-tcp-incomplete",
+    "num": "22.2",
+    "block": "java-networking",
+    "topic": "TCP и сокеты",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "По протоколу после заголовка должно прийти 100 байт. Получено 80 и read вернул -1. Что делать?",
+    "answer_text": "Обработать незавершённый кадр как ошибку протокола или оборванное сообщение",
+    "explanation": "EOF означает завершение входного потока. Отличай его на границе кадров от EOF внутри одного кадра. Частичное тело нельзя выдавать как полный результат.",
+    "sources": [
+      {
+        "title": "Java 21 API · Socket",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/Socket.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-socket-timeout",
+    "num": "22.3",
+    "block": "java-networking",
+    "topic": "TCP и сокеты",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "connect завершился быстро, сервер даёт по байту каждые 200 мс, а сообщение содержит 10 байтов. SO_TIMEOUT=1000 мс. Остановит ли он чтение всего сообщения через секунду?",
+    "options": [
+      "Да, от первого read действует единый секундный таймер на весь сокет",
+      "Да, таймер запускается при создании Socket",
+      "Нет, для общего дедлайна сообщения нужна отдельная проверка бюджета",
+      "Да, SO_TIMEOUT прерывает серверную обработку через секунду"
+    ],
+    "answer": 2,
+    "explanation": "SO_TIMEOUT ограничивает блокирующее чтение. Успешные отдельные чтения могут растянуть обработку на любое число интервалов.",
+    "sources": [
+      {
+        "title": "Java 21 API · Socket",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/Socket.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-connect-timeout",
+    "num": "22.4",
+    "block": "java-networking",
+    "topic": "TCP и сокеты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что ограничивает Socket.connect(endpoint, timeout)?",
+    "options": [
+      "Всё время жизни сокета",
+      "Ожидание каждого read",
+      "Время исполнения бизнес-операции на сервере",
+      "Ожидание установления соединения в этом вызове"
+    ],
+    "answer": 3,
+    "explanation": "Таймаут чтения настраивается через SO_TIMEOUT. Общий дедлайн запроса задаёт протокол или приложение.",
+    "sources": [
+      {
+        "title": "Java 21 API · Socket",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/Socket.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-half-close",
+    "num": "22.5",
+    "block": "java-networking",
+    "topic": "TCP и сокеты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "После передачи запроса нужно сообщить EOF в направлении записи, продолжая читать ответ. Какой вызов подходит для подключённого TCP Socket?",
+    "options": [
+      "shutdownOutput()",
+      "close()",
+      "shutdownInput()",
+      "getInputStream().close()"
+    ],
+    "answer": 0,
+    "explanation": "shutdownOutput завершает исходящую половину подключения после отправленных данных. Закрытие сокета завершает обе стороны.",
+    "sources": [
+      {
+        "title": "Java 21 API · Socket",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/Socket.html"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-accept",
+    "num": "22.6",
+    "block": "java-networking",
+    "topic": "TCP и сокеты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На сервере завершилась обработка одного клиента. Как освободить соединение, сохранив возможность принимать следующих клиентов?",
+    "options": [
+      "Закрыть ServerSocket и сохранить client Socket",
+      "Закрыть Socket, возвращённый этим accept, сохранив ServerSocket",
+      "Оставить оба открытыми, вызвать только flush",
+      "Закрыть предыдущий ServerSocket после каждого read"
+    ],
+    "answer": 1,
+    "explanation": "ServerSocket слушает и создаёт отдельные Socket для принятых соединений. Таймаут accept применяется к прослушивающему сокету.",
+    "sources": [
+      {
+        "title": "Java 21 API · ServerSocket",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/ServerSocket.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-nonblocking-zero",
+    "num": "22.7",
+    "block": "java-networking",
+    "topic": "NIO",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Неблокирующий SocketChannel.read получил 0 при наличии места в буфере. Как трактовать?",
+    "options": [
+      "Входное направление закрыто",
+      "Всегда завершился полный кадр из 0 байт",
+      "Сейчас нет прочитанных данных, следует продолжить по правилам готовности канала",
+      "Нужно немедленно создавать новое соединение"
+    ],
+    "answer": 2,
+    "explanation": "При завершении входа read возвращает -1. Ноль допускается для неблокирующего канала и не является EOF.",
+    "sources": [
+      {
+        "title": "Java 21 API · SocketChannel",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/SocketChannel.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-selector",
+    "num": "22.8",
+    "block": "java-networking",
+    "topic": "NIO",
+    "type": "mcq",
+    "level": "senior",
+    "question": "После обработки событий selector снова содержит уже обработанные ключи. Как управлять selected-key set в обычном цикле select()?",
+    "options": [
+      "Отменять регистрацию каждого доступного канала через cancel",
+      "Переоткрывать selector после каждого select",
+      "Считать, что следующий select гарантированно очистит selectedKeys",
+      "Удалять обработанные элементы из selectedKeys через итератор или remove"
+    ],
+    "answer": 3,
+    "explanation": "Обычные select не удаляют ключи из selected-key set автоматически. Удаление ключа из этого набора отделено от отмены регистрации канала.",
+    "sources": [
+      {
+        "title": "Java 21 API · Selector",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/channels/Selector.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-uri-raw",
+    "num": "22.9",
+    "block": "java-networking",
+    "topic": "URI и DNS",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код для пути, где закодированная косая черта входит в идентификатор?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var u = java.net.URI.create(\"https://example.test/items/a%2Fb\");",
+        "System.out.println(u.getRawPath() + \" \" + u.getPath());"
+      ]
+    },
+    "options": [
+      "/items/a%2Fb /items/a/b",
+      "/items/a/b /items/a%2Fb",
+      "/items/a/b /items/a/b",
+      "/items/a%2Fb /items/a%2Fb"
+    ],
+    "answer": 0,
+    "expect": {
+      "stdout": "/items/a%2Fb /items/a/b"
+    },
+    "explanation": "getRawPath сохраняет экранирование, getPath декодирует. Для сопоставления маршрутов определи, когда разрешено декодирование сегмента.",
+    "sources": [
+      {
+        "title": "Java 21 API · URI",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/URI.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-dns-address",
+    "num": "22.10",
+    "block": "java-networking",
+    "topic": "URI и DNS",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему код с InetAddress.getByName(host) и вечным хранением результата может перестать переключаться на новый адрес сервиса?",
+    "options": [
+      "Java гарантированно обновляет адрес уже созданного InetAddress",
+      "DNS может измениться, а приложение фиксирует один результат сверх политики кэша резолвера",
+      "getByName сохраняет только имя, ни одного IP",
+      "Только IPv6-адреса могут меняться"
+    ],
+    "answer": 1,
+    "explanation": "Резолвинг может вернуть несколько адресов. Время кэширования DNS и время хранения ссылки на выбранный адрес — разные механизмы.",
+    "sources": [
+      {
+        "title": "Java 21 API · InetAddress",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/InetAddress.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-reuse-client",
+    "num": "22.11",
+    "block": "java-networking",
+    "topic": "HttpClient",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Код создаёт новый HttpClient для каждого короткого запроса к одному API. Как изменить жизненный цикл ради повторного использования соединений?",
+    "options": [
+      "Кэшировать объект HttpRequest вместо клиента",
+      "Создавать клиент для каждого запроса, но всегда использовать один URI",
+      "Создать долгоживущий клиент с общей конфигурацией и переиспользовать его",
+      "Включать новый выделенный executor на каждый запрос"
+    ],
+    "answer": 2,
+    "explanation": "HttpClient обычно управляет своим пулом соединений. Пулы обычно не делятся между экземплярами клиентов. Закрывай выделенный клиент при завершении работы владельца.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpClient",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpClient.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-connect-vs-request",
+    "num": "22.12",
+    "block": "java-networking",
+    "topic": "HttpClient",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сработает ли connectTimeout, если HttpClient переиспользовал уже установленное соединение, но ответ задерживается?",
+    "options": [
+      "Да, он применяется ко всему времени ответа",
+      "Да, но только в HTTP/2",
+      "Да, если тело читается через BodyHandlers.ofString",
+      "Нет, установление нового соединения не выполняется"
+    ],
+    "answer": 3,
+    "explanation": "Таймаут подключения вступает в силу при установлении нового соединения. Для ожидания ответа настраивай запрос и учитывай выбранный способ потребления тела.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpClient.Builder",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpClient.Builder.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-request-timeout",
+    "num": "22.13",
+    "block": "java-networking",
+    "topic": "HttpClient",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Для запроса установили timeout, а ответ получаем через ofInputStream. Как обеспечить бюджет обработки всего тела?",
+    "options": [
+      "Отдельно ограничить чтение потокового тела с подходящей политикой прерывания или закрытия",
+      "Считать, что появление HttpResponse означает, что всё тело прочитано",
+      "Установить connectTimeout вместо timeout запроса",
+      "Ожидать, что InputStream автоматически завершится по дедлайну future после его успешного завершения"
+    ],
+    "answer": 0,
+    "explanation": "Потоковый BodyHandler может завершить получение HttpResponse до конца тела. Доступность ответа не гарантирует завершение потребления байтов.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpRequest.Builder",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpRequest.Builder.html"
+      },
+      {
+        "title": "Java 21 API · BodyHandlers.ofInputStream",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpResponse.BodyHandlers.html#ofInputStream()"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-stream-body",
+    "num": "22.14",
+    "block": "java-networking",
+    "topic": "Тело ответа",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Вызов send с ofInputStream вернул HTTP 404. Код хочет выйти без чтения тела. Как поступить с потоком?",
+    "options": [
+      "Оставить открытым, потому что статус не 2xx",
+      "Закрыть InputStream при выходе",
+      "Ждать, пока поток закроется при сборке HttpResponse",
+      "Вызвать статус-код ещё раз, чтобы освободить тело"
+    ],
+    "answer": 1,
+    "explanation": "Статус не отменяет владение ресурсом. Дочитывание или закрытие освобождает ресурсы обмена. Выбирай discarding, когда тело заведомо не нужно.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpResponse.BodyHandlers",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpResponse.BodyHandlers.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-status-vs-exception",
+    "num": "22.15",
+    "block": "java-networking",
+    "topic": "Тело ответа",
+    "type": "mcq",
+    "level": "senior",
+    "question": "При обычном запросе BodyHandlers.ofString сервер вернул полный HTTP 503. Что получит код, если сетевых ошибок нет?",
+    "options": [
+      "HttpTimeoutException",
+      "IOException, автоматически созданный по статусу",
+      "HttpResponse со статусом 503",
+      "Пустой CompletableFuture без завершения"
+    ],
+    "answer": 2,
+    "explanation": "HTTP 503 описывает корректно доставленный ответ. Код сам решает, считать ли статус отказом и когда уместен повтор.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpResponse",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpResponse.html"
+      }
+    ],
+    "java_version": "21",
+    "core": true,
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-handler-selection",
+    "num": "22.16",
+    "block": "java-networking",
+    "topic": "Тело ответа",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Для 2xx приложение должно сохранить ответ, для ошибок — отбросить тело. Где разветвить способ чтения по статусу до чтения тела?",
+    "options": [
+      "В конструкторе URI",
+      "В HttpRequest.BodyPublisher",
+      "В response.body после чтения всего тела",
+      "В собственном BodyHandler, получающем ResponseInfo и выбирающем BodySubscriber"
+    ],
+    "answer": 3,
+    "explanation": "BodyHandler вызывается после готовности статуса и заголовков. Стандартные BodyHandlers сами по себе обычно применяются независимо от статуса.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpResponse.BodyHandlers",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpResponse.BodyHandlers.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-async-cancel",
+    "num": "22.17",
+    "block": "java-networking",
+    "topic": "Отмена и повторы",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Ожидание future.get с таймаутом завершилось TimeoutException, ответа ещё нет. Клиент пытается отменить сам future. Почему это не разрешает автоматически повторить POST на создание заказа?",
+    "answer_text": "Сервер уже мог применить эффект. Для повтора нужна идемпотентность или сверка состояния",
+    "explanation": "Таймаут ожидания и отмена future не гарантируют остановку сетевого обмена. Сервер мог получить запрос и завершить запись, даже если клиент не увидел ответ.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpClient",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpClient.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-replay-body",
+    "num": "22.18",
+    "block": "java-networking",
+    "topic": "Отмена и повторы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "HttpRequest.BodyPublishers.ofInputStream получает Supplier. Что вернёт поставщик при необходимости повторной отправки того же тела?",
+    "options": [
+      "Тот же уже использованный поток на текущей позиции",
+      "Новый читаемый поток с теми же данными",
+      "Поток с пустым телом и заголовок Content-Length прежней длины",
+      "Обязательно null, чтобы повтор был успешным"
+    ],
+    "answer": 1,
+    "explanation": "Supplier позволяет создать поток заново. Возврат null на последующей попытке приводит к ошибке запроса, когда тело нужно отправить повторно.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpRequest.BodyPublishers",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpRequest.BodyPublishers.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-redirect-default",
+    "num": "22.19",
+    "block": "java-networking",
+    "topic": "HttpClient",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как ведёт себя HttpClient по умолчанию при ответе 302 с Location?",
+    "options": [
+      "Автоматически повторяет любой запрос на новый адрес",
+      "Следует только если исходный метод POST",
+      "Сам не следует редиректу, политика по умолчанию NEVER",
+      "Всегда бросает ProtocolException"
+    ],
+    "answer": 2,
+    "explanation": "Политику можно задать builder.followRedirects. При настройке учитывай смену адреса, схемы и семантику метода.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpClient",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpClient.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-http-version",
+    "num": "22.20",
+    "block": "java-networking",
+    "topic": "HTTP/2 и TLS",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В клиенте указано предпочтение HTTP_2. Где узнать протокол, которым фактически получен конкретный ответ?",
+    "options": [
+      "В HttpRequest.timeout()",
+      "В HttpClient.connectTimeout()",
+      "В HTTP-заголовке Host",
+      "В HttpResponse.version()"
+    ],
+    "answer": 3,
+    "explanation": "Настройка версии клиента выражает предпочтение, а согласованный протокол может отличаться, например при ограничениях прокси.",
+    "sources": [
+      {
+        "title": "Java 21 API · HttpResponse",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.net.http/java/net/http/HttpResponse.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-h2-multiplex",
+    "num": "22.21",
+    "block": "java-networking",
+    "topic": "HTTP/2 и TLS",
+    "type": "recall",
+    "level": "senior",
+    "question": "Как HTTP/2 обслуживает несколько HTTP-обменов на одном TCP-соединении и что это даёт при потере TCP-сегмента?",
+    "answer_text": "Кадры разных stream перемежаются, а задержка доставки общего TCP-потока может затронуть несколько stream",
+    "explanation": "На уровне HTTP/2 сообщения различаются идентификаторами stream. TCP сохраняет порядок байтов на общем соединении, поэтому потеря на транспортном уровне не изолирована по HTTP-stream.",
+    "sources": [
+      {
+        "title": "RFC 9113 §5 · HTTP/2 Streams and Multiplexing",
+        "url": "https://www.rfc-editor.org/rfc/rfc9113.html#section-5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-tls-hostname",
+    "num": "22.22",
+    "block": "java-networking",
+    "topic": "HTTP/2 и TLS",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Проверка цепочки TLS-сертификата успешна, но имя сервиса отсутствует в сертификате. Что должна сделать корректно настроенная HTTPS-сторона клиента?",
+    "options": [
+      "Принять соединение, потому что доверенная цепочка заменяет проверку имени",
+      "Отклонить соединение по проверке идентичности адресата",
+      "Повторить как HTTP без TLS",
+      "Принять соединение, если сервер выбрал HTTP/2"
+    ],
+    "answer": 1,
+    "explanation": "Доверие цепочке и привязка сертификата к ожидаемому имени решают разные задачи. Endpoint identification защищает от принятия сертификата другого сервиса.",
+    "sources": [
+      {
+        "title": "Java 21 API · SSLParameters",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/javax/net/ssl/SSLParameters.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-networking-udp-datagram",
+    "num": "22.23",
+    "block": "java-networking",
+    "topic": "TCP и сокеты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "DatagramSocket принимает UDP-пакет больше предоставленного буфера DatagramPacket. Какой результат предусмотрен?",
+    "options": [
+      "Остаток приходит отдельной датаграммой при следующем receive",
+      "receive ждёт, пока приложение увеличит массив",
+      "Датаграмма обрезается до длины буфера",
+      "DatagramSocket автоматически склеивает части в ByteBuffer"
+    ],
+    "answer": 2,
+    "explanation": "UDP сохраняет границы датаграмм, но буфер должен вмещать нужный размер. Это отличается от поэтапного чтения потока TCP.",
+    "sources": [
+      {
+        "title": "Java 21 API · DatagramSocket",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/net/DatagramSocket.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]

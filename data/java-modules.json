@@ -1,0 +1,607 @@
+[
+  {
+    "id": "java-modules-path-selection",
+    "num": "21.1",
+    "block": "java-modules",
+    "topic": "Разрешение графа",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Явно модульный JAR с module-info.class положили только на classpath. Как его классы будут рассматриваться при обычном запуске?",
+    "options": [
+      "Как классы unnamed module данного загрузчика",
+      "Как явно именованный модуль",
+      "Как автоматический модуль с именем файла",
+      "Они полностью недоступны JVM"
+    ],
+    "answer": 0,
+    "explanation": "Дескриптор управляет явно именованным модулем на module path. На classpath эти классы участвуют в обычном поиске.",
+    "sources": [
+      {
+        "title": "JEP 261 · Module System",
+        "url": "https://openjdk.org/jeps/261"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-root-module",
+    "num": "21.2",
+    "block": "java-modules",
+    "topic": "Разрешение графа",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Все JAR лежат на module path. Почему необязательный модуль может отсутствовать в разрешённом графе?",
+    "answer_text": "Наличие на пути делает модуль доступным для поиска, а граф строится от корней по зависимостям и правилам привязки сервисов",
+    "explanation": "Проверь корни запуска, директивы requires и параметры разрешения. При необходимости модуль можно задать дополнительным корнем через --add-modules.",
+    "sources": [
+      {
+        "title": "Java 21 API · Configuration",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/module/Configuration.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-requires-transitive",
+    "num": "21.3",
+    "block": "java-modules",
+    "topic": "Разрешение графа",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "В публичной сигнатуре экспортируемого API модуля A фигурирует публичный тип экспортируемого пакета B. Как A обеспечит читаемость B потребителями A через свою декларацию?",
+    "options": [
+      "Указать только requires B",
+      "Открыть свой API-пакет директивой opens",
+      "Указать requires transitive B",
+      "Добавить B в список after Main-Class"
+    ],
+    "answer": 2,
+    "explanation": "requires transitive добавляет читаемость B модулям, которые читают A. Доступ к типу по-прежнему учитывает экспорт пакета из B.",
+    "sources": [
+      {
+        "title": "JLS 21 §7.7 · Module Declarations",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-requires-static",
+    "num": "21.4",
+    "block": "java-modules",
+    "topic": "Разрешение графа",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как объявить зависимость от библиотеки аннотаций, нужной для компиляции, которая не должна становиться обязательным модулем при разрешении runtime из-за этой декларации?",
+    "options": [
+      "requires transitive annotations;",
+      "opens annotations;",
+      "uses annotations;",
+      "requires static annotations;"
+    ],
+    "answer": 3,
+    "explanation": "requires static выражает обязательность при компиляции и опциональность при запуске. Код, обращающийся к классу отсутствующего модуля, при исполнении всё равно может упасть.",
+    "sources": [
+      {
+        "title": "JLS 21 §7.7 · Module Declarations",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-java-base",
+    "num": "21.5",
+    "block": "java-modules",
+    "topic": "Разрешение графа",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Модуль без директив requires использует java.lang.String. Почему компилятор не требует requires java.base?",
+    "options": [
+      "Зависимость от java.base неявна для остальных явных модулей",
+      "String исключён из всех правил JPMS",
+      "java.base становится частью unnamed module",
+      "Экспорт java.lang автоматически создаёт requires от любого модуля"
+    ],
+    "answer": 0,
+    "explanation": "Для модуля, отличного от java.base, зависимость от него объявляется неявно. Импорт java.lang относится к отдельным правилам языка.",
+    "sources": [
+      {
+        "title": "JLS 21 §7.7 · Module Declarations",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-opens-exports",
+    "num": "21.6",
+    "block": "java-modules",
+    "topic": "Границы",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Сторонний модуль должен отражением читать private-поля DTO, но пакет DTO не должен входить в публичный API. Что объявить?",
+    "options": [
+      "exports пакет DTO to модуль библиотеки",
+      "opens пакет DTO to модуль библиотеки",
+      "requires transitive модуль библиотеки",
+      "uses пакет DTO"
+    ],
+    "answer": 1,
+    "explanation": "Квалифицированный opens даёт глубокой рефлексии нужному модулю доступ к пакету, не объявляя его обычным API для компиляции.",
+    "sources": [
+      {
+        "title": "JLS 21 §7.7 · Module Declarations",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-add-flags",
+    "num": "21.7",
+    "block": "java-modules",
+    "topic": "Границы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Legacy-фреймворк из classpath вызывает setAccessible на закрытом поле из пакета example.dto именованного модуля app.model. Как открыть этот пакет всем unnamed modules?",
+    "options": [
+      "--add-exports app.model/example.dto=ALL-UNNAMED",
+      "--add-reads app.model=ALL-UNNAMED",
+      "--add-opens app.model/example.dto=ALL-UNNAMED",
+      "--add-modules ALL-UNNAMED"
+    ],
+    "answer": 2,
+    "explanation": "add-opens действует на глубокую рефлексию для указанной цели. add-exports расширяет доступ к публичным типам пакета, add-reads меняет читаемость.",
+    "sources": [
+      {
+        "title": "JDK 21 · java",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-split-package",
+    "num": "21.8",
+    "block": "java-modules",
+    "topic": "Разрешение графа",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Модуль C читает A и B, которые оба экспортируют в него пакет example.api. Что произойдёт при разрешении JPMS?",
+    "options": [
+      "Выберется экспорт от первого JAR по алфавиту",
+      "Пакеты объединятся по модели classpath",
+      "C будет видеть только пакет с более высокой версией модуля",
+      "Граф с таким конфликтом не разрешится"
+    ],
+    "answer": 3,
+    "explanation": "Разрешение проверяет согласованность наблюдаемых пакетов. Устрани дублирующиеся экспорты или раздели пространство пакетов.",
+    "sources": [
+      {
+        "title": "Java 21 API · Configuration",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/module/Configuration.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-automatic-name",
+    "num": "21.9",
+    "block": "java-modules",
+    "topic": "Миграция",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как библиотеке со старым JAR без module-info.class закрепить стабильное имя автоматического модуля независимо от имени файла?",
+    "options": [
+      "Добавить Automatic-Module-Name в манифест",
+      "Добавить Main-Class с именем модуля",
+      "Создать пустой META-INF/services",
+      "Назвать первый пакет как требуемый модуль"
+    ],
+    "answer": 0,
+    "explanation": "ModuleFinder предпочитает Automatic-Module-Name. При отсутствии атрибута имя выводится из имени файла и может меняться.",
+    "sources": [
+      {
+        "title": "Java 21 API · ModuleFinder",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/module/ModuleFinder.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-unnamed",
+    "num": "21.10",
+    "block": "java-modules",
+    "topic": "Миграция",
+    "type": "recall",
+    "level": "senior",
+    "question": "Может ли явно именованный модуль указать requires для обычного JAR, который оставлен только на classpath?",
+    "answer_text": "У unnamed module нет имени для requires. Рассмотри перенос JAR на module path или переходную настройку читаемости",
+    "explanation": "Обычный JAR получит автоматическое имя на module path при соблюдении правил. add-reads с ALL-UNNAMED может помочь миграции с отдельно настроенной компиляцией и запуском.",
+    "sources": [
+      {
+        "title": "JEP 261 · Module System",
+        "url": "https://openjdk.org/jeps/261"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-service-module",
+    "num": "21.11",
+    "block": "java-modules",
+    "topic": "Сервисы",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Явный модуль A вызывает ServiceLoader.load(PaymentProvider.class), а модуль B поставляет реализацию. Что объявить?",
+    "options": [
+      "В A — exports PaymentProvider, в B — opens PaymentProvider",
+      "В A — provides, а в B — uses",
+      "В A — uses PaymentProvider, в B — provides PaymentProvider with конкретный провайдер",
+      "В A — requires transitive B и больше ничего"
+    ],
+    "answer": 2,
+    "explanation": "Клиент зависит от сервисного типа. Провайдер регистрирует реализацию и может держать пакет реализации неэкспортируемым.",
+    "sources": [
+      {
+        "title": "Java 21 API · ServiceLoader",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ServiceLoader.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-service-classpath",
+    "num": "21.12",
+    "block": "java-modules",
+    "topic": "Сервисы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как зарегистрировать класс-провайдер для ServiceLoader у библиотеки на classpath?",
+    "options": [
+      "Указать реализацию в манифесте как Main-Class",
+      "Поместить имя реализации в jdeps.properties",
+      "Добавить пакет реализации в Class-Path манифеста",
+      "Создать META-INF/services/<полное имя сервиса> и указать в нём полное имя класса-провайдера"
+    ],
+    "answer": 3,
+    "explanation": "На classpath ServiceLoader читает конфигурационный файл провайдеров. Провайдер в этой форме должен быть доступен по правилам загрузчика и иметь соответствующий публичный конструктор без аргументов.",
+    "sources": [
+      {
+        "title": "Java 21 API · ServiceLoader",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ServiceLoader.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-service-lazy",
+    "num": "21.13",
+    "block": "java-modules",
+    "topic": "Сервисы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему ServiceLoader.load может успешно вернуться, а при обходе провайдеров возникнуть ServiceConfigurationError?",
+    "options": [
+      "Поиск и создание провайдеров происходят лениво, ошибка может проявиться при итерации",
+      "load гарантированно создаёт все реализации, а итерация удаляет первый элемент",
+      "ServiceLoader загружает только классы из java.base",
+      "Итерация доступна только внутри метода main"
+    ],
+    "answer": 0,
+    "explanation": "При проверке дистрибутива важно реально обнаружить и создать нужных провайдеров. Ошибки конфигурации включают неподходящий класс и сбой создания.",
+    "sources": [
+      {
+        "title": "Java 21 API · ServiceLoader",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/ServiceLoader.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-layer",
+    "num": "21.14",
+    "block": "java-modules",
+    "topic": "Загрузка расширений",
+    "type": "recall",
+    "level": "senior",
+    "question": "Зачем при раздельной загрузке наборов модулей может понадобиться ModuleLayer?",
+    "answer_text": "Слой связывает конфигурацию разрешённых модулей с загрузчиками и родительскими слоями",
+    "explanation": "Сначала разрешается Configuration. Затем слой определяет runtime-представления модулей с выбранным размещением по загрузчикам. Слой полезен и при поиске сервисов в расширениях.",
+    "sources": [
+      {
+        "title": "Java 21 API · ModuleLayer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ModuleLayer.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-executable-jar",
+    "num": "21.15",
+    "block": "java-modules",
+    "topic": "Упаковка и запуск",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Команда java -jar app.jar сообщает, что не нашла точку входа, хотя public static void main есть в классе. Что проверить первым?",
+    "options": [
+      "Список экспортов класса в java.base",
+      "Наличие файла .java рядом с JAR",
+      "Атрибут Main-Class в META-INF/MANIFEST.MF",
+      "Строку Automatic-Module-Name"
+    ],
+    "answer": 2,
+    "explanation": "Режим -jar читает имя стартового класса из манифеста. Манифест может отдельно перечислять зависимости в Class-Path. Точки входа модуля можно запускать в режиме -m.",
+    "sources": [
+      {
+        "title": "JDK 21 · java",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-manifest-classpath",
+    "num": "21.16",
+    "block": "java-modules",
+    "topic": "Упаковка и запуск",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В манифесте app.jar прописано Class-Path: lib/helper.jar. Относительно чего трактуется этот путь?",
+    "options": [
+      "Относительно рабочего каталога процесса",
+      "Относительно java.home",
+      "Относительно пакета Main-Class",
+      "Относительно URL app.jar"
+    ],
+    "answer": 3,
+    "explanation": "В обычном файловом размещении ищется lib/helper.jar рядом с приложением. Class-Path описывает дополнительные URL для загрузки, зависимости не оказываются внутри app.jar.",
+    "sources": [
+      {
+        "title": "Java 21 · JAR File Specification",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/jar/jar.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-multi-release",
+    "num": "21.17",
+    "block": "java-modules",
+    "topic": "Упаковка и запуск",
+    "type": "mcq",
+    "level": "senior",
+    "question": "У JAR с Multi-Release: true есть базовый пример Foo и варианты в META-INF/versions/17 и 25. Какой выберет Java 21 при обычной поддерживаемой загрузке?",
+    "options": [
+      "Версию 17",
+      "Базовый вариант",
+      "Версию 25",
+      "Оба варианта будут видны под разными именами"
+    ],
+    "answer": 0,
+    "explanation": "Сначала ищется подходящая версия для рантайма, затем версии вниз до 9 и базовая запись. Java 21 пропустит вариант 25.",
+    "sources": [
+      {
+        "title": "Java 21 · JAR File Specification",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/jar/jar.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-jdeps",
+    "num": "21.18",
+    "block": "java-modules",
+    "topic": "Инструменты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Зачем после jdeps --print-module-deps прогонять сценарии приложения на получившемся образе?",
+    "options": [
+      "jdeps анализирует только размер JAR и игнорирует байткод",
+      "Статический анализ не выводит все зависимости динамической загрузки, ресурсов и сервисных конфигураций из поведения приложения",
+      "Утилита печатает список установленных JDK",
+      "Проверка нужна, чтобы jdeps создал модуль за приложение"
+    ],
+    "answer": 1,
+    "explanation": "Статическую карту используй как исходную. Подтверди выполнение с минимальным образом на путях, где классы и провайдеры выбираются динамически.",
+    "sources": [
+      {
+        "title": "JDK 21 · jdeps",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/jdeps.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-jlink",
+    "num": "21.19",
+    "block": "java-modules",
+    "topic": "Инструменты",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Какой стандартный инструмент создаст runtime image с нужным набором JDK-модулей?",
+    "options": [
+      "jdeps",
+      "jar",
+      "jlink",
+      "javap"
+    ],
+    "answer": 2,
+    "explanation": "jlink связывает выбранные модули и транзитивные зависимости. Привязку сервисов учитывают отдельно, при необходимости через --bind-services.",
+    "sources": [
+      {
+        "title": "JDK 21 · jlink",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/jlink.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-release-flag",
+    "num": "21.20",
+    "block": "java-modules",
+    "topic": "Инструменты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему для сборки на JDK 25 под Java 21 обычно выбирают javac --release 21, а не только -target 21?",
+    "options": [
+      "--release автоматически меняет текущую установленную JVM",
+      "-target всегда запрещает обращения к API поздней версии",
+      "--release добавляет отсутствующие runtime-библиотеки в JAR",
+      "--release учитывает версию языка, class-файла и документированного API платформы выбранного релиза"
+    ],
+    "answer": 3,
+    "explanation": "Совместимый формат байткода сам по себе не гарантирует наличие вызванного API. --release применяет API выбранного релиза при компиляции.",
+    "sources": [
+      {
+        "title": "JDK 21 · javac",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/javac.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-package",
+    "num": "21.21",
+    "block": "java-modules",
+    "topic": "Инструменты",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какая задача у jpackage поверх упаковки приложения в JAR?",
+    "options": [
+      "Собрать запускаемый образ приложения или платформенный установщик с runtime",
+      "Автоматически опубликовать приложение в реестр Maven",
+      "Получить перечень обращений к API в байткоде",
+      "Преобразовать classpath в directives provides"
+    ],
+    "answer": 0,
+    "explanation": "jpackage может создать app-image или пакет для текущей платформы. Runtime можно передать готовым либо включить через работу jlink.",
+    "sources": [
+      {
+        "title": "JDK 21 · jpackage",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/jpackage.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-modules-qualified-export",
+    "num": "21.22",
+    "block": "java-modules",
+    "topic": "Границы",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Модуль ledger хочет отдать публичный пакет ledger.spi только модулю internal.tool, который уже читает ledger. Как задать это в дескрипторе?",
+    "options": [
+      "opens ledger.spi to internal.tool;",
+      "exports ledger.spi;",
+      "exports ledger.spi to internal.tool;",
+      "requires transitive internal.tool;"
+    ],
+    "answer": 2,
+    "explanation": "Квалифицированный экспорт открывает обычный доступ к публичному API указанному модулю. opens решает рефлексивный доступ и не заменяет такой экспорт.",
+    "sources": [
+      {
+        "title": "JLS 21 §7.7.2 · Exported and Opened Packages",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-7.html#jls-7.7.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]

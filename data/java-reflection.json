@@ -1,0 +1,686 @@
+[
+  {
+    "id": "java-reflection-retention",
+    "num": "20.1",
+    "block": "java-reflection",
+    "topic": "Аннотации",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Библиотека ищет @Audit через getAnnotation в уже запущенном приложении. Что добавить к объявлению аннотации?",
+    "options": [
+      "@Retention(RetentionPolicy.RUNTIME)",
+      "@Retention(RetentionPolicy.CLASS)",
+      "@Retention(RetentionPolicy.SOURCE)",
+      "Только @Documented"
+    ],
+    "answer": 0,
+    "explanation": "Если Retention не объявлен, применяется CLASS. Запись в class-файле сама по себе не делает её доступной обычной runtime-рефлексии.",
+    "sources": [
+      {
+        "title": "JLS 21 §9.6 · Annotation Interfaces",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-type-use",
+    "num": "20.2",
+    "block": "java-reflection",
+    "topic": "Аннотации",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Поле объявлено List<@Sensitive String>. Где искать @Sensitive, если у неё TYPE_USE и RUNTIME?",
+    "options": [
+      "Только в field.getAnnotations()",
+      "В аннотированном типе аргумента через поле getAnnotatedType и AnnotatedParameterizedType",
+      "В String.class.getAnnotation()",
+      "В List.class.getDeclaredAnnotations()"
+    ],
+    "answer": 1,
+    "explanation": "Аннотация относится к конкретному использованию String внутри сигнатуры поля. API AnnotatedType отделяет такие позиции от аннотаций на самом объявлении.",
+    "sources": [
+      {
+        "title": "Java 21 API · AnnotatedElement",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/AnnotatedElement.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-annotation-default",
+    "num": "20.3",
+    "block": "java-reflection",
+    "topic": "Аннотации",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В аннотации default поля поменяли с 10 на 20, а класс с @Limit без аргумента не перекомпилировали. Что прочитает reflection с новой версией типа аннотации?",
+    "options": [
+      "10",
+      "0",
+      "20",
+      "Метод value вернёт null"
+    ],
+    "answer": 2,
+    "explanation": "Значение по умолчанию применяется при чтении аннотации. Явно указанный элемент компилируется как часть использования и имеет собственное значение.",
+    "sources": [
+      {
+        "title": "JLS 21 §9.6 · Annotation Interfaces",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-inherited",
+    "num": "20.4",
+    "block": "java-reflection",
+    "topic": "Аннотации",
+    "type": "mcq",
+    "level": "senior",
+    "question": "@Inherited пометили аннотацию на интерфейсе и на методе базового класса. Получит ли её класс-реализация или переопределённый метод автоматически через getAnnotation?",
+    "options": [
+      "Да в обоих",
+      "Только класс через интерфейс",
+      "Только переопределённый метод",
+      "Нет в обоих указанных случаях"
+    ],
+    "answer": 3,
+    "explanation": "@Inherited действует при поиске аннотаций класса по цепочке суперклассов. Он не переносит аннотации с интерфейсов или объявлений методов.",
+    "sources": [
+      {
+        "title": "JLS 21 §9.6 · Annotation Interfaces",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-repeatable",
+    "num": "20.5",
+    "block": "java-reflection",
+    "topic": "Аннотации",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Нужно собрать все повторяющиеся @Tag на конкретном объявлении, включая записанные через контейнер. Какой метод использовать?",
+    "options": [
+      "getDeclaredAnnotationsByType(Tag.class)",
+      "getDeclaredAnnotation(Tag.class), вызывая его несколько раз",
+      "getDeclaredAnnotations и отфильтровать только тип Tag",
+      "getAnnotationsByType(Container.class) и считать результат массивом Tag"
+    ],
+    "answer": 0,
+    "explanation": "Метод ByType раскрывает контейнер в повторяющиеся аннотации. Вариант Declared ограничивает поиск данным объявлением.",
+    "sources": [
+      {
+        "title": "Java 21 API · AnnotatedElement",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/AnnotatedElement.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-member-lookup",
+    "num": "20.6",
+    "block": "java-reflection",
+    "topic": "Поиск членов",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Чем различаются getMethod и getDeclaredMethod при сканировании API расширения?",
+    "answer_text": "getMethod берёт публичные методы, в том числе унаследованные. getDeclaredMethod ищет в самом классе независимо от видимости",
+    "explanation": "Для полного обхода закрытых членов иерархии проходи по нужным классам явно. Обнаружение закрытого метода ещё не разрешает его вызов.",
+    "sources": [
+      {
+        "title": "Java 21 API · Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-exact-signature",
+    "num": "20.7",
+    "block": "java-reflection",
+    "topic": "Поиск членов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Есть перегрузки set(int) и set(Integer). Как получить первую через Class.getMethod?",
+    "options": [
+      "Передать Integer.class и дать reflection распаковать аргумент",
+      "Передать Number.class и выбрать самый узкий метод",
+      "Передать int.class",
+      "Передать Object.class и выбрать по значению аргумента позднее"
+    ],
+    "answer": 2,
+    "explanation": "Поиск использует точные типы параметров. Возможные преобразования аргументов на этапе invoke действуют уже после выбора Method.",
+    "sources": [
+      {
+        "title": "Java 21 API · Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-method-order",
+    "num": "20.8",
+    "block": "java-reflection",
+    "topic": "Поиск членов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Фреймворк выбирает первый метод из getDeclaredMethods, прошедший фильтр. Можно ли считать порядок объявления стабильным правилом?",
+    "options": [
+      "Да, если класс компилировался javac",
+      "Да, методы всегда упорядочены по имени",
+      "Да, если отфильтровать bridge-методы",
+      "Нет, API не гарантирует порядок"
+    ],
+    "answer": 3,
+    "explanation": "Порядок массива не специфицирован. Задай явный приоритет и обработай неоднозначность.",
+    "sources": [
+      {
+        "title": "Java 21 API · Class",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-module-access",
+    "num": "20.9",
+    "block": "java-reflection",
+    "topic": "Доступ",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "У именованного модуля пакет exported, но закрыт для opens. Соседний модуль ищет private-поле. Что произойдёт с trySetAccessible при обычных условиях доступа между этими модулями?",
+    "options": [
+      "Вернёт false",
+      "Вернёт true, потому что пакет экспортирован",
+      "Вернёт true, если поле уже найдено getDeclaredField",
+      "Вызов всегда выбросит InaccessibleObjectException"
+    ],
+    "answer": 0,
+    "explanation": "Экспорт публичного API не открывает private-члены другому модулю. trySetAccessible сообщает невозможность через false, setAccessible(true) выбрасывает исключение.",
+    "sources": [
+      {
+        "title": "Java 21 API · AccessibleObject",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/AccessibleObject.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-final-readonly",
+    "num": "20.10",
+    "block": "java-reflection",
+    "topic": "Доступ",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Удалось включить доступ к private final-компоненту record. Можно ли изменить его через Field.set?",
+    "options": [
+      "Да, если менять до первого вызова аксессора",
+      "Нет, подавление проверки доступа разрешает чтение, но не запись такого поля",
+      "Да, если field.set вызван из того же модуля",
+      "Да, если поменять setAccessible на trySetAccessible"
+    ],
+    "answer": 1,
+    "explanation": "Final-поля record, hidden class и static final перечислены среди немодифицируемых final-полей для этого API.",
+    "sources": [
+      {
+        "title": "Java 21 API · AccessibleObject",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/AccessibleObject.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-invocation-cause",
+    "num": "20.11",
+    "block": "java-reflection",
+    "topic": "Вызов",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "class Api { public void call() { throw new IllegalStateException(\"failed\"); } }",
+        "try { Api.class.getMethod(\"call\").invoke(new Api()); }",
+        "catch (java.lang.reflect.InvocationTargetException e) { System.out.println(e.getCause().getClass().getSimpleName()); }"
+      ]
+    },
+    "options": [
+      "InvocationTargetException",
+      "IllegalAccessException",
+      "IllegalStateException",
+      "UndeclaredThrowableException"
+    ],
+    "answer": 2,
+    "expect": {
+      "stdout": "IllegalStateException"
+    },
+    "explanation": "Method.invoke оборачивает исключение из тела. getCause возвращает исходное исключение.",
+    "sources": [
+      {
+        "title": "Java 21 API · Method",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Method.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-constructor",
+    "num": "20.12",
+    "block": "java-reflection",
+    "topic": "Вызов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как рефлексивно создать объект через конструктор с одним String-параметром?",
+    "options": [
+      "Передать строковый аргумент в Class.newInstance",
+      "Вызвать getDeclaredMethod(\"<init>\", String.class)",
+      "Сначала создать объект без конструктора через Class.cast",
+      "Получить getDeclaredConstructor(String.class), проверить доступ и вызвать newInstance(arg)"
+    ],
+    "answer": 3,
+    "explanation": "Конструкторы представлены отдельным API. Ошибка внутри конструктора оборачивается в InvocationTargetException.",
+    "sources": [
+      {
+        "title": "Java 21 API · Constructor",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Constructor.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-virtual-dispatch",
+    "num": "20.13",
+    "block": "java-reflection",
+    "topic": "Вызов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Объект Method получен из базового класса для переопределяемого метода. Что запустит invoke на экземпляре потомка, который его переопределил?",
+    "options": [
+      "Реализацию потомка",
+      "Всегда реализацию объявления в базовом классе",
+      "Обе реализации",
+      "Вызов завершится IllegalArgumentException"
+    ],
+    "answer": 0,
+    "explanation": "Для обычного экземплярного метода используется динамический выбор реализации. Вызов конкретной реализации суперкласса требует иной семантики, например подходящего MethodHandle.",
+    "sources": [
+      {
+        "title": "Java 21 API · Method",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Method.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-bridge",
+    "num": "20.14",
+    "block": "java-reflection",
+    "topic": "Generic-метаданные",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему при сканировании класса может быть два метода get без параметров, возвращающие String и Object?",
+    "options": [
+      "В Java разрешены перегрузки только по возвращаемому типу",
+      "Компилятор мог добавить bridge-метод для совместимости после стирания",
+      "Reflection дублирует любой ковариантный метод при первом чтении",
+      "Метод Object добавляет JDK Proxy к каждому классу"
+    ],
+    "answer": 1,
+    "explanation": "Bridge связывает erased-сигнатуру с конкретной реализацией. Для отбора пользовательских объявлений полезно проверить isBridge.",
+    "sources": [
+      {
+        "title": "Java 21 API · Method",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Method.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-parameterized",
+    "num": "20.15",
+    "block": "java-reflection",
+    "topic": "Generic-метаданные",
+    "type": "recall",
+    "level": "senior",
+    "question": "Чем отличается тип у поля List<String> от типа объекта new ArrayList<String>() для reflection?",
+    "answer_text": "Generic-сигнатура поля может содержать String, а Class объекта различий между ArrayList<String> и ArrayList<Integer> не хранит",
+    "explanation": "Field.getGenericType может вернуть ParameterizedType со String среди аргументов. Сам Class выражает загруженный класс.",
+    "sources": [
+      {
+        "title": "Java 21 API · ParameterizedType",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/ParameterizedType.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-proxy-dispatch",
+    "num": "20.16",
+    "block": "java-reflection",
+    "topic": "Динамические прокси",
+    "type": "output",
+    "level": "senior",
+    "core": true,
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "interface Api { default String name() { return \"original\"; } }",
+        "var x = (Api) java.lang.reflect.Proxy.newProxyInstance(Api.class.getClassLoader(), new Class<?>[]{Api.class},",
+        "    (proxy, method, arguments) -> \"adapter\");",
+        "System.out.println(x.name());"
+      ]
+    },
+    "options": [
+      "original",
+      "fallback",
+      "Передача default-метода запрещена",
+      "adapter"
+    ],
+    "answer": 3,
+    "expect": {
+      "stdout": "adapter"
+    },
+    "explanation": "Proxy направляет вызов default-метода обработчику. Здесь обработчик возвращает значение и не вызывает default-реализацию.",
+    "sources": [
+      {
+        "title": "Java 21 API · Proxy",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Proxy.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-proxy-default",
+    "num": "20.17",
+    "block": "java-reflection",
+    "topic": "Динамические прокси",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как обработчику JDK-прокси вызвать default-метод интерфейса на данном proxy?",
+    "options": [
+      "Через InvocationHandler.invokeDefault(proxy, method, args)",
+      "Через method.invoke(proxy, args)",
+      "Через повторный вызов того же handler.invoke",
+      "Через получение конструктора интерфейса"
+    ],
+    "answer": 0,
+    "explanation": "invokeDefault выполняет вызов по правилам, подобным Interface.super.method. Обычный вызов на прокси заново диспетчеризуется обработчику.",
+    "sources": [
+      {
+        "title": "Java 21 API · InvocationHandler",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/InvocationHandler.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-proxy-exception",
+    "num": "20.18",
+    "block": "java-reflection",
+    "topic": "Динамические прокси",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Прокси реализует метод без throws, а обработчик бросил IOException. Что получит вызывающий метод?",
+    "options": [
+      "Исходное IOException напрямую",
+      "UndeclaredThrowableException с исходным IOException",
+      "InvocationTargetException независимо от реализации обработчика",
+      "IllegalAccessException с исходным IOException"
+    ],
+    "answer": 1,
+    "explanation": "Проверяемое исключение должно быть совместимо с throws интерфейсного метода. Для необъявленного проверяемого исключения прокси создаёт UndeclaredThrowableException.",
+    "sources": [
+      {
+        "title": "Java 21 API · InvocationHandler",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/InvocationHandler.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-proxy-object",
+    "num": "20.19",
+    "block": "java-reflection",
+    "topic": "Динамические прокси",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какие Object-методы вызовут InvocationHandler при обычном вызове на объекте JDK Proxy?",
+    "options": [
+      "Только toString",
+      "getClass, wait и notify",
+      "equals, hashCode и toString",
+      "Все методы Object"
+    ],
+    "answer": 2,
+    "explanation": "Три указанных метода специально направляются в обработчик, Method при этом объявлен в Object. Остальные унаследованные Object-методы не переопределяются Proxy для диспетчеризации.",
+    "sources": [
+      {
+        "title": "Java 21 API · Proxy",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Proxy.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-processor-rounds",
+    "num": "20.20",
+    "block": "java-reflection",
+    "topic": "Компиляция",
+    "type": "recall",
+    "level": "senior",
+    "question": "Зачем процессору аннотаций учитывать несколько раундов и roundEnv.processingOver()?",
+    "answer_text": "Сгенерированные типы могут появиться в следующих раундах, а финальный раунд завершает обработку",
+    "explanation": "Процессор работает с моделью компилятора, включая новые сгенерированные исходники. В финальном раунде полезно завершать диагностику и не ожидать ещё одного раунда обработки новых типов.",
+    "sources": [
+      {
+        "title": "Java 21 API · Processor",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.compiler/javax/annotation/processing/Processor.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-processor-jdk25",
+    "num": "20.21",
+    "block": "java-reflection",
+    "topic": "Компиляция",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Проект перешёл с JDK 21 на JDK 25. Старый билд рассчитывал, что javac сам обнаружит процессор в classpath без дополнительных параметров. Что сделать?",
+    "options": [
+      "Явно настроить обработку, например перечислить процессоры через -processor или задать processor path",
+      "Поставить на обрабатываемую аннотацию только RUNTIME",
+      "Запускать java с дополнительным параметром -ea",
+      "Заменить classpath на произвольный модуль без настройки процессора"
+    ],
+    "answer": 0,
+    "explanation": "По умолчанию обработка без явной конфигурации отключена начиная с JDK 23. Настрой процессоры на этапе сборки; Retention не включает обработку.",
+    "sources": [
+      {
+        "title": "JDK 25 · javac, Annotation Processing",
+        "url": "https://docs.oracle.com/en/java/javase/25/docs/specs/man/javac.html"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-annotation-target",
+    "num": "20.22",
+    "block": "java-reflection",
+    "topic": "Аннотации",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Нужно разрешить аннотацию на параметре метода как на объявлении, но не внутри типа List<@Marker String>. Какой Target выбрать?",
+    "core": true,
+    "options": [
+      "ElementType.TYPE_USE",
+      "ElementType.TYPE_PARAMETER",
+      "ElementType.PARAMETER",
+      "ElementType.METHOD"
+    ],
+    "answer": 2,
+    "explanation": "PARAMETER относится к объявлению формального параметра. TYPE_USE позволяет аннотировать конкретные использования типа, а TYPE_PARAMETER — объявление параметра типа.",
+    "sources": [
+      {
+        "title": "JLS 21 §9.6.4.1 · Target",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.4.1"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-field-conversion",
+    "num": "20.23",
+    "block": "java-reflection",
+    "topic": "Вызов",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Получен Field для поля типа long. Какие преобразования допустимы при вызове Field.set(obj, value) с Integer или Double?",
+    "options": [
+      "Оба значения отвергнуты из-за несовпадения класса обёртки",
+      "Оба значения преобразуются, Double округлится",
+      "Double допустим, Integer отвергается",
+      "Integer распаковывается и расширяется до long, Double вызовет IllegalArgumentException."
+    ],
+    "answer": 3,
+    "explanation": "При записи в primitive-поле Field.set допускает распаковку и widening, но не narrowing. Доступ к полю проверяется отдельно.",
+    "sources": [
+      {
+        "title": "Java 21 API · Field.set",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/reflect/Field.html#set(java.lang.Object,java.lang.Object)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "java-reflection-repeatable-container",
+    "num": "20.24",
+    "block": "java-reflection",
+    "topic": "Аннотации",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Объявляется @Repeatable(Tags.class) для @Tag. Какое поле обязательно у контейнера Tags?",
+    "options": [
+      "Tag[] value()",
+      "List<Tag> value()",
+      "Tag value()",
+      "Class<Tag>[] values()"
+    ],
+    "answer": 0,
+    "explanation": "Язык требует контейнер с массивом повторяемых аннотаций в value. На остальные элементы контейнера, удержание и целевые позиции действуют дополнительные ограничения JLS.",
+    "sources": [
+      {
+        "title": "JLS 21 §9.6.3 · Repeatable Annotation Interfaces",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-9.html#jls-9.6.3"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]

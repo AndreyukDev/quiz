@@ -15,5 +15,12 @@
   {"id": "sd-idempotency", "title": "Идемпотентность и ретраи", "icon": "🔁", "direction": "system-design", "order": 14, "complete": true},
   {"id": "gitlab-ci", "title": "GitLab CI", "icon": "⚙️", "direction": "git-gitlab", "order": 15, "complete": true},
   {"id": "gitlab-mr-review", "title": "Ревью MR", "icon": "🔍", "direction": "git-gitlab", "order": 16, "complete": true},
-  {"id": "git", "title": "Git", "icon": "🌿", "direction": "git-gitlab", "order": 17, "complete": true}
+  {"id": "git", "title": "Git", "icon": "🌿", "direction": "git-gitlab", "order": 17, "complete": true},
+  {"id": "java-time", "title": "Дата и время", "icon": "🕒", "direction": "java", "order": 18, "complete": true},
+  {"id": "java-io-nio", "title": "I/O и NIO", "icon": "📁", "direction": "java", "order": 19, "complete": true},
+  {"id": "java-reflection", "title": "Reflection и аннотации", "icon": "🪞", "direction": "java", "order": 20, "complete": true},
+  {"id": "java-modules", "title": "Модули и упаковка", "icon": "🧩", "direction": "java", "order": 21, "complete": true},
+  {"id": "java-networking", "title": "Сеть и HTTP", "icon": "🌐", "direction": "java", "order": 22, "complete": true},
+  {"id": "concurrency", "title": "Многопоточность", "icon": "🧵", "direction": "java", "order": 23, "complete": true},
+  {"id": "jvm-gc", "title": "JVM, GC и диагностика", "icon": "⚙️", "direction": "java", "order": 24, "complete": true}
 ]

@@ -1,0 +1,1255 @@
+[
+  {
+    "id": "jvm-gc-rss-vs-heap",
+    "num": "24.1",
+    "block": "jvm-gc",
+    "topic": "Устройство и память JVM",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "У процесса HotSpot RSS 1,8 ГиБ при Xmx=1 ГиБ. Противоречит ли это пределу Xmx?",
+    "options": [
+      "Нет, RSS включает резидентную память разных областей процесса, а Xmx ограничивает Java-кучу",
+      "Да, Xmx задаёт предел RSS",
+      "Да, но только с G1",
+      "Нет, потому что Xmx ограничивает лишь молодой регион"
+    ],
+    "answer": 0,
+    "explanation": "Кроме кучи есть нативные стеки, метаданные классов, code cache, direct-буферы и другие расходы. Под лимит контейнера нужно оставлять запас.",
+    "sources": [
+      {
+        "title": "JVMS 21 §2.5 · Run-Time Data Areas",
+        "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5"
+      },
+      {
+        "title": "HotSpot 21 · Native Memory Tracking",
+        "url": "https://docs.oracle.com/en/java/javase/21/vm/native-memory-tracking.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-stack-vs-heap",
+    "num": "24.2",
+    "block": "jvm-gc",
+    "topic": "Устройство и память JVM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что следует из StackOverflowError, возникшего в длинной цепочке рекурсивных вызовов?",
+    "options": [
+      "Закончилась общая Java-куча",
+      "Вычислению потребовался стек больше допустимого для потока",
+      "Исчерпан Metaspace",
+      "ClassLoader не нашёл вызываемый класс"
+    ],
+    "answer": 1,
+    "explanation": "Каждый вызов может требовать новый frame. Проверь базовый случай, глубину входа и возможность итеративного обхода.",
+    "sources": [
+      {
+        "title": "JVMS 21 §2.5 · Run-Time Data Areas",
+        "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-2.html#jvms-2.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-direct-buffer",
+    "num": "24.3",
+    "block": "jvm-gc",
+    "topic": "Устройство и память JVM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему по одной гистограмме объектов Java нельзя оценить весь объём памяти allocateDirect?",
+    "options": [
+      "allocateDirect создаёт сильные ссылки только на стековые переменные",
+      "Прямой буфер полностью хранится в Metaspace",
+      "Java-объект ByteBuffer может ссылаться на область данных вне управляемой кучи",
+      "Гистограмма всегда включает размер всех нативных буферов"
+    ],
+    "answer": 2,
+    "explanation": "Смотри счётчики direct-буферов и метрики процесса. Объекты-обёртки и backing memory относятся к разным областям.",
+    "sources": [
+      {
+        "title": "Java 21 API · ByteBuffer",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/nio/ByteBuffer.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-loader-identity",
+    "num": "24.4",
+    "block": "jvm-gc",
+    "topic": "Загрузка и связывание",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Два разных определяющих загрузчика загрузили класс com.example.Event из одинакового байткода. Будут ли типы взаимозаменяемы при cast?",
+    "answer_text": "Нет, идентичность runtime-типа включает бинарное имя и определяющий загрузчик",
+    "explanation": "Перенеси общие типы API в загрузчик, общий для сторон. Одинаковые пути к JAR и совпавшие имена классов сами по себе не обеспечивают совместимость.",
+    "sources": [
+      {
+        "title": "JVMS 21 §5 · Loading, Linking, and Initializing",
+        "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-5.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-loader-parent",
+    "num": "24.5",
+    "block": "jvm-gc",
+    "topic": "Загрузка и связывание",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему при отладке загрузки плагина важно узнать не только инициирующий, но и определяющий загрузчик?",
+    "options": [
+      "Запрос может быть делегирован родителю, а идентичность типа связана с тем, кто определил класс",
+      "Инициирующий загрузчик всегда создаёт копию класса",
+      "Parent delegation запрещена для прикладного кода",
+      "Определяющий загрузчик влияет только на кодировку файла"
+    ],
+    "answer": 0,
+    "explanation": "Обычный ClassLoader сначала проверяет уже загруженное, затем делегирует и при необходимости ищет сам. Пользовательский загрузчик может реализовать другую политику.",
+    "sources": [
+      {
+        "title": "Java 21 API · ClassLoader",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ClassLoader.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-linking",
+    "num": "24.6",
+    "block": "jvm-gc",
+    "topic": "Загрузка и связывание",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какая стадия проверяет формат и ограничения байткода, создаёт статические поля с начальными значениями по умолчанию и разрешает символические ссылки?",
+    "options": [
+      "Только инициализация через выполнение static-блоков",
+      "Связывание, с возможностью ленивого разрешения ссылок",
+      "Загрузка исходников компилятором",
+      "Выполнение JIT-компиляции"
+    ],
+    "answer": 1,
+    "explanation": "Связывание включает верификацию, подготовку и разрешение. Выполнение кода инициализации класса относится к отдельной стадии.",
+    "sources": [
+      {
+        "title": "JVMS 21 §5 · Loading, Linking, and Initializing",
+        "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-5.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-no-such-method",
+    "num": "24.7",
+    "block": "jvm-gc",
+    "topic": "Загрузка и связывание",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Код скомпилировали против библиотеки с новым методом, а на runtime поставили версию, в которой метод отсутствует. Какой симптом ожидаем при разрешении этой ссылки?",
+    "options": [
+      "NoSuchMethodException из reflection даже при обычном вызове",
+      "ClassCastException из-за стирания generics",
+      "NoSuchMethodError",
+      "ExceptionInInitializerError в любом месте"
+    ],
+    "answer": 2,
+    "explanation": "Байткод вызывает метод через символическую ссылку. Несовместимая версия классов может вызвать LinkageError, в данном случае NoSuchMethodError.",
+    "sources": [
+      {
+        "title": "JVMS 21 §5 · Loading, Linking, and Initializing",
+        "url": "https://docs.oracle.com/javase/specs/jvms/se21/html/jvms-5.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-init-failure",
+    "num": "24.8",
+    "block": "jvm-gc",
+    "topic": "Загрузка и связывание",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Static-инициализатор класса бросил IllegalStateException при первом активном использовании. Что увидит следующий поток, пытающийся снова активно использовать этот же класс в том же загрузчике?",
+    "options": [
+      "Повторно выполнится static-инициализатор",
+      "Всегда исходный IllegalStateException без обёртки",
+      "Класс станет доступен со всеми полями по умолчанию",
+      "NoClassDefFoundError, поскольку класс уже в ошибочном состоянии"
+    ],
+    "answer": 3,
+    "explanation": "При первой попытке JVM оборачивает IllegalStateException в ExceptionInInitializerError, поскольку исходное исключение не является подклассом Error. Уже брошенный Error распространяется без этой обёртки. После сбоя JVM не повторяет инициализацию того же класса.",
+    "sources": [
+      {
+        "title": "JLS 21 §12 · Execution",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-class-for-name",
+    "num": "24.9",
+    "block": "jvm-gc",
+    "topic": "Загрузка и связывание",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Нужно получить Class для сканирования метаданных, не запуская инициализацию класса этим вызовом. Как вызвать Class.forName?",
+    "options": [
+      "Указать Class.forName(name, false, loader)",
+      "Использовать Class.forName(name) без аргументов",
+      "Добавить -Xint к запуску и использовать короткую форму",
+      "Передать true во втором аргументе"
+    ],
+    "answer": 0,
+    "explanation": "Перегрузка с initialize=false позволяет загрузить класс без его инициализации этим вызовом. Использование найденных членов позднее может инициировать класс.",
+    "sources": [
+      {
+        "title": "JLS 21 §12 · Execution",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-jit-warmup",
+    "num": "24.10",
+    "block": "jvm-gc",
+    "topic": "JIT",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему единственный замер первого запроса после старта не отражает устойчивую скорость Java-сервиса?",
+    "options": [
+      "JVM компилирует весь код до первого запроса, поэтому место замера не влияет",
+      "В нём могут смешиваться загрузка классов, инициализация, интерпретация и разогрев JIT",
+      "GC запрещён до выполнения первого запроса",
+      "Профиль JIT сохраняется при любом рестарте процесса"
+    ],
+    "answer": 1,
+    "explanation": "Раздели холодный пуск и steady state. Измеряй их как разные показатели при репрезентативных данных.",
+    "sources": [
+      {
+        "title": "HotSpot 21 · Performance Enhancements",
+        "url": "https://docs.oracle.com/en/java/javase/21/vm/java-hotspot-virtual-machine-performance-enhancements.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-escape-analysis",
+    "num": "24.11",
+    "block": "jvm-gc",
+    "topic": "JIT",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Допустимо ли объяснить отсутствие наблюдаемых аллокаций небольшого локального объекта тем, что HotSpot мог устранить выделение?",
+    "options": [
+      "Нет, любое new гарантированно увеличивает кучу на полный размер объекта",
+      "Да, но JVM обязана разместить объект целиком на стеке",
+      "Да, анализ escape и scalar replacement могут устранить выделение объекта при подходящем коде",
+      "Нет, HotSpot не оптимизирует код с объектами"
+    ],
+    "answer": 2,
+    "explanation": "Оптимизация зависит от реализации и профиля. Устранение объекта не следует интерпретировать как общее обещание размещать объекты на стеке.",
+    "sources": [
+      {
+        "title": "HotSpot 21 · Performance Enhancements",
+        "url": "https://docs.oracle.com/en/java/javase/21/vm/java-hotspot-virtual-machine-performance-enhancements.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-jit-profile-change",
+    "num": "24.12",
+    "block": "jvm-gc",
+    "topic": "JIT",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как инлайнинг горячего виртуального вызова может измениться после появления другого типа получателя?",
+    "options": [
+      "JVM обязана всегда вызывать первую встреченную реализацию",
+      "Новый тип получателя нельзя загрузить после JIT-компиляции",
+      "Java-код может увидеть неверный результат до перезапуска",
+      "JIT может пересмотреть спекулятивное предположение, деоптимизировать код и скомпилировать новый вариант"
+    ],
+    "answer": 3,
+    "explanation": "Профиль помогает оптимизировать горячий путь, а проверки защищают семантику при изменении условий.",
+    "sources": [
+      {
+        "title": "HotSpot 21 · Performance Enhancements",
+        "url": "https://docs.oracle.com/en/java/javase/21/vm/java-hotspot-virtual-machine-performance-enhancements.html"
+      },
+      {
+        "title": "OpenJDK HotSpot Glossary · Deoptimization",
+        "url": "https://openjdk.org/groups/hotspot/docs/HotSpotGlossary.html#deoptimization"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-retained-object",
+    "num": "24.13",
+    "block": "jvm-gc",
+    "topic": "Достижимость и утечки",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Объект больше не нужен логике сервиса, но на него указывает обычная запись бесконечно растущего кэша из static-поля. Почему GC его не освободит?",
+    "answer_text": "Он остаётся сильно достижимым из корней через кэш",
+    "explanation": "Сборщик видит пути ссылок, а не смысл хранения. Ограничь время жизни записей или разорви путь удержания.",
+    "sources": [
+      {
+        "title": "Java 21 API · java.lang.ref",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ref/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-soft-cache",
+    "num": "24.14",
+    "block": "jvm-gc",
+    "topic": "Достижимость и утечки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему SoftReference плохо заменяет кэш с предсказуемым размером и TTL?",
+    "options": [
+      "SoftReference всегда очищается через ровно одну молодую сборку",
+      "Момент очистки мягких ссылок зависит от решения JVM и давления памяти",
+      "SoftReference запрещено читать одновременно из нескольких потоков",
+      "JVM удаляет сам объект SoftReference сразу после get"
+    ],
+    "answer": 1,
+    "explanation": "Мягкая достижимость задаёт другой критерий очистки, но не прикладную политику размера, свежести или latency.",
+    "sources": [
+      {
+        "title": "Java 21 API · java.lang.ref",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ref/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-cleaner-capture",
+    "num": "24.15",
+    "block": "jvm-gc",
+    "topic": "Достижимость и утечки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что случится, если действие Cleaner удерживает сильную ссылку на объект, достижимость которого оно должно отслеживать?",
+    "options": [
+      "Cleaner всегда очистит его до первого GC",
+      "Действие становится weak автоматически",
+      "Очистка может не запуститься, поскольку действие удерживает объект",
+      "Ссылка удерживается только до возврата из register"
+    ],
+    "answer": 2,
+    "explanation": "Действие должно хранить отдельно состояние освобождения ресурса. Основной путь освобождения лучше выражать явным close.",
+    "sources": [
+      {
+        "title": "Java 21 API · Cleaner",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ref/Cleaner.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-g1-mixed",
+    "num": "24.16",
+    "block": "jvm-gc",
+    "topic": "Сборщики",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Чем mixed collection G1 отличается от обычной young collection?",
+    "options": [
+      "Mixed означает обязательное перемещение всей кучи",
+      "Mixed означает конкурентную обработку без пауз",
+      "Mixed обрабатывает только Metaspace и code cache",
+      "В набор эвакуации добавляются выбранные старые регионы вместе с молодыми"
+    ],
+    "answer": 3,
+    "explanation": "После конкурентной маркировки G1 выбирает старые регионы с подходящим объёмом освобождаемого пространства. Эвакуация выбранного набора происходит при паузе.",
+    "sources": [
+      {
+        "title": "HotSpot 21 · Garbage-First Collector",
+        "url": "https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-g1-garbage-collector1.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-g1-target",
+    "num": "24.17",
+    "block": "jvm-gc",
+    "topic": "Сборщики",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Почему MaxGCPauseMillis=100 не обещает отсутствие пауз GC больше 100 мс?",
+    "answer_text": "Это цель эвристики G1, паузы зависят от живых данных, ресурсов и текущего состояния",
+    "explanation": "G1 подбирает объём работы и размеры молодого поколения по наблюдениям. Цель сравнивай с измеренным распределением пауз и задержек приложения.",
+    "sources": [
+      {
+        "title": "HotSpot 21 · Garbage-First Collector",
+        "url": "https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-g1-garbage-collector1.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-g1-humongous",
+    "num": "24.18",
+    "block": "jvm-gc",
+    "topic": "Сборщики",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему в G1 частое выделение очень больших byte[] может создавать давление даже при заметной свободной памяти?",
+    "options": [
+      "Все byte[] выделяются в native user stack",
+      "Humongous-объекту требуются смежные регионы, а хвост последнего может тратиться впустую",
+      "G1 размещает каждый массив в новом Metaspace",
+      "G1 отключает конкурентную маркировку при любом массиве"
+    ],
+    "answer": 1,
+    "explanation": "Объекты размером от половины региона идут по особому пути G1. При расследовании сопоставь размер выделений, регионы и события GC.",
+    "sources": [
+      {
+        "title": "HotSpot 21 · Garbage-First Collector",
+        "url": "https://docs.oracle.com/en/java/javase/21/gctuning/garbage-first-g1-garbage-collector1.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-collector-choice",
+    "num": "24.19",
+    "block": "jvm-gc",
+    "topic": "Сборщики",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "У пакетной задачи важен общий throughput, длинные отдельные паузы допустимы. Какое свойство делает Parallel GC разумным кандидатом для сравнения?",
+    "options": [
+      "Обещание нулевых пауз при любом размере кучи",
+      "Размещение управляемых объектов вне Java-кучи",
+      "Параллельная работа сборщика во время остановки приложения с приоритетом пропускной способности",
+      "Всегда меньший RSS, чем у других GC"
+    ],
+    "answer": 2,
+    "explanation": "Parallel GC ориентирован на throughput. Выбор подтверждают измерением той же нагрузки, включая время остановок и CPU.",
+    "sources": [
+      {
+        "title": "HotSpot 21 · Parallel Collector",
+        "url": "https://docs.oracle.com/en/java/javase/21/gctuning/parallel-collector1.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-zgc-headroom",
+    "num": "24.20",
+    "block": "jvm-gc",
+    "topic": "Сборщики",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему ZGC с низкими паузами всё равно нужен запас кучи и CPU при высоком темпе аллокаций?",
+    "options": [
+      "При ZGC все аллокации переходят в стеки потоков",
+      "Короткие паузы всегда означают, что темп аллокаций равен нулю",
+      "ZGC не перемещает объекты и не использует фоновые потоки",
+      "Конкурентная сборка должна освобождать память, пока приложение расходует её на новые объекты"
+    ],
+    "answer": 3,
+    "explanation": "Если приложение расходует свободное пространство быстрее, чем сборщик успевает его вернуть, возможна задержка выделения. Проверяй темп аллокации и длительность циклов.",
+    "sources": [
+      {
+        "title": "JEP 439 · Generational ZGC",
+        "url": "https://openjdk.org/jeps/439"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-zgc-version",
+    "num": "24.21",
+    "block": "jvm-gc",
+    "topic": "Сборщики",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как изменилась настройка поколенческого ZGC между HotSpot JDK 21 и 25?",
+    "options": [
+      "В 21 его включали через UseZGC и ZGenerational, в 25 UseZGC выбирает поколенческую реализацию",
+      "В 25 UseZGC всегда выбирает непоколенческий режим",
+      "В 21 ZGC вообще не поддерживал поколенческий режим",
+      "В 25 поколенческий режим заменён Parallel GC"
+    ],
+    "answer": 0,
+    "explanation": "Поколенческий ZGC появился как опция в JDK 21. Режим по умолчанию изменился в JDK 23, а непоколенческий режим удалён в JDK 24.",
+    "sources": [
+      {
+        "title": "JEP 439 · Generational ZGC",
+        "url": "https://openjdk.org/jeps/439"
+      },
+      {
+        "title": "JEP 474 · ZGC: Generational Mode by Default",
+        "url": "https://openjdk.org/jeps/474"
+      },
+      {
+        "title": "JEP 490 · Remove the Non-Generational ZGC Mode",
+        "url": "https://openjdk.org/jeps/490"
+      }
+    ],
+    "java_version": "21/25",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-gc-logging",
+    "num": "24.22",
+    "block": "jvm-gc",
+    "topic": "Параметры HotSpot",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как в HotSpot 21 включить унифицированный GC-лог с подробностями, например для локального исследования?",
+    "options": [
+      "Запустить приложение с -Xmx:gc*",
+      "Использовать -Xlog:gc* и при необходимости настроить вывод и ротацию",
+      "Указать -verbose:class в качестве эквивалента GC-лога",
+      "Передать jfr print в аргументах приложения"
+    ],
+    "answer": 1,
+    "explanation": "Селектор gc* включает сообщения с тегом gc, в том числе сообщения, у которых есть дополнительные теги. Для файлового вывода настрой размер и количество файлов через синтаксис -Xlog.",
+    "sources": [
+      {
+        "title": "JDK 21 · java",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-container-budget",
+    "num": "24.23",
+    "block": "jvm-gc",
+    "topic": "Параметры HotSpot",
+    "type": "mcq",
+    "level": "senior",
+    "question": "У контейнера лимит 1 ГиБ, а JVM запущена с Xmx=1g. Какой риск возникает при обычном росте native memory?",
+    "options": [
+      "Нативная память автоматически ограничивается остатком после Xmx",
+      "JVM всегда вычитает direct memory из явно заданного Xmx",
+      "Контейнер может быть остановлен из-за общего лимита раньше или без Java heap OOM",
+      "Куча при этом гарантированно занимает ровно половину лимита"
+    ],
+    "answer": 2,
+    "explanation": "При выборе размера кучи оставляй бюджет стекам, метаданным, GC, буферам и библиотекам. Отдельно проверяй данные ОС о причине остановки.",
+    "sources": [
+      {
+        "title": "JDK 21 · java",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-oom-triage",
+    "num": "24.24",
+    "block": "jvm-gc",
+    "topic": "Память и OOM",
+    "type": "recall",
+    "level": "senior",
+    "question": "Один экземпляр видел Java heap space, другой был завершён ОС при стабильной куче. Почему им нужны разные проверки?",
+    "answer_text": "Первый симптом связан с выделением в управляемой куче, второй требует проверки общего лимита и нативных расходов",
+    "explanation": "Уточни точный текст ошибки и динамику heap, RSS и объектов. Для завершения снаружи JVM проверь причину в ОС или оркестраторе.",
+    "sources": [
+      {
+        "title": "JDK 21 · Troubleshooting Memory Leaks",
+        "url": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-loader-leak",
+    "num": "24.25",
+    "block": "jvm-gc",
+    "topic": "Память и OOM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "После каждой перезагрузки плагина растёт количество загруженных классов. Старый загрузчик удерживает долгоживущий поток через contextClassLoader. Почему классы не исчезают?",
+    "options": [
+      "Определяющий загрузчик остаётся достижимым и его классы нельзя выгрузить по обычному правилу",
+      "Классы всегда остаются в памяти после выгрузки любого плагина",
+      "Достаточно обнулить ссылки на JAR-файл для выгрузки",
+      "Выгрузка идёт сразу после вызова URLClassLoader.close"
+    ],
+    "answer": 0,
+    "explanation": "Закрытие источника классов не разрывает живые ссылки. Проверь потоки, контекстные загрузчики, реестры и кэши, переживающие плагин.",
+    "sources": [
+      {
+        "title": "JLS 21 §12.7 · Unloading of Classes and Interfaces",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.7"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-first-cpu",
+    "num": "24.26",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Нагрузка воспроизводима, CPU процесса стабильно высок, GC-паузы короткие. Чем проверить, где тратится CPU?",
+    "options": [
+      "Сделать только heap dump после остановки сервиса",
+      "Снять CPU-профиль с горячими стеками и сопоставить с нагрузкой",
+      "Измерить только число открытых файлов",
+      "Увеличить Xmx и считать, что причина подтверждена"
+    ],
+    "answer": 1,
+    "explanation": "CPU-профиль отвечает, какие стеки тратят процессор. Сначала выбери окно с воспроизводимым симптомом и репрезентативной нагрузкой.",
+    "sources": [
+      {
+        "title": "JDK 21 · Diagnostic Tools",
+        "url": "https://docs.oracle.com/en/java/javase/21/troubleshoot/diagnostic-tools.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-cpu-vs-wall",
+    "num": "24.27",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "У запросов выросло wall-clock время, CPU низок, а CPU flame graph почти пуст для запроса. Как измерить, где он ждёт?",
+    "answer_text": "Снять wall-clock профиль и сопоставить заблокированные стеки с I/O и ожиданием синхронизации",
+    "explanation": "CPU-сэмплы плохо описывают время вне CPU. Wall-clock показывает пребывание в стеке, а специализированные события и трассировки уточняют причину.",
+    "sources": [
+      {
+        "title": "async-profiler · Profiling Modes",
+        "url": "https://github.com/async-profiler/async-profiler/blob/master/docs/ProfilingModes.md"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-flame-width",
+    "num": "24.28",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На CPU flame graph один блок вдвое шире другого. Как трактовать ширину?",
+    "options": [
+      "Как интервалы реального времени слева направо",
+      "Как гарантированно двойное число вызовов",
+      "Как двойную задержку каждого запроса",
+      "Как пропорциональную весу сэмплов данного стека в выбранном профиле"
+    ],
+    "answer": 3,
+    "explanation": "Ширина отражает агрегированные выборки по стекам. Сравни тип профиля и число сэмплов; горизонтальная ось не показывает порядок работы.",
+    "sources": [
+      {
+        "title": "async-profiler · Profiling Modes",
+        "url": "https://github.com/async-profiler/async-profiler/blob/master/docs/ProfilingModes.md"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-alloc-vs-live",
+    "num": "24.29",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "После сопоставимых циклов сборки получились такие метрики. Что исследовать первым?",
+    "answer_text": "Места и скорость выделений через allocation profile",
+    "explanation": "Эта картина согласуется с большим числом короткоживущих объектов. Отдельно проверь, как изменились pause time и CPU, чтобы оценить эффект.",
+    "sources": [
+      {
+        "title": "JDK 21 · Troubleshooting Memory Leaks",
+        "url": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "text",
+      "text": [
+        "До:    live heap ~630 MiB | allocation rate 110 MiB/s",
+        "После: live heap ~640 MiB | allocation rate 790 MiB/s",
+        "Young GC участились"
+      ]
+    },
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-retained-path",
+    "num": "24.30",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Гистограмма показывает рост byte[] после сопоставимых полных циклов. Как отличить один утёкший кэш от многих независимых владельцев?",
+    "options": [
+      "Считать класс byte[] непосредственной причиной",
+      "Посмотреть heap dump и пути удержания от GC roots, размеры владельцев и dominator tree",
+      "Найти первый byte[] в CPU-профиле",
+      "Ориентироваться только на Xmx"
+    ],
+    "answer": 1,
+    "explanation": "Гистограмма агрегирует по типу и не показывает удерживающего владельца. Heap dump помогает найти цепочки сильных ссылок, при снятии учитывай влияние и чувствительные данные.",
+    "sources": [
+      {
+        "title": "JDK 21 · Troubleshooting Memory Leaks",
+        "url": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-nmt-growth",
+    "num": "24.31",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Java-куча стабильна, RSS растёт. NMT включили при старте. Как использовать его для расследования?",
+    "options": [
+      "Запустить jcmd GC.run и принять отсутствие падения RSS за точный ответ",
+      "Считать рост RSS исключительно утечкой Java-объектов",
+      "Снять VM.native_memory baseline, затем summary.diff и сопоставить категории с метриками ОС",
+      "Запускать NMT задним числом для уже прошедшего периода"
+    ],
+    "answer": 2,
+    "explanation": "NMT показывает память HotSpot по категориям и не покрывает все сторонние нативные аллокации. Сравнение снимков локализует изменение, но RSS не равен одному счётчику.",
+    "sources": [
+      {
+        "title": "HotSpot 21 · Native Memory Tracking",
+        "url": "https://docs.oracle.com/en/java/javase/21/vm/native-memory-tracking.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-nmt-committed",
+    "num": "24.32",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "question": "NMT показывает reserved 2 ГиБ и committed 256 МиБ для области. Что означает это различие?",
+    "options": [
+      "Оба числа всегда выражают фактический RSS",
+      "Reserved — число долгоживущих Java-объектов, committed — размер молодого поколения",
+      "Разница всегда указывает на memory leak",
+      "Первое — зарезервированное адресное пространство, второе — память, которую VM сделала доступной для использования в этой области"
+    ],
+    "answer": 3,
+    "explanation": "Коммит не равен текущей резидентности страниц. Для физической памяти смотри данные процесса и ОС.",
+    "sources": [
+      {
+        "title": "HotSpot 21 · Native Memory Tracking",
+        "url": "https://docs.oracle.com/en/java/javase/21/vm/native-memory-tracking.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-thread-dump",
+    "num": "24.33",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В одном снимке виден такой фрагмент. Как проверить, что конкуренция за монитор устойчива?",
+    "options": [
+      "Найти владельца монитора и повторить снимки или записать события monitor contention в момент симптома",
+      "Считать один снимок доказательством deadlock",
+      "Снять heap histogram для определения очередности потоков",
+      "Увеличить максимальный размер кучи, чтобы освободить монитор"
+    ],
+    "answer": 0,
+    "explanation": "Один снимок отражает одну точку времени. Цикл владения и длительное ожидание различаются; мониторные события помогают измерить продолжительность.",
+    "sources": [
+      {
+        "title": "JDK 21 · jstack",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/jstack.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "text",
+      "text": [
+        "\"worker-17\" BLOCKED (on object monitor)",
+        "    - waiting to lock <0x00000012>",
+        "\"worker-04\" RUNNABLE",
+        "    - locked <0x00000012>"
+      ]
+    },
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-virtual-dump",
+    "num": "24.34",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "question": "По классическому снимку не видно множества virtual threads. Какую команду JDK 21 выбрать, чтобы получить дамп, предназначенный и для виртуальных потоков?",
+    "options": [
+      "GC.class_histogram",
+      "Thread.dump_to_file, при необходимости в JSON",
+      "VM.native_memory summary",
+      "Compiler.codecache"
+    ],
+    "answer": 1,
+    "explanation": "JEP 444 описывает новый формат дампа с поддержкой virtual threads. Классические дампы и инструменты могут представлять виртуальные потоки иначе.",
+    "sources": [
+      {
+        "title": "JEP 444 · Virtual Threads",
+        "url": "https://openjdk.org/jeps/444"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "text",
+      "text": [
+        "В метриках: тысячи незавершённых задач на virtual threads",
+        "В классическом дампе: только десятки рабочих platform threads"
+      ]
+    },
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-jfr-window",
+    "num": "24.35",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Есть минутное окно всплеска, нужен профиль JFR с сохранением файла. Какую операцию выбрать на целевой JVM?",
+    "options": [
+      "jcmd PID Thread.print -l filename=recording.jfr",
+      "jfr print PID --start 60s",
+      "jcmd PID JFR.start settings=profile duration=60s filename=recording.jfr",
+      "jcmd PID VM.flags duration=60s"
+    ],
+    "answer": 2,
+    "explanation": "JFR.start начинает запись с выбранным профилем и сохраняет её по завершении указанной длительности. Проверь доступ к процессу и размещение файла.",
+    "sources": [
+      {
+        "title": "JDK 21 · jcmd",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-jfr-absence",
+    "num": "24.36",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В JFR нет событий короткого ожидания I/O, хотя измерения приложения показывают задержку. Что проверить прежде, чем исключать I/O?",
+    "options": [
+      "Включён ли одновременно второй сборщик мусора",
+      "Число строк в исходнике метода",
+      "Размер манифеста JAR",
+      "Были ли нужные события включены, их пороги, окно записи и пригодность измерения"
+    ],
+    "answer": 3,
+    "explanation": "События могут не собираться либо отфильтровываться по длительности. Наблюдаемость зависит от конфигурации записи.",
+    "sources": [
+      {
+        "title": "JDK 21 · Diagnostic Tools",
+        "url": "https://docs.oracle.com/en/java/javase/21/troubleshoot/diagnostic-tools.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-jfr-cli",
+    "num": "24.37",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как вывести из файла JFR только события jdk.GarbageCollection для разбора локально?",
+    "options": [
+      "jfr print --events jdk.GarbageCollection recording.jfr",
+      "jstack --events jdk.GarbageCollection recording.jfr",
+      "jcmd recording.jfr Thread.print",
+      "jfr metadata --events --pid recording.jfr"
+    ],
+    "answer": 0,
+    "explanation": "jfr print фильтрует записи по типу события. Для выбора гипотезы дополнительно сопоставляй время записи с наблюдаемым симптомом.",
+    "sources": [
+      {
+        "title": "JDK 21 · jfr",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/jfr.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-p99-alignment",
+    "num": "24.38",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Ниже метрики одного окна нагрузки. Какую гипотезу проверить первой?",
+    "options": [
+      "Сразу считать 12 мс основной причиной всех 400 мс",
+      "Вклад ожидания внешнего I/O в хвост и связь этих чтений с конкретными запросами",
+      "Искать только самый большой объект в куче",
+      "Считать низкий CPU доказательством исправного внешнего API"
+    ],
+    "answer": 1,
+    "explanation": "Корреляция по времени направляет проверку. Свяжи события с запросами и проверь, нет ли очереди, повторов и других ожиданий.",
+    "sources": [
+      {
+        "title": "JDK 21 · Diagnostic Tools",
+        "url": "https://docs.oracle.com/en/java/javase/21/troubleshoot/diagnostic-tools.html"
+      }
+    ],
+    "java_version": "21",
+    "code": {
+      "lang": "text",
+      "text": [
+        "p99 запроса              80 ms → 400 ms",
+        "GC pause (max)           12 ms",
+        "CPU процесса             35%",
+        "JFR SocketRead            ~300 ms в то же время"
+      ]
+    },
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-repeat-test",
+    "num": "24.39",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "recall",
+    "level": "senior",
+    "question": "После замены сериализации на стриминговую как проверить гипотезу, что уменьшились аллокации и хвост задержки?",
+    "answer_text": "Повторить профиль с такой же нагрузкой, объёмом данных и разогревом, сравнить темп аллокаций и p99",
+    "explanation": "Сохрани скорость и распределение входа и смотри также ошибки, CPU и throughput. Изменение нагрузки между сериями делает вывод слабее.",
+    "sources": [
+      {
+        "title": "JDK 21 · Diagnostic Tools",
+        "url": "https://docs.oracle.com/en/java/javase/21/troubleshoot/diagnostic-tools.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-attach-identity",
+    "num": "24.40",
+    "block": "jvm-gc",
+    "topic": "Профилирование и диагностика",
+    "type": "mcq",
+    "level": "senior",
+    "question": "jcmd не может обратиться к работающему PID из соседнего контейнера. Что проверить первым?",
+    "options": [
+      "Версию бизнес-библиотеки Jackson",
+      "Отключён ли вызов System.gc в бизнес-коде",
+      "Переопределён ли Object.hashCode",
+      "Видимость процесса, пользователя и права attach на целевой JVM"
+    ],
+    "answer": 3,
+    "explanation": "jcmd рассчитан на доступ к локальному процессу с подходящими идентификаторами пользователя и группы. Контейнерные границы и настройки attach влияют на доступность.",
+    "sources": [
+      {
+        "title": "JDK 21 · jcmd",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/jcmd.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-oom-dump",
+    "num": "24.41",
+    "block": "jvm-gc",
+    "topic": "Память и OOM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как подготовить HotSpot к автоматическому heap dump при подходящем OutOfMemoryError?",
+    "options": [
+      "Включить -XX:+HeapDumpOnOutOfMemoryError, задать HeapDumpPath с запасом места и правами",
+      "Указать -Xss как имя файла дампа",
+      "Запускать java с флагом --enable-preview",
+      "Включить только -Xlog:class+load"
+    ],
+    "answer": 0,
+    "explanation": "Учитывай объём дампа, доступ и влияние на процесс. Остановка контейнера извне может не дать JVM обработать ошибку и записать дамп.",
+    "sources": [
+      {
+        "title": "JDK 21 · java",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-weak-vs-phantom",
+    "num": "24.42",
+    "block": "jvm-gc",
+    "topic": "Достижимость и утечки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сервис хранит WeakReference и PhantomReference. Как различается получение referent?",
+    "options": [
+      "Обе ссылки возвращают объект до постановки в ReferenceQueue",
+      "WeakReference.get всегда возвращает null, PhantomReference.get разрешает воскрешение",
+      "WeakReference.get может вернуть объект, пока ссылка не очищена. PhantomReference.get всегда возвращает null.",
+      "Обе ссылки всегда возвращают null"
+    ],
+    "answer": 2,
+    "explanation": "Когда GC определяет фантомную достижимость, он очищает соответствующие PhantomReference. Зарегистрированная ссылка ставится в ReferenceQueue в тот же момент или позже. Состояние для очистки храни отдельно от referent.",
+    "sources": [
+      {
+        "title": "Java 21 API · java.lang.ref",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ref/package-summary.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-metaspace-oom",
+    "num": "24.43",
+    "block": "jvm-gc",
+    "topic": "Память и OOM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Java-куча стабильна, но процесс сообщает OutOfMemoryError: Metaspace. Какую гипотезу проверить первой?",
+    "core": true,
+    "options": [
+      "Переполнение стека одного вызова",
+      "Накопление byte[] в молодом поколении как единственную причину",
+      "Отсутствие свободного места в сетевом сокете",
+      "Рост метаданных классов, например из-за удержания загрузчиков после перезагрузки приложений."
+    ],
+    "answer": 3,
+    "explanation": "HotSpot хранит метаданные классов в нативной памяти. Сопоставь VM.classloader_stats с динамикой генерации классов и лимитом MaxMetaspaceSize. При перезагрузках проверь удержание старых загрузчиков.",
+    "sources": [
+      {
+        "title": "JDK 21 · Troubleshooting Memory Leaks",
+        "url": "https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "jvm-gc-class-not-found",
+    "num": "24.44",
+    "block": "jvm-gc",
+    "topic": "Загрузка и связывание",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Опциональный адаптер ищут через Class.forName(name, false, loader). Какое исключение сообщает, что указанный загрузчик не смог найти класс по имени?",
+    "options": [
+      "ClassNotFoundException",
+      "NoSuchMethodError",
+      "ExceptionInInitializerError",
+      "ClassCastException"
+    ],
+    "answer": 0,
+    "explanation": "Class.forName сообщает ClassNotFoundException при явном поиске отсутствующего класса. При использовании символической ссылки в байткоде отсутствие определения может проявиться как NoClassDefFoundError.",
+    "sources": [
+      {
+        "title": "Java 21 API · Class.forName",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Class.html#forName(java.lang.String,boolean,java.lang.ClassLoader)"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]

@@ -1,0 +1,1446 @@
+[
+  {
+    "id": "concurrency-volatile-publication",
+    "num": "23.1",
+    "block": "concurrency",
+    "topic": "JMM",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Поток A записывает обычное поле data, затем volatile-flag true. Поток B читает true из этого флага и затем читает data. Других писателей нет. Что гарантировано?",
+    "options": [
+      "B увидит записанное A значение data",
+      "Только флаг гарантированно видим, data может быть прежним",
+      "Гарантия появится только с volatile на обоих полях",
+      "B увидит data лишь после join потока A"
+    ],
+    "answer": 0,
+    "explanation": "Программный порядок и synchronizes-with через volatile связываются транзитивно в happens-before от записи data к чтению data.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.4.5 · Happens-before",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-volatile-increment",
+    "num": "23.2",
+    "block": "concurrency",
+    "topic": "JMM",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Два потока одновременно выполняют counter++ для volatile int. Почему результат может потерять инкремент?",
+    "answer_text": "Чтение, сложение и запись образуют несколько действий, оба потока могут прочитать одно исходное значение",
+    "explanation": "Volatile упорядочивает чтения и записи. Для атомарного read-modify-write используй AtomicInteger.incrementAndGet или один общий замок.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.4.5 · Happens-before",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-monitor-identity",
+    "num": "23.3",
+    "block": "concurrency",
+    "topic": "JMM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Писатель обновляет поле под synchronized(lockA), читатель читает его под synchronized(lockB). Замки разные. Какую гарантию видимости дают только эти два synchronized?",
+    "options": [
+      "Любой выход из synchronized синхронизируется с любым входом",
+      "Связь возникает, если поля lockA и lockB final",
+      "Нет связи happens-before между этими доступами через разные мониторы",
+      "Видимость гарантирована через один объект, которому принадлежит поле"
+    ],
+    "answer": 2,
+    "explanation": "Monitor unlock связывается с последующим lock именно того же монитора. Нужен общий протокол доступа.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.4.5 · Happens-before",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-start-join",
+    "num": "23.4",
+    "block": "concurrency",
+    "topic": "JMM",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Поток main заполнил вход, вызвал worker.start(), затем worker записал результат и завершился. Main прочитал результат после успешного join без таймаута. Где границы видимости?",
+    "answer_text": "До start — от main к worker, до завершения worker — к main после join",
+    "explanation": "Действия до start предшествуют действиям запущенного потока. Действия завершившегося потока предшествуют успешному обнаружению завершения через join.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.4.5 · Happens-before",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-final-publication",
+    "num": "23.5",
+    "block": "concurrency",
+    "topic": "JMM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Объект не публиковал this во время конструктора. Один поток получил его по обычной ссылке и увидел ненулевую ссылку. На что распространяется специальная гарантия final?",
+    "options": [
+      "На корректно сконструированные final-поля и доступное через них состояние на момент заморозки по правилам JMM",
+      "На гарантированную своевременную видимость самой ссылки",
+      "На все обычные поля объекта и все будущие изменения",
+      "Только на static final константы компиляции"
+    ],
+    "answer": 0,
+    "explanation": "JMM даёт специальную гарантию правильно установленных final-полей. Это не заменяет полноценную публикацию и не делает будущие изменения видимыми.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.5 · final fields",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-escape-this",
+    "num": "23.6",
+    "block": "concurrency",
+    "topic": "JMM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Конструктор регистрирует this в общем реестре раньше присваивания final-полю. Почему это опасно?",
+    "options": [
+      "final запрещает присваивать поле после любой регистрации в коллекцию",
+      "Другой поток может получить ссылку до конца конструктора и прочитать объект до корректной инициализации",
+      "Наличие любого final-поля превращает регистрацию в атомарную публикацию готового объекта",
+      "JVM автоматически отложит запись ссылки до конца конструктора"
+    ],
+    "answer": 1,
+    "explanation": "Не позволяй this стать доступным другим потокам до завершения конструирования. final-поле не исправляет раннее раскрытие ссылки.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.5 · final fields",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-dcl",
+    "num": "23.7",
+    "block": "concurrency",
+    "topic": "JMM",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Есть double-checked locking для ленивого singleton. Внешнее чтение ссылки проходит вне synchronized. Что нужно для корректной публикации при сохранении этой схемы?",
+    "options": [
+      "Сделать volatile любое поле внутри экземпляра, а ссылку оставить обычной",
+      "Убрать внутреннюю проверку",
+      "Сделать ссылку volatile и сохранить внутреннюю повторную проверку под тем же общим замком",
+      "Синхронизировать только методы уже созданного экземпляра"
+    ],
+    "answer": 2,
+    "explanation": "Volatile связывает публикацию ссылки с чтением. Внутренняя проверка предотвращает повторное создание после ожидания монитора.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.4.5 · Happens-before",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-holder",
+    "num": "23.8",
+    "block": "concurrency",
+    "topic": "JMM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему вложенный Holder со static final INSTANCE подходит для ленивого создания singleton?",
+    "options": [
+      "Любой вложенный класс создаётся отдельно для каждого потока",
+      "static-поле автоматически вычисляется при каждом обращении",
+      "final устраняет инициализацию класса",
+      "Инициализация класса выполняется по синхронизируемому протоколу при первом активном использовании"
+    ],
+    "answer": 3,
+    "explanation": "Чтение static-поля, которое не является константой времени компиляции, инициирует Holder. Протокол инициализации обеспечивает видимость результата последующим потокам.",
+    "sources": [
+      {
+        "title": "JLS 21 §12.4.2 · Class initialization",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-12.html#jls-12.4.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-monitor-wait",
+    "num": "23.9",
+    "block": "concurrency",
+    "topic": "Блокировки и условия",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Несколько потребителей ждут появления элемента под одним монитором. Почему после wait нужно заново проверить условие в while?",
+    "answer_text": "Пробуждение допускается без уведомления, а другой потребитель может забрать элемент до повторного входа в монитор",
+    "explanation": "wait освобождает этот монитор на время ожидания и захватывает его снова перед возвратом. Уведомление даёт повод проверить предикат, а не право считать его истинным.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.2 · Wait sets",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.2"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-sleep-lock",
+    "num": "23.10",
+    "block": "concurrency",
+    "topic": "Блокировки и условия",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Поток вызвал Thread.sleep внутри synchronized. Может ли другой поток в это время захватить тот же монитор?",
+    "options": [
+      "Да, любой переход в TIMED_WAITING освобождает монитор",
+      "Нет, sleep не освобождает принадлежащие потоку мониторы",
+      "Да, если sleep дольше одного кванта планировщика",
+      "Да, но только у platform thread"
+    ],
+    "answer": 1,
+    "explanation": "Для ожидания под монитором используй wait по предикату. Сон и блокировка ввода-вывода сами по себе не передают владение монитором.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.3 · Sleep and yield",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.3"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-lock-acquire",
+    "num": "23.11",
+    "block": "concurrency",
+    "topic": "Блокировки и условия",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как оформить lockInterruptibly и освобождение ReentrantLock, чтобы при прерывании до захвата не выполнить лишний unlock?",
+    "options": [
+      "Вызвать lockInterruptibly внутри try и безусловно unlock в finally",
+      "Освобождать только при успешном результате бизнес-операции",
+      "Вызвать lockInterruptibly перед входом в try, затем unlock в finally",
+      "Вызвать unlock из любого другого потока при InterruptedException"
+    ],
+    "answer": 2,
+    "explanation": "После успешного возврата lock принадлежит текущему потоку. Исключение при получении замка не должно привести к освобождению чужого или незахваченного замка.",
+    "sources": [
+      {
+        "title": "Java 21 API · Lock",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Lock.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-condition",
+    "num": "23.12",
+    "block": "concurrency",
+    "topic": "Блокировки и условия",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Зачем ограниченной очереди с ReentrantLock отдельные Condition notEmpty и notFull?",
+    "options": [
+      "Чтобы хранить две независимые копии очереди",
+      "Чтобы await не освобождал lock",
+      "Чтобы убрать проверку условия после пробуждения",
+      "Чтобы сигнализировать нужной группе ожидающих при изменении соответствующего предиката"
+    ],
+    "answer": 3,
+    "explanation": "У каждого Condition свой набор ожидания и тот же связанный lock. Предикаты проверяют и изменяют под этим lock.",
+    "sources": [
+      {
+        "title": "Java 21 API · Condition",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/Condition.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-deadlock",
+    "num": "23.13",
+    "block": "concurrency",
+    "topic": "Блокировки и условия",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Два перевода между счетами блокируют сначала счёт-источник, затем счёт-получатель. Как устранить цикл ожидания в этой схеме?",
+    "answer_text": "Захватывать замки всегда в одном глобальном порядке по стабильному идентификатору, независимо от направления перевода",
+    "explanation": "Общий порядок исключает круговое ожидание этих замков. Обработай случай одного и того же счёта. Другие замки и внешние вызовы требуют учёта в том же анализе.",
+    "sources": [
+      {
+        "title": "Java 21 API · ReentrantLock",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantLock.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-rw-upgrade",
+    "num": "23.14",
+    "block": "concurrency",
+    "topic": "Блокировки и условия",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Поток держит readLock ReentrantReadWriteLock и хочет получить writeLock без отпускания чтения. Что учитывать?",
+    "options": [
+      "Lock всегда преобразуется автоматически",
+      "Переход с read на write не поддерживается, обычно надо отпустить read, получить write и перепроверить условие",
+      "Fair режим поддерживает прямое повышение",
+      "writeLock захватится, если это тот же поток, независимо от удержания read"
+    ],
+    "answer": 1,
+    "explanation": "Можно понизить write до read, захватив read до отпускания write. В обратном направлении паттерн требует повторной проверки после разрыва защиты.",
+    "sources": [
+      {
+        "title": "Java 21 API · ReentrantReadWriteLock",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/ReentrantReadWriteLock.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-stamped",
+    "num": "23.15",
+    "block": "concurrency",
+    "topic": "Блокировки и условия",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что делать, если StampedLock.validate не подтвердил optimistic read пары полей?",
+    "options": [
+      "Вернуть первое поле из старого чтения и перечитать только второе",
+      "Считать stamp валидным, если поля primitive",
+      "Перечитать оба поля под read lock или повторить корректно построенный optimistic read",
+      "Попытаться безусловно unlockRead по optimistic stamp"
+    ],
+    "answer": 2,
+    "explanation": "Оптимистическая ветка собирает снимок в локальные значения и подтверждает, что после выдачи штампа не было захвата write lock. При неудаче частичный снимок отбрасывается.",
+    "sources": [
+      {
+        "title": "Java 21 API · StampedLock",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/locks/StampedLock.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-interrupt",
+    "num": "23.16",
+    "block": "concurrency",
+    "topic": "Отмена",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Метод поймал InterruptedException, не может пробросить его по контракту и прекращает работу. Как сохранить сигнал для вызывающего кода?",
+    "options": [
+      "Вызвать Thread.interrupted() перед возвратом",
+      "Создать новый InterruptedException без throw",
+      "Вызвать Thread.stop() для текущего потока",
+      "Вызвать Thread.currentThread().interrupt() перед возвратом"
+    ],
+    "answer": 3,
+    "explanation": "Многие блокирующие методы очищают флаг при InterruptedException. Thread.interrupted читает и очищает статус, interrupt выставляет его.",
+    "sources": [
+      {
+        "title": "Java 21 API · Thread",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-future-cancel",
+    "num": "23.17",
+    "block": "concurrency",
+    "topic": "Отмена",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Гарантирует ли future.cancel(true), что уже выполняющийся код остановлен к моменту возврата?",
+    "options": [
+      "Нет, параметр разрешает попытку прервать выполняющий поток, если он известен реализации",
+      "Да, JVM принудительно завершает поток",
+      "Да, но только когда Future уже завершён",
+      "Да, это контракт любой реализации CompletableFuture"
+    ],
+    "answer": 0,
+    "explanation": "Отмена и реальное завершение работы — разные вещи. Задача должна реагировать на прерывание или иной сигнал, а внешние эффекты оцениваются отдельно.",
+    "sources": [
+      {
+        "title": "Java 21 API · Future",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Future.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-cas-loop",
+    "num": "23.18",
+    "block": "concurrency",
+    "topic": "Атомарные операции",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Как обновить AtomicInteger по формуле от текущего значения при конкурентных писателях?",
+    "options": [
+      "Один раз выполнить get, затем set вычисленного значения",
+      "Использовать updateAndGet с функцией без побочных эффектов или корректный CAS-цикл",
+      "Синхронизировать вычисление только у одного писателя",
+      "Использовать volatile локальную переменную"
+    ],
+    "answer": 1,
+    "explanation": "Операция обновления может повторно вызвать переданную функцию после конфликта. Побочный эффект внутри неё может выполниться больше одного раза.",
+    "sources": [
+      {
+        "title": "Java 21 API · AtomicInteger",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicInteger.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-aba",
+    "num": "23.19",
+    "block": "concurrency",
+    "topic": "Атомарные операции",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как отличить неизменившуюся ссылку A от цикла A → B → A в CAS-структуре?",
+    "options": [
+      "Проверять только AtomicReference.get дважды подряд",
+      "Заменить сравнение ссылок на equals",
+      "Сравнивать ссылку вместе с меняющейся версией, например через AtomicStampedReference",
+      "Использовать AtomicInteger для хранения identityHashCode"
+    ],
+    "answer": 2,
+    "explanation": "CAS по одной ссылке не замечает промежуточные замены. Версия работает, пока различает значимые обновления, включая угрозу повторного использования значения.",
+    "sources": [
+      {
+        "title": "Java 21 API · AtomicStampedReference",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/AtomicStampedReference.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-longadder",
+    "num": "23.20",
+    "block": "concurrency",
+    "topic": "Атомарные операции",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Подходит ли LongAdder.sum как точное условие «это ровно тысячный запрос» при конкурентных инкрементах?",
+    "options": [
+      "Да, sum линеаризуем как AtomicLong.get",
+      "Да, но только до первого sumThenReset",
+      "Да, если LongAdder хранится в final-поле",
+      "Нет, sum не является атомарным снимком"
+    ],
+    "answer": 3,
+    "explanation": "LongAdder снижает конкуренцию обновлений для статистики. Для выдачи уникального порядкового номера подходит атомарная операция инкремента с возвращаемым значением.",
+    "sources": [
+      {
+        "title": "Java 21 API · LongAdder",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/atomic/LongAdder.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-varhandle",
+    "num": "23.21",
+    "block": "concurrency",
+    "topic": "Атомарные операции",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какая пара режимов VarHandle даёт направленное упорядочивание публикации, когда потребитель прочитал значение, записанное производителем?",
+    "options": [
+      "setRelease и getAcquire",
+      "set и get без режима упорядочивания",
+      "setOpaque и getOpaque для всего предшествующего состояния",
+      "getAcquire у производителя и setRelease после чтения у потребителя"
+    ],
+    "answer": 0,
+    "explanation": "Release упорядочивает предшествующие действия писателя, acquire — последующие действия читателя. Plain и opaque предоставляют более слабые свойства.",
+    "sources": [
+      {
+        "title": "Java 21 API · VarHandle",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/invoke/VarHandle.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-pool-queue",
+    "num": "23.22",
+    "block": "concurrency",
+    "topic": "Executors",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "В ThreadPoolExecutor corePoolSize=4, maximumPoolSize=32 и практически неограниченная очередь. Почему при большой нагрузке пул обычно остаётся на четырёх потоках?",
+    "options": [
+      "maximumPoolSize применяется только к виртуальным потокам",
+      "После достижения core он сначала ставит задачи в очередь, а выше core растёт при невозможности постановки",
+      "Любая очередь отключает corePoolSize",
+      "Пул растёт до maximum только после shutdown"
+    ],
+    "answer": 1,
+    "explanation": "Модель пула связывает размеры потоков, ёмкость очереди и реакцию на перегрузку. Большая очередь может накопить задержку до отказа.",
+    "sources": [
+      {
+        "title": "Java 21 API · ThreadPoolExecutor",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-rejection",
+    "num": "23.23",
+    "block": "concurrency",
+    "topic": "Executors",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что делает CallerRunsPolicy, когда ограниченный ThreadPoolExecutor насыщен и ещё не закрыт?",
+    "options": [
+      "Переносит задачу в отдельный аварийный пул",
+      "Немедленно выбрасывает RejectedExecutionException",
+      "Выполняет отвергнутую задачу в потоке вызывающего execute",
+      "Создаёт виртуальный поток с наследованием контекста"
+    ],
+    "answer": 2,
+    "explanation": "Работа на вызывающем потоке замедляет отправителя, но меняет его задержку и контекст выполнения. При остановленном executor политика отбрасывает задачу.",
+    "sources": [
+      {
+        "title": "Java 21 API · ThreadPoolExecutor.CallerRunsPolicy",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.CallerRunsPolicy.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-shutdown",
+    "num": "23.24",
+    "block": "concurrency",
+    "topic": "Executors",
+    "type": "recall",
+    "level": "senior",
+    "question": "Что отличает shutdown от shutdownNow у ExecutorService?",
+    "answer_text": "shutdown перестаёт принимать новые задачи и даёт завершиться принятым, shutdownNow пытается остановить активные и возвращает ожидающие",
+    "explanation": "Ни один вызов сам по себе не гарантирует мгновенного завершения. awaitTermination позволяет ожидать в рамках заданного бюджета.",
+    "sources": [
+      {
+        "title": "Java 21 API · ExecutorService",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-future-get",
+    "num": "23.25",
+    "block": "concurrency",
+    "topic": "Executors",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему запись в обычное поле до submit видна задаче, а результат задачи можно безопасно читать после её успешного Future.get?",
+    "options": [
+      "Контракт ExecutorService связывает действия до отправки с задачей и её действия с получением через Future.get",
+      "Каждый Future.get выполняет полную перезапись общих полей",
+      "Гарантия действует только если поля volatile",
+      "ExecutorService всегда работает на отправляющем потоке"
+    ],
+    "answer": 0,
+    "explanation": "Механизм передачи работы устанавливает memory consistency effects, даже если сами данные не volatile. Последующие конкурентные изменения требуют отдельного протокола.",
+    "sources": [
+      {
+        "title": "Java 21 API · ExecutorService",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-schedule",
+    "num": "23.26",
+    "block": "concurrency",
+    "topic": "Executors",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В какой схеме новое выполнение периодической задачи планируется через заданный интервал после завершения предыдущего?",
+    "options": [
+      "scheduleAtFixedRate",
+      "scheduleWithFixedDelay",
+      "submit с Callable",
+      "execute с prestartCoreThread"
+    ],
+    "answer": 1,
+    "explanation": "Fixed delay отсчитывается после завершения. Fixed rate ориентируется на плановые моменты; опоздавшие запуски одной периодической задачи не выполняются одновременно.",
+    "sources": [
+      {
+        "title": "Java 21 API · ScheduledExecutorService",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ScheduledExecutorService.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-forkjoin",
+    "num": "23.27",
+    "block": "concurrency",
+    "topic": "Executors",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В общем ForkJoinPool много длительных блокирующих HTTP-вызовов. Почему независимые CPU-задачи в этом пуле могут тормозить?",
+    "options": [
+      "Pool временно меняет семантику всех volatile-полей",
+      "Общий пул запрещает CPU-вычисления параллельно с I/O",
+      "Рабочие потоки могут простаивать на I/O, а компенсация произвольной блокировки не гарантируется",
+      "I/O-вызов удерживает глобальный монитор JVM до завершения"
+    ],
+    "answer": 2,
+    "explanation": "Разнеси CPU и блокирующую нагрузку по подходящим исполнителям. Для блокировок под контролем ForkJoinPool существует ManagedBlocker.",
+    "sources": [
+      {
+        "title": "Java 21 API · ForkJoinPool",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ForkJoinPool.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-compose",
+    "num": "23.28",
+    "block": "concurrency",
+    "topic": "CompletableFuture",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Функция loadDetails возвращает CompletableFuture<Details>. Чем связать её с этапом получения User, чтобы итогом был CompletableFuture<Details>?",
+    "options": [
+      "thenApply",
+      "thenAccept",
+      "whenComplete",
+      "thenCompose"
+    ],
+    "answer": 3,
+    "explanation": "thenCompose разворачивает возвращённый этап. thenApply здесь даёт вложенный Future, а thenAccept работает с Consumer.",
+    "sources": [
+      {
+        "title": "Java 21 API · CompletionStage",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletionStage.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-non-async",
+    "num": "23.29",
+    "block": "concurrency",
+    "topic": "CompletableFuture",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Длинный callback через thenApply может удержать поток, завершающий предыдущий CompletableFuture. Что выбрать для явного выполнения на своём пуле?",
+    "options": [
+      "thenApplyAsync с явным Executor",
+      "thenApply без Executor и пометить метод synchronized",
+      "join перед thenApply на том же потоке",
+      "thenApplyAsync без Executor всегда использует пользовательский пул из предыдущего этапа"
+    ],
+    "answer": 0,
+    "explanation": "Не-async continuation может выполняться потоком завершения или другим потоком, участвующим в завершении. Явный executor фиксирует, куда передана работа.",
+    "sources": [
+      {
+        "title": "Java 21 API · CompletableFuture",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-combine",
+    "num": "23.30",
+    "block": "concurrency",
+    "topic": "CompletableFuture",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Уже запущены независимые future для цен и остатков. Как сформировать результат после успешного завершения обеих?",
+    "options": [
+      "thenCompose при игнорировании второго future",
+      "thenCombine с функцией двух аргументов",
+      "applyToEither, принимающий первый результат",
+      "whenComplete на первой future без чтения второй"
+    ],
+    "answer": 1,
+    "explanation": "thenCombine запускает функцию после нормального завершения обоих этапов. Для альтернативных исходов отдельно задай обработку исключений.",
+    "sources": [
+      {
+        "title": "Java 21 API · CompletionStage",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletionStage.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-allof-result",
+    "num": "23.31",
+    "block": "concurrency",
+    "topic": "CompletableFuture",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var a = CompletableFuture.completedFuture(3);",
+        "var b = CompletableFuture.completedFuture(5);",
+        "System.out.println(CompletableFuture.allOf(a, b).join() + \" \" + a.join() + \" \" + b.join());"
+      ]
+    },
+    "options": [
+      "[3, 5] 3 5",
+      "3 3 5",
+      "null 3 5",
+      "true 3 5"
+    ],
+    "answer": 2,
+    "expect": {
+      "stdout": "null 3 5"
+    },
+    "explanation": "allOf возвращает CompletableFuture<Void>. Значения отдельных этапов считываются из самих future.",
+    "sources": [
+      {
+        "title": "Java 21 API · CompletableFuture",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-timeout-stage",
+    "num": "23.32",
+    "block": "concurrency",
+    "topic": "CompletableFuture",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Что важно знать про future.orTimeout(200, MILLISECONDS) для уже начатого I/O?",
+    "options": [
+      "Он создаёт новый независимый Future, исходный не затрагивается",
+      "Он гарантированно прерывает выполняющий I/O поток",
+      "Он настраивает socket read timeout нижележащего соединения",
+      "Он может завершить этот future с TimeoutException, а судьба I/O управляется отдельно"
+    ],
+    "answer": 3,
+    "explanation": "orTimeout возвращает тот же CompletableFuture. Контракт завершения future не отменяет внешнюю операцию автоматически.",
+    "sources": [
+      {
+        "title": "Java 21 API · CompletableFuture",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletableFuture.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-exception-path",
+    "num": "23.33",
+    "block": "concurrency",
+    "topic": "CompletableFuture",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какой метод позволяет преобразовать и успешное значение, и ошибку в общий объект результата?",
+    "options": [
+      "handle",
+      "thenApply",
+      "exceptionally",
+      "thenRun"
+    ],
+    "answer": 0,
+    "explanation": "handle получает результат и Throwable одного этапа. exceptionally восстанавливает только ветку ошибки, whenComplete подходит для наблюдения за исходом.",
+    "sources": [
+      {
+        "title": "Java 21 API · CompletionStage",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CompletionStage.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-map-compute",
+    "num": "23.34",
+    "block": "concurrency",
+    "topic": "ConcurrentHashMap",
+    "type": "mcq",
+    "level": "senior",
+    "core": true,
+    "question": "Два потока проверяют get(key)==null, затем создают объект и делают put(key, value). Как объединить проверку и вычисление для одного ключа?",
+    "options": [
+      "Сделать ссылку на карту volatile",
+      "Использовать computeIfAbsent с короткой функцией и определить, допустимы ли повторные вычисления при null, ошибке или удалении",
+      "Вместо get вызвать containsKey, остальное оставить",
+      "Сделать функцию создания synchronized на объекте, который она создаёт"
+    ],
+    "answer": 1,
+    "explanation": "Вызов computeIfAbsent атомарен по контракту. Возврат null не устанавливает значение, исключение оставляет маппинг неустановленным.",
+    "sources": [
+      {
+        "title": "Java 21 API · ConcurrentHashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-map-snapshot",
+    "num": "23.35",
+    "block": "concurrency",
+    "topic": "ConcurrentHashMap",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Можно ли по итерации ConcurrentHashMap под конкурирующими обновлениями получить точный моментальный снимок всех записей?",
+    "options": [
+      "Да, итератор делает копию при создании",
+      "Да, пока не меняется size()",
+      "Нет, итератор слабосогласованный и может видеть записи из разных моментов",
+      "Да, обход блокирует все обновления"
+    ],
+    "answer": 2,
+    "explanation": "Обход рассчитан на одновременные изменения, но снимок для инварианта требует отдельного протокола.",
+    "sources": [
+      {
+        "title": "Java 21 API · ConcurrentHashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-map-value",
+    "num": "23.36",
+    "block": "concurrency",
+    "topic": "ConcurrentHashMap",
+    "type": "recall",
+    "level": "senior",
+    "question": "В ConcurrentHashMap<String, ArrayList<String>> несколько потоков вызывают computeIfAbsent(key, k -> new ArrayList<>()).add(v). В чём дефект?",
+    "answer_text": "Добавления в общий ArrayList происходят вне атомарного обновления карты",
+    "explanation": "Карта безопасно управляет ссылками на значения. Используй потокобезопасные значения либо обновляй неизменяемый снимок списка внутри атомарной операции по ключу.",
+    "sources": [
+      {
+        "title": "Java 21 API · ConcurrentHashMap",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ConcurrentHashMap.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-queue-publish",
+    "num": "23.37",
+    "block": "concurrency",
+    "topic": "Координация",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Продюсер заполняет объект, делает put в BlockingQueue, больше его не меняет, потребитель получает тот же элемент через take. Что гарантирует очередь?",
+    "options": [
+      "Действия продюсера до помещения элемента видимы после его извлечения у потребителя",
+      "Потребитель обязан заново заполнить поля объекта",
+      "Гарантия действует только на финальные поля",
+      "Видимость приходит только после следующего put"
+    ],
+    "answer": 0,
+    "explanation": "Memory consistency effect относится к конкретному переданному элементу. После отправки лучше передать владение или использовать неизменяемые данные.",
+    "sources": [
+      {
+        "title": "Java 21 API · BlockingQueue",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/BlockingQueue.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-latch",
+    "num": "23.38",
+    "block": "concurrency",
+    "topic": "Координация",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Подходит ли один CountDownLatch для синхронизации участников в каждом из многих раундов?",
+    "options": [
+      "Да, первый вызов await сбрасывает счётчик",
+      "Нет, при нуле latch остаётся открытым; для повторных раундов нужен другой примитив или новый latch",
+      "Да, счётчик автоматически восстанавливается после последнего await",
+      "Да, countDown увеличивает счётчик в следующем раунде"
+    ],
+    "answer": 1,
+    "explanation": "CountDownLatch одноразовый. Барьер повторных фаз можно выразить через CyclicBarrier или Phaser, выбирая семантику нужного протокола.",
+    "sources": [
+      {
+        "title": "Java 21 API · CountDownLatch",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-virtual-io",
+    "num": "23.39",
+    "block": "concurrency",
+    "topic": "Project Loom",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Почему переход с platform threads на virtual threads помогает при множестве ожидающих JDBC-запросов, но сам по себе не увеличивает пропускную способность БД?",
+    "answer_text": "Может снизиться стоимость ожидания на стороне JVM, а количество физических соединений и ресурсы БД остаются ограниченными",
+    "explanation": "Virtual threads полезны для блокирующего I/O при большой конкуренции. CPU-bound задачи ограничены вычислительной ёмкостью. Лимит ресурса задавай отдельно.",
+    "sources": [
+      {
+        "title": "JEP 444 · Virtual Threads",
+        "url": "https://openjdk.org/jeps/444"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-virtual-output",
+    "num": "23.40",
+    "block": "concurrency",
+    "topic": "Project Loom",
+    "type": "output",
+    "level": "senior",
+    "question": "Что напечатает код на Java 21?",
+    "code": {
+      "lang": "java",
+      "text": [
+        "var t = Thread.ofVirtual().start(() -> System.out.println(Thread.currentThread().isVirtual()));",
+        "t.join();"
+      ]
+    },
+    "options": [
+      "false",
+      "null",
+      "Ошибка компиляции: Thread.ofVirtual появился в Java 25",
+      "true"
+    ],
+    "answer": 3,
+    "expect": {
+      "stdout": "true"
+    },
+    "explanation": "Thread.ofVirtual стабилен в Java 21. join ждёт завершения запускаемого потока; строку печатает сам виртуальный поток.",
+    "sources": [
+      {
+        "title": "Java 21 API · Thread",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-virtual-limit",
+    "num": "23.41",
+    "block": "concurrency",
+    "topic": "Project Loom",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На virtual thread выполняется каждый запрос. Сторонний API допускает максимум 20 одновременных вызовов. Где закрепить ограничение?",
+    "options": [
+      "Ограничить вызовы отдельным Semaphore на 20 разрешений и освобождать разрешение при выходе",
+      "Создать пул из 20 переиспользуемых виртуальных потоков и считать его единственным способом",
+      "Установить приоритет каждому virtual thread",
+      "Создать ThreadLocal счётчик на каждый поток"
+    ],
+    "answer": 0,
+    "explanation": "Лимит параллельного доступа относится к ресурсу. Обращение к счётчику на каждом потоке отдельно не измеряет глобальную конкуренцию.",
+    "sources": [
+      {
+        "title": "Java 21 API · Semaphore",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Semaphore.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-pinning",
+    "num": "23.42",
+    "block": "concurrency",
+    "topic": "Project Loom",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В коде виртуальный поток блокируется внутри synchronized. Что изменилось между Java 21 и 25 в отношении carrier thread?",
+    "options": [
+      "В Java 25 synchronized перестал взаимно исключать потоки",
+      "На Java 21 монитор может удерживать carrier при блокировке, с JDK 24 это ограничение для synchronized устранено JEP 491",
+      "В Java 25 исчезли все возможные причины pinning",
+      "На Java 21 synchronized никогда не вызывал pinning"
+    ],
+    "answer": 1,
+    "explanation": "Изменение касается возможности размонтировать virtual thread, а не правил исключения доступа. Native-стек всё ещё может ограничивать размонтирование.",
+    "sources": [
+      {
+        "title": "JEP 491 · Synchronize Virtual Threads without Pinning",
+        "url": "https://openjdk.org/jeps/491"
+      }
+    ],
+    "java_version": "21/25",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-threadlocal",
+    "num": "23.43",
+    "block": "concurrency",
+    "topic": "Project Loom",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Почему хранение тяжёлого Resource в ThreadLocal по одному на каждый virtual thread опасно при сотнях тысяч задач?",
+    "options": [
+      "Virtual threads запрещают вызов ThreadLocal.set",
+      "Все virtual threads совместно используют один ThreadLocal контекст carrier",
+      "Число потоков на задачу велико, экземпляры на поток могут исчерпать память или внешний ресурс",
+      "ThreadLocal автоматически освобождает ресурс сразу после каждого get"
+    ],
+    "answer": 2,
+    "explanation": "Virtual threads поддерживают ThreadLocal. Для ограниченных ресурсов используй явное управление временем жизни и пул ресурса вместо размещения по экземпляру на поток.",
+    "sources": [
+      {
+        "title": "JEP 444 · Virtual Threads",
+        "url": "https://openjdk.org/jeps/444"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-scoped",
+    "num": "23.44",
+    "block": "concurrency",
+    "topic": "Project Loom",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В Java 25 нужно передать неизменяемый контекст пользователя вниз по стеку на один вызов. Чем типичный ScopedValue отличается от ThreadLocal?",
+    "options": [
+      "Значение автоматически доступно во всех уже запущенных executor-задачах",
+      "Привязка глобальна для всей JVM после первого where",
+      "Потребитель обязан вызвать remove, чтобы восстановить родителя",
+      "Привязка действует в динамической области where(...).run/call и восстанавливается при выходе"
+    ],
+    "answer": 3,
+    "explanation": "ScopedValue финальный с JDK 25. Вложенная область может создать новую привязку. Неизменяемость передаваемого объекта обеспечивает сам пользователь API.",
+    "sources": [
+      {
+        "title": "Java 25 API · ScopedValue",
+        "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/ScopedValue.html"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-structured-25",
+    "num": "23.45",
+    "block": "concurrency",
+    "topic": "Project Loom",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На Java 25 с включённым preview нужно запустить две связанные подзадачи и обработать их как одну операцию. Что определяет стратегию завершения и объединения в StructuredTaskScope?",
+    "options": [
+      "Joiner, используемый при открытии scope, и join владельца",
+      "Параметр keepAliveTime у ThreadPoolExecutor",
+      "Флаг volatile у возвращаемых значений",
+      "Порядок вызовов Thread.sleep перед fork"
+    ],
+    "answer": 0,
+    "explanation": "Scope задаёт ограниченное время жизни форков. Joiner выражает политику успешного завершения и отмены; API в Java 25 находится в preview.",
+    "sources": [
+      {
+        "title": "Java 25 API · StructuredTaskScope",
+        "url": "https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/StructuredTaskScope.html"
+      }
+    ],
+    "java_version": "25",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-structured-21",
+    "num": "23.46",
+    "block": "concurrency",
+    "topic": "Project Loom",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как в preview Java 21 выразить «обе подзадачи должны быть успешны, при первом сбое отменить оставшуюся работу»?",
+    "options": [
+      "Через StructuredTaskScope.open с Joiner из Java 25",
+      "Через StructuredTaskScope.ShutdownOnFailure, fork, join и throwIfFailed в общей области",
+      "Через обычный allOf, которое автоматически прерывает соседей",
+      "Через Thread.join без проверки исходов"
+    ],
+    "answer": 1,
+    "explanation": "В Java 21 ShutdownOnFailure инициирует shutdown при сбое. Отмена кооперативна. Пример из Java 25 с open и Joiner имеет другой API.",
+    "sources": [
+      {
+        "title": "JEP 453 · Structured Concurrency (Preview)",
+        "url": "https://openjdk.org/jeps/453"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-flow-demand",
+    "num": "23.47",
+    "block": "concurrency",
+    "topic": "Flow и backpressure",
+    "type": "recall",
+    "level": "senior",
+    "core": true,
+    "question": "Подписчик Flow способен обрабатывать лишь ограниченную партию и хочет управлять доставкой. Как задать спрос?",
+    "answer_text": "В onSubscribe сохранить Subscription, запрашивать положительное число через request(n) и пополнять спрос по мере обработки",
+    "explanation": "request разрешает производителю передать до указанного числа следующих элементов с учётом накопленного спроса. При прекращении интереса подписку можно отменить.",
+    "sources": [
+      {
+        "title": "Java 21 API · Flow.Subscription",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Flow.Subscription.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-flow-terminal",
+    "num": "23.48",
+    "block": "concurrency",
+    "topic": "Flow и backpressure",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какие сигналы завершения отличает Flow.Subscriber?",
+    "options": [
+      "onNext(null) для успеха и onComplete для любого Throwable",
+      "onSubscribe(null) для обоих исходов",
+      "onError, за которым всегда следует onComplete",
+      "onComplete для нормального окончания и onError для ошибки, после терминального сигнала новых элементов нет"
+    ],
+    "answer": 3,
+    "explanation": "Подписка имеет не более одного терминального сигнала. Ошибку и нормальное завершение нужно обрабатывать отдельно.",
+    "sources": [
+      {
+        "title": "Java 21 API · Flow.Subscriber",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Flow.Subscriber.html"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-invariant-snapshot",
+    "num": "23.49",
+    "block": "concurrency",
+    "topic": "JMM",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два volatile-поля min и max обновляются по очереди. Читатель должен получать согласованный диапазон после каждого изменения. Как выразить инвариант?",
+    "core": true,
+    "options": [
+      "Оставить два volatile-поля и прочитать их в обратном порядке",
+      "Публиковать одну volatile-ссылку на неизменяемый диапазон и читать её ровно один раз для пары.",
+      "Использовать два AtomicInteger и по отдельности вызвать get",
+      "Добавить final к ссылке на объект, внутри которого меняются поля"
+    ],
+    "answer": 1,
+    "explanation": "Две отдельные операции чтения могут наблюдать разные версии состояния. Если писатели зависят от предыдущего снимка, обновление нуждается в CAS или общей блокировке.",
+    "sources": [
+      {
+        "title": "JLS 21 §17.4.5 · Happens-before",
+        "url": "https://docs.oracle.com/javase/specs/jls/se21/html/jls-17.html#jls-17.4.5"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-pooled-context",
+    "num": "23.50",
+    "block": "concurrency",
+    "topic": "Executors",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Fixed thread pool обрабатывает запросы разных пользователей. Обработчик кладёт контекст в ThreadLocal. Где убрать его после завершения запроса?",
+    "options": [
+      "После submit в потоке, который отправил задачу",
+      "При завершении работы процесса",
+      "В finally того же потока, который установил контекст, или восстановить прежнюю привязку при вложенном вызове.",
+      "Пула достаточно: он удаляет ThreadLocal после каждой задачи"
+    ],
+    "answer": 2,
+    "explanation": "ThreadLocal хранит значение для потока, а pool переиспользует потоки. Без очистки следующий запрос может получить старый контекст.",
+    "sources": [
+      {
+        "title": "Java 21 API · ThreadLocal.remove",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ThreadLocal.html#remove()"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-virtual-per-task",
+    "num": "23.51",
+    "block": "concurrency",
+    "topic": "Project Loom",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сервер уже ограничивает доступ к БД пулом соединений. Какой JDK 21 executor запустит каждую принятую блокирующую задачу в новом virtual thread?",
+    "core": true,
+    "options": [
+      "Executors.newCachedThreadPool() в стандартной конфигурации",
+      "Executors.newWorkStealingPool()",
+      "Executors.newFixedThreadPool() с большим размером",
+      "Executors.newVirtualThreadPerTaskExecutor()"
+    ],
+    "answer": 3,
+    "explanation": "Executor создаёт виртуальный поток на задачу. Параллелизм вызовов ограничивают на границе ресурса. Жизненный цикл executor связывай с владельцем задач.",
+    "sources": [
+      {
+        "title": "Java 21 API · Executors",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Executors.html#newVirtualThreadPerTaskExecutor()"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "concurrency-executor-close",
+    "num": "23.52",
+    "block": "concurrency",
+    "topic": "Executors",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как поведёт себя выход из try-with-resources с ExecutorService на Java 21, если ещё есть принятые задачи и поток закрытия не прерывается?",
+    "options": [
+      "Инициирует orderly shutdown и ожидает завершения задач.",
+      "Возвращается сразу без shutdown",
+      "Отменяет все задачи независимо от прерывания",
+      "Закрывает только задачу, созданную последней в try"
+    ],
+    "answer": 0,
+    "explanation": "close ждёт завершения всего executor. При прерывании ожидания он пытается остановить задачи как shutdownNow, продолжает ждать и восстанавливает статус прерывания к возврату.",
+    "sources": [
+      {
+        "title": "Java 21 API · ExecutorService.close",
+        "url": "https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ExecutorService.html#close()"
+      }
+    ],
+    "java_version": "21",
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]
