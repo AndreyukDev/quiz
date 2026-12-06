@@ -1,0 +1,689 @@
+[
+  {
+    "id": "sd-capacity-scope",
+    "num": "25.1",
+    "block": "sd-capacity",
+    "topic": "Требования",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Какие требования нужно выяснить в первую очередь при проектировании сервиса бронирования мест?",
+    "core": true,
+    "options": [
+      "Кто и когда бронирует, что считается успехом, допустима ли потеря брони и что должно случиться при двух запросах на одно место",
+      "Количество реплик API, размер пула и тип балансировщика",
+      "Точное число шардов, механизм межрегионального failover и размер кэша",
+      "Формат JSON-ответа, версия HTTP и схема партиционирования событий"
+    ],
+    "answer": 0,
+    "explanation": "Сначала зафиксируй пользовательские сценарии, инварианты и ожидаемое поведение при сбое. Масштаб и выбор компонентов можно обосновать после этих требований.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-invariant",
+    "num": "25.2",
+    "block": "sd-capacity",
+    "topic": "Требования",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Как сформулировать инвариант для последнего свободного места, если брони могут отменяться?",
+    "core": true,
+    "options": [
+      "Каждый запрос бронирования завершается с HTTP 200",
+      "У одного места в любой момент не более одной активной брони",
+      "В системе навсегда хранится не более одной записи брони на место",
+      "За сутки число попыток бронирования не превышает число мест"
+    ],
+    "answer": 1,
+    "explanation": "Инвариант действует при конкуренции и сбоях. История может содержать несколько завершённых броней на одно место. Требование ограничивает именно активные брони.",
+    "sources": [
+      {
+        "title": "Google SRE · Data Integrity",
+        "url": "https://sre.google/sre-book/data-integrity/"
+      },
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-slo-sli",
+    "num": "25.3",
+    "block": "sd-capacity",
+    "topic": "SLI и SLO",
+    "type": "mcq",
+    "level": "senior",
+    "question": "По контракту успешная выдача билета означает, что билет сохранён и клиент получил подтверждение за 300 мс. Как задать SLI и SLO?",
+    "core": true,
+    "options": [
+      "SLI — 99,9% за 30 дней. SLO — фактически измеренная доля",
+      "SLI — среднее время ответа среди HTTP 200. SLO — не более 300 мс за 30 дней",
+      "SLI — доля корректных запросов, завершившихся указанным образом. SLO — минимум 99,9% таких запросов за 30 дней",
+      "SLI — доля доступных реплик API. SLO — 99,9% реплик онлайн"
+    ],
+    "answer": 2,
+    "explanation": "SLI измеряет результат, который видит пользователь. SLO задаёт порог и окно для этого измерения. Таймауты и ответы без выполненной операции не должны попадать в числитель.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Implementing SLOs",
+        "url": "https://sre.google/workbook/implementing-slos/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-slo-boundary",
+    "num": "25.4",
+    "block": "sd-capacity",
+    "topic": "SLI и SLO",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сервер завершил бронь успешно, но шлюз вернул клиенту таймаут. Где измерять SLI пользовательского успеха?",
+    "options": [
+      "По HTTP-статусам приложения, исключая из выборки всё, что оборвал шлюз",
+      "По числу успешных коммитов в БД на число SQL-запросов",
+      "По числу живых реплик, поскольку приложение завершило бронь",
+      "На внешней границе сервиса, учитывая запросы с таймаутом и коррелируя с фактом сохранения брони"
+    ],
+    "answer": 3,
+    "explanation": "Метрика внутри приложения пропустит часть пользовательских отказов. В точке измерения нужно видеть клиентский ответ, а при необходимости подтвердить выполненный бизнес-эффект отдельным наблюдением.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Implementing SLOs",
+        "url": "https://sre.google/workbook/implementing-slos/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-async-slo",
+    "num": "25.5",
+    "block": "sd-capacity",
+    "topic": "SLI и SLO",
+    "type": "recall",
+    "level": "senior",
+    "question": "API сразу принимает запрос экспорта с HTTP 202. Пользователю обещан готовый файл в течение двух минут. Как проверить обещание?",
+    "answer_text": "Отдельно измерить приём запросов и долю принятых экспортов, чей файл стал доступен не позднее двух минут с момента приёма.",
+    "explanation": "Для SLI готовности возьми когорту принятых задач с истёкшим окном наблюдения. Зависшие и потерянные экспорты входят в знаменатель. Быстрый HTTP 202 ничего не говорит о готовности файла.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Implementing SLOs",
+        "url": "https://sre.google/workbook/implementing-slos/"
+      },
+      {
+        "title": "AWS Builders’ Library · Avoiding insurmountable queue backlogs",
+        "url": "https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-error-budget",
+    "num": "25.6",
+    "block": "sd-capacity",
+    "topic": "SLI и SLO",
+    "type": "mcq",
+    "level": "senior",
+    "question": "За окно поступило 40 000 корректных запросов. SLO требует хотя бы 99,9% хороших результатов, а 32 уже признаны плохими. Сколько плохих результатов допускает это окно и сколько бюджета осталось?",
+    "core": true,
+    "options": [
+      "400 всего, осталось 368",
+      "40 всего, осталось 8",
+      "40 всего, осталось 32",
+      "4 всего, бюджет уже превышен на 28"
+    ],
+    "answer": 1,
+    "explanation": "Доля допустимых плохих результатов равна 0,1%. При фиксированном числе запросов это 40 событий. После 32 плохих осталось 8. Для скользящего окна бюджет меняется по мере смены состава запросов.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Implementing SLOs",
+        "url": "https://sre.google/workbook/implementing-slos/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-peak-qps",
+    "num": "25.7",
+    "block": "sd-capacity",
+    "topic": "Профиль нагрузки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сервис получает 8,64 млн запросов за сутки. В загруженную минуту приходит 36 000 запросов. Какой средний QPS за сутки и за эту минуту?",
+    "core": true,
+    "options": [
+      "100 и 100 QPS",
+      "360 и 600 QPS",
+      "100 и 600 QPS",
+      "600 и 36 000 QPS"
+    ],
+    "answer": 2,
+    "explanation": "8 640 000 ÷ 86 400 даёт 100 QPS, 36 000 ÷ 60 — 600 QPS. Более короткие всплески внутри минуты могут быть выше. Для нагрузки нужно указать окно усреднения.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      },
+      {
+        "title": "AWS Well-Architected · Load test your workload",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/perf_process_culture_load_test.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-peak-mix",
+    "num": "25.8",
+    "block": "sd-capacity",
+    "topic": "Профиль нагрузки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В среднем сервис принимает 600 RPS, 10% операций пишут в БД. На промо-акции измерены 1 200 RPS, из них 35% записей. Какую скорость записи брать для расчёта этого пика?",
+    "options": [
+      "120 операций, потому что доля записи за день равна 10%",
+      "210 операций, применив долю пика к среднему потоку",
+      "60 операций, потому что средний поток стабильнее",
+      "420 бизнес-операций записи в секунду до учёта числа обращений к БД"
+    ],
+    "answer": 3,
+    "explanation": "Используй профиль того окна, для которого считаешь ёмкость. 1 200 × 0,35 = 420. Одно бизнес-действие может выполнить несколько SQL-запросов, их считай отдельно.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      },
+      {
+        "title": "Google SRE · Handling Overload",
+        "url": "https://sre.google/sre-book/handling-overload/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-fanout-load",
+    "num": "25.9",
+    "block": "sd-capacity",
+    "topic": "Путь запроса",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На входе 900 запросов в секунду. 70% выдаёт кэш, каждый промах делает два запроса в один downstream. Повторов нет. Каков средний поток в downstream при таком профиле?",
+    "options": [
+      "540 запросов в секунду",
+      "270 запросов в секунду",
+      "1 260 запросов в секунду",
+      "1 800 запросов в секунду"
+    ],
+    "answer": 0,
+    "explanation": "Промахов 900 × 0,30 = 270 в секунду. Каждый даёт два запроса, значит downstream получает 540. При падении hit rate поток нужно пересчитать.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      },
+      {
+        "title": "Google SRE · Addressing Cascading Failures",
+        "url": "https://sre.google/sre-book/addressing-cascading-failures/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-latency-vs-throughput",
+    "num": "25.10",
+    "block": "sd-capacity",
+    "topic": "Задержка и пропускная способность",
+    "type": "mcq",
+    "level": "senior",
+    "question": "После сокращения обработки одного запроса с 200 до 100 мс стенд продолжает выдавать 300 завершений в секунду. Генератор предлагает 500, а downstream достигает лимита 300. Почему результат возможен?",
+    "core": true,
+    "options": [
+      "Сокращение задержки обязано удвоить пропускную способность всей цепочки",
+      "Задержка улучшилась, а пропускная способность ограничена downstream",
+      "300 завершений в секунду означают, что генератор послал только 300 запросов",
+      "Если лимит downstream 300, сокращение задержки одного запроса невозможно"
+    ],
+    "answer": 1,
+    "explanation": "Задержка описывает время одного запроса, пропускная способность — скорость завершения работы. Сопоставь предложенный и завершённый поток, ошибки и очередь, чтобы определить узкое место.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      },
+      {
+        "title": "Google SRE · Handling Overload",
+        "url": "https://sre.google/sre-book/handling-overload/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-percentiles",
+    "num": "25.11",
+    "block": "sd-capacity",
+    "topic": "Задержка и пропускная способность",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Для поиска p99 за сутки доступны p99 по каждой минуте и счётчики гистограмм с одинаковыми границами. Как оценить суточный p99?",
+    "options": [
+      "Усреднить минутные p99 с весом по числу запросов",
+      "Взять максимальный минутный p99 как значение суточного p99",
+      "Сложить счётчики соответствующих корзин и вычислить квантиль из общей гистограммы",
+      "Вычислить p99 от списка минутных p99"
+    ],
+    "answer": 2,
+    "explanation": "Квантиль вычисляют по общему распределению. Минутные p99 теряют сведения о распределении внутри окон. Точность оценки по гистограмме зависит от границ корзин.",
+    "sources": [
+      {
+        "title": "Prometheus · Histograms and summaries",
+        "url": "https://prometheus.io/docs/practices/histograms/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-fanout-tail",
+    "num": "25.12",
+    "block": "sd-capacity",
+    "topic": "Задержка и пропускная способность",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Один запрос ждёт все 20 параллельных вызовов. Каждый независимо укладывается в 100 мс в 99% случаев, накладными расходами пренебрегаем. Какова вероятность, что хотя бы один выйдет за 100 мс?",
+    "options": [
+      "Ровно 1%",
+      "Ровно 20%",
+      "Примерно 82%",
+      "Примерно 18%"
+    ],
+    "answer": 3,
+    "explanation": "Все 20 укладываются с вероятностью 0,99 в степени 20, примерно 81,8%. Дополнение даёт примерно 18,2%. Для реальных вызовов общие ресурсы могут нарушать независимость.",
+    "sources": [
+      {
+        "title": "Dean and Barroso · The Tail at Scale",
+        "url": "https://research.google/pubs/the-tail-at-scale/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-little-law",
+    "num": "25.13",
+    "block": "sd-capacity",
+    "topic": "Конкуренция и очереди",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В стабильном режиме API завершает в среднем 1 200 запросов в секунду. Запрос проводит в системе в среднем 200 мс, включая очередь. Сколько запросов в среднем внутри системы?",
+    "options": [
+      "240",
+      "6",
+      "1 400",
+      "240 000"
+    ],
+    "answer": 0,
+    "explanation": "По закону Литтла L = λW. Время в секундах равно 0,2, поэтому 1 200 × 0,2 = 240. Это среднее число запросов в заданных границах системы, включая очередь.",
+    "sources": [
+      {
+        "title": "John D. C. Little · A Proof for the Queuing Formula L = λW",
+        "url": "https://bpb-us-e1.wpmucdn.com/sites.mit.edu/dist/9/2055/files/2020/05/ContentServer.pdf"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-little-law-tail",
+    "num": "25.14",
+    "block": "sd-capacity",
+    "topic": "Конкуренция и очереди",
+    "type": "recall",
+    "level": "senior",
+    "question": "Почему нельзя взять пиковый QPS на входе, умножить на p99 эндпоинта и объявить результат требуемым размером пула БД?",
+    "answer_text": "Закон Литтла связывает средние величины в одинаковых границах. Для пула нужны поток операций, занимающих соединения, и среднее время удержания соединения. Пики и запас проверяют отдельно.",
+    "explanation": "Эндпоинт может ждать в других очередях, а часть запросов обходит БД. Даже среднее число занятых соединений не определяет запас для хвостов и всплесков.",
+    "sources": [
+      {
+        "title": "John D. C. Little · A Proof for the Queuing Formula L = λW",
+        "url": "https://bpb-us-e1.wpmucdn.com/sites.mit.edu/dist/9/2055/files/2020/05/ContentServer.pdf"
+      },
+      {
+        "title": "AWS Well-Architected · Load test your workload",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/perf_process_culture_load_test.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-burst-backlog",
+    "num": "25.15",
+    "block": "sd-capacity",
+    "topic": "Конкуренция и очереди",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Очередь пуста. На 20 секунд в неё поступает 900 задач/с, потребитель стабильно выполняет 600 задач/с. После всплеска приходит 300 задач/с. Потерь и повторов нет. Какой хвост накопится и за сколько он уйдёт?",
+    "options": [
+      "18 000 задач и 60 секунд",
+      "6 000 задач и 10 секунд",
+      "6 000 задач и 20 секунд",
+      "12 000 задач и 40 секунд"
+    ],
+    "answer": 2,
+    "explanation": "Во время всплеска очередь растёт на 300 задач/с. После всплеска свободны только 600 − 300 = 300 задач/с, поэтому 6 000 задач уйдут за 20 секунд.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library · Avoiding insurmountable queue backlogs",
+        "url": "https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-storage",
+    "num": "25.16",
+    "block": "sd-capacity",
+    "topic": "Объём и трафик",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сервис сохраняет 200 записей в секунду, каждая занимает 2 кБ. Хранение — 30 суток, всего три полные копии. Сколько места займут записи суммарно во всех трёх копиях? Считай 1 кБ = 1 000 байт, 1 ТБ = 10¹² байт, без индексов и сжатия.",
+    "core": true,
+    "options": [
+      "Примерно 1,04 ТБ",
+      "Примерно 2,07 ТБ",
+      "Примерно 31,10 ТБ",
+      "Примерно 3,11 ТБ"
+    ],
+    "answer": 3,
+    "explanation": "Основные данные занимают 200 × 2 000 × 86 400 × 30 байт, примерно 1,04 ТБ. Три копии дают 3,11 ТБ. Индексы, журнал и резервные копии добавляют отдельными строками.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      },
+      {
+        "title": "AWS Well-Architected · Cost optimization",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/cost-optimization.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-egress",
+    "num": "25.17",
+    "block": "sd-capacity",
+    "topic": "Объём и трафик",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На пике сервис отдаёт 600 ответов в секунду, каждый по 20 кБ. Какой исходящий трафик нужен под полезную нагрузку без накладных расходов? Используй десятичные единицы.",
+    "options": [
+      "12 МБ/с, или 96 Мбит/с",
+      "12 МБ/с, или 12 Мбит/с",
+      "96 МБ/с, или 12 Мбит/с",
+      "0,6 МБ/с, или 4,8 Мбит/с"
+    ],
+    "answer": 0,
+    "explanation": "600 × 20 000 = 12 000 000 байт/с. В одном байте восемь бит. Для реального канала учти заголовки, всплески, сжатие и сопутствующий трафик.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      },
+      {
+        "title": "AWS Well-Architected · Cost optimization",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/cost-optimization.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-skew",
+    "num": "25.18",
+    "block": "sd-capacity",
+    "topic": "Запас мощности",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Четыре шарда выдерживают до 400 запросов в секунду каждый. Общий пик 1 200, но 40% запросов идут в один шард. Что покажет эта оценка?",
+    "options": [
+      "На каждый шард приходится 300 QPS, запас везде 100",
+      "Горячему шарду нужен поток 480 QPS, он перегружен при достаточной суммарной ёмкости",
+      "Горячий шард выдержит 480 QPS, пока остальные суммарно недогружены",
+      "Холодные шарды перегружены, а горячий остаётся ниже 400 QPS"
+    ],
+    "answer": 1,
+    "explanation": "1 200 × 0,40 = 480. Суммарный запас доступен только той нагрузке, которую можно перенаправить. Проверь распределение ключей и границы перераспределения.",
+    "sources": [
+      {
+        "title": "Google SRE · Handling Overload",
+        "url": "https://sre.google/sre-book/handling-overload/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-headroom",
+    "num": "25.19",
+    "block": "sd-capacity",
+    "topic": "Запас мощности",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Тест показал 170 RPS на реплику при нужном p99. На пике требуется 600 RPS плюс запас 25% от пика даже после потери одной реплики. Масштабирование линейное, трафик равномерный, общих узких мест нет. Сколько реплик минимум?",
+    "core": true,
+    "options": [
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "answer": 2,
+    "explanation": "Нужно 600 × 1,25 = 750 RPS после отказа. Четыре реплики дадут 680, пять дадут 850. Разворачиваем шесть реплик. После потери одной останутся пять с суммарной ёмкостью 850 RPS.",
+    "sources": [
+      {
+        "title": "AWS Well-Architected · Load test your workload",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/perf_process_culture_load_test.html"
+      },
+      {
+        "title": "Google SRE · Addressing Cascading Failures",
+        "url": "https://sre.google/sre-book/addressing-cascading-failures/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-load-test",
+    "num": "25.20",
+    "block": "sd-capacity",
+    "topic": "Запас мощности",
+    "type": "recall",
+    "level": "senior",
+    "question": "Команда заявляет «один инстанс тянет 1 000 RPS». Какие условия должны быть у этой цифры, чтобы использовать её для расчёта?",
+    "core": true,
+    "answer_text": "Нужны профиль запросов, тестовые данные, состояние кэша, целевые p99 и ошибки, предложенный и завершённый поток, состояние зависимостей и длительность замера.",
+    "explanation": "Без этих условий легко принять цифру насыщения за допустимую ёмкость. Проверь прогретый режим и короткий пик отдельно. Для расчёта выбирай предельную нагрузку, при которой выполняются SLO.",
+    "sources": [
+      {
+        "title": "AWS Well-Architected · Load test your workload",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/perf_process_culture_load_test.html"
+      },
+      {
+        "title": "Google SRE · Handling Overload",
+        "url": "https://sre.google/sre-book/handling-overload/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-cost-line-items",
+    "num": "25.21",
+    "block": "sd-capacity",
+    "topic": "Стоимость и рост",
+    "type": "recall",
+    "level": "senior",
+    "question": "Команда сравнивает две схемы хранения по цене одного ГБ основной копии. Какие статьи добавишь для сопоставимого расчёта?",
+    "answer_text": "Посчитаю вычисления и запросы, все копии и резервное хранение, трафик репликации и выдачи, срок хранения и стоимость операций сопровождения, если она различается.",
+    "explanation": "Один и тот же логический объём может стоить по-разному из-за операций и переноса данных. Сравнивай варианты при одинаковых гарантиях и явно выписанных допущениях.",
+    "sources": [
+      {
+        "title": "AWS Well-Architected · Cost optimization",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/cost-optimization.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-cost-at-scale",
+    "num": "25.22",
+    "block": "sd-capacity",
+    "topic": "Стоимость и рост",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Два варианта выполняют один SLO. У A расходы 250 у. е. в месяц плюс 0,10 за миллион операций, у B — 50 плюс 0,50. Какой дешевле при 100 млн операций в месяц и при росте до 1 млрд?",
+    "options": [
+      "При 100 млн — A, при 1 млрд — B",
+      "При 100 млн — B, при 1 млрд — A",
+      "В обоих случаях — B",
+      "В обоих случаях — A"
+    ],
+    "answer": 1,
+    "explanation": "При 100 млн A стоит 260, B — 100. При 1 млрд A стоит 350, B — 550. Порог равенства — 500 млн. Сравнивай фиксированную и переменную части в одинаковых единицах.",
+    "sources": [
+      {
+        "title": "AWS Well-Architected · Cost optimization",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/cost-optimization.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-bottleneck-tenfold",
+    "num": "25.23",
+    "block": "sd-capacity",
+    "topic": "Стоимость и рост",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В планируемый пик приходит 3 000 запросов/с. Каждый вызывает ровно два чтения из БД. API выдерживает 4 500 запросов/с, БД — 4 000 чтений/с при целевой задержке. Что следует из оценки?",
+    "options": [
+      "Первым делом увеличиваем API до 6 000 запросов/с, потому что БД хватает 4 000",
+      "БД выдержит пик, поскольку на входе сервиса только 3 000 запросов/с",
+      "БД требуется 6 000 чтений/с. Сначала меняем запрос или путь чтения и перепроверяем БД",
+      "Ограничения можно сложить и считать ёмкость равной 8 500 запросов/с"
+    ],
+    "answer": 2,
+    "explanation": "Пересчитай нагрузку для каждого ресурса в его единицах. При заданном fan-out БД достигнет предела при входных 2 000 запросов/с. После оптимизации сравни p99 и новое узкое место под тем же трафиком.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      },
+      {
+        "title": "AWS Well-Architected · Load test your workload",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/perf_process_culture_load_test.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-capacity-review-reservation",
+    "num": "25.24",
+    "block": "sd-capacity",
+    "topic": "Сквозной кейс",
+    "type": "recall",
+    "level": "senior",
+    "question": "Для бронирования последнего места обещают p99 ≤ 300 мс и десятикратный рост трафика. Что запросишь у команды до согласования архитектуры?",
+    "answer_text": "Зафиксирую инвариант активной брони и критерий клиентского успеха с окном измерения. Запрошу пиковый профиль чтений и записей, число обращений к БД, объём и срок хранения. Посчитаю ёмкость и стоимость сейчас и при росте, проверю p99 и инвариант на нагрузочном тесте, в том числе при потере реплики.",
+    "explanation": "Сначала определи, что сохраняется при конкуренции и что увидит пользователь. Затем оцени нагрузку на каждой границе и обозначь ограничивающий ресурс. Явные допущения позволяют обновить расчёт после измерений.",
+    "sources": [
+      {
+        "title": "Google SRE Workbook · Non-Abstract Large System Design",
+        "url": "https://sre.google/workbook/non-abstract-design/"
+      },
+      {
+        "title": "Google SRE Workbook · Implementing SLOs",
+        "url": "https://sre.google/workbook/implementing-slos/"
+      },
+      {
+        "title": "AWS Well-Architected · Load test your workload",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/performance-efficiency-pillar/perf_process_culture_load_test.html"
+      },
+      {
+        "title": "AWS Well-Architected · Cost optimization",
+        "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/cost-optimization.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]
