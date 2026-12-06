@@ -23,5 +23,6 @@
   {"id": "java-networking", "title": "Сеть и HTTP", "icon": "🌐", "direction": "java", "order": 22, "complete": true},
   {"id": "concurrency", "title": "Многопоточность", "icon": "🧵", "direction": "java", "order": 23, "complete": true},
   {"id": "jvm-gc", "title": "JVM, GC и диагностика", "icon": "⚙️", "direction": "java", "order": 24, "complete": true},
-  {"id": "sd-capacity", "title": "Требования и расчёт нагрузки", "icon": "📐", "direction": "system-design", "order": 25, "complete": true}
+  {"id": "sd-capacity", "title": "Требования и расчёт нагрузки", "icon": "📐", "direction": "system-design", "order": 25, "complete": true},
+  {"id": "sd-boundaries-api", "title": "Границы системы и API", "icon": "🔗", "direction": "system-design", "order": 26, "complete": true}
 ]
