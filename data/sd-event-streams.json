@@ -1,7 +1,7 @@
 [
   {
     "id": "sd-event-streams-queue-vs-pubsub",
-    "num": "30.1",
+    "num": "31.1",
     "block": "sd-event-streams",
     "topic": "Модели доставки",
     "type": "mcq",
@@ -33,7 +33,7 @@
   },
   {
     "id": "sd-event-streams-retained-log",
-    "num": "30.2",
+    "num": "31.2",
     "block": "sd-event-streams",
     "topic": "Модели доставки",
     "type": "mcq",
@@ -65,7 +65,7 @@
   },
   {
     "id": "sd-event-streams-at-most-once",
-    "num": "30.3",
+    "num": "31.3",
     "block": "sd-event-streams",
     "topic": "Модели доставки",
     "type": "mcq",
@@ -92,7 +92,7 @@
   },
   {
     "id": "sd-event-streams-at-least-once",
-    "num": "30.4",
+    "num": "31.4",
     "block": "sd-event-streams",
     "topic": "Модели доставки",
     "type": "mcq",
@@ -124,7 +124,7 @@
   },
   {
     "id": "sd-event-streams-visibility-expiry",
-    "num": "30.5",
+    "num": "31.5",
     "block": "sd-event-streams",
     "topic": "Модели доставки",
     "type": "mcq",
@@ -151,7 +151,7 @@
   },
   {
     "id": "sd-event-streams-partition-order",
-    "num": "30.6",
+    "num": "31.6",
     "block": "sd-event-streams",
     "topic": "Порядок",
     "type": "mcq",
@@ -183,7 +183,7 @@
   },
   {
     "id": "sd-event-streams-parallel-completion",
-    "num": "30.7",
+    "num": "31.7",
     "block": "sd-event-streams",
     "topic": "Порядок",
     "type": "mcq",
@@ -214,7 +214,7 @@
   },
   {
     "id": "sd-event-streams-offset-gap",
-    "num": "30.8",
+    "num": "31.8",
     "block": "sd-event-streams",
     "topic": "Порядок",
     "type": "mcq",
@@ -242,7 +242,7 @@
   },
   {
     "id": "sd-event-streams-retry-order",
-    "num": "30.9",
+    "num": "31.9",
     "block": "sd-event-streams",
     "topic": "Порядок",
     "type": "recall",
@@ -267,7 +267,7 @@
   },
   {
     "id": "sd-event-streams-poison-message",
-    "num": "30.10",
+    "num": "31.10",
     "block": "sd-event-streams",
     "topic": "Ретраи и DLQ",
     "type": "mcq",
@@ -299,7 +299,7 @@
   },
   {
     "id": "sd-event-streams-dlq-durability",
-    "num": "30.11",
+    "num": "31.11",
     "block": "sd-event-streams",
     "topic": "Ретраи и DLQ",
     "type": "mcq",
@@ -330,7 +330,7 @@
   },
   {
     "id": "sd-event-streams-dlq-redrive",
-    "num": "30.12",
+    "num": "31.12",
     "block": "sd-event-streams",
     "topic": "Ретраи и DLQ",
     "type": "recall",
@@ -359,7 +359,7 @@
   },
   {
     "id": "sd-event-streams-retry-isolate",
-    "num": "30.13",
+    "num": "31.13",
     "block": "sd-event-streams",
     "topic": "Ретраи и DLQ",
     "type": "mcq",
@@ -390,7 +390,7 @@
   },
   {
     "id": "sd-event-streams-retention-replay",
-    "num": "30.14",
+    "num": "31.14",
     "block": "sd-event-streams",
     "topic": "Replay и восстановление",
     "type": "mcq",
@@ -422,7 +422,7 @@
   },
   {
     "id": "sd-event-streams-replay-side-effects",
-    "num": "30.15",
+    "num": "31.15",
     "block": "sd-event-streams",
     "topic": "Replay и восстановление",
     "type": "recall",
@@ -447,7 +447,7 @@
   },
   {
     "id": "sd-event-streams-replay-live",
-    "num": "30.16",
+    "num": "31.16",
     "block": "sd-event-streams",
     "topic": "Replay и восстановление",
     "type": "mcq",
@@ -478,7 +478,7 @@
   },
   {
     "id": "sd-event-streams-checkpoint-scope",
-    "num": "30.17",
+    "num": "31.17",
     "block": "sd-event-streams",
     "topic": "Exactly-once",
     "type": "mcq",
@@ -509,7 +509,7 @@
   },
   {
     "id": "sd-event-streams-kafka-transaction-scope",
-    "num": "30.18",
+    "num": "31.18",
     "block": "sd-event-streams",
     "topic": "Exactly-once",
     "type": "mcq",
@@ -537,7 +537,7 @@
   },
   {
     "id": "sd-event-streams-exactly-once-http",
-    "num": "30.19",
+    "num": "31.19",
     "block": "sd-event-streams",
     "topic": "Exactly-once",
     "type": "mcq",
@@ -569,7 +569,7 @@
   },
   {
     "id": "sd-event-streams-sink-commit",
-    "num": "30.20",
+    "num": "31.20",
     "block": "sd-event-streams",
     "topic": "Exactly-once",
     "type": "recall",
@@ -594,7 +594,7 @@
   },
   {
     "id": "sd-event-streams-bounded-buffer",
-    "num": "30.21",
+    "num": "31.21",
     "block": "sd-event-streams",
     "topic": "Backpressure",
     "type": "mcq",
@@ -626,7 +626,7 @@
   },
   {
     "id": "sd-event-streams-demand",
-    "num": "30.22",
+    "num": "31.22",
     "block": "sd-event-streams",
     "topic": "Backpressure",
     "type": "mcq",
@@ -653,7 +653,7 @@
   },
   {
     "id": "sd-event-streams-lag-age",
-    "num": "30.23",
+    "num": "31.23",
     "block": "sd-event-streams",
     "topic": "Backpressure",
     "type": "mcq",
@@ -680,7 +680,7 @@
   },
   {
     "id": "sd-event-streams-pause-budget",
-    "num": "30.24",
+    "num": "31.24",
     "block": "sd-event-streams",
     "topic": "Backpressure",
     "type": "recall",
@@ -705,7 +705,7 @@
   },
   {
     "id": "sd-event-streams-event-time",
-    "num": "30.25",
+    "num": "31.25",
     "block": "sd-event-streams",
     "topic": "Окна и время",
     "type": "mcq",
@@ -733,7 +733,7 @@
   },
   {
     "id": "sd-event-streams-watermark-meaning",
-    "num": "30.26",
+    "num": "31.26",
     "block": "sd-event-streams",
     "topic": "Окна и время",
     "type": "mcq",
@@ -760,7 +760,7 @@
   },
   {
     "id": "sd-event-streams-watermark-minimum",
-    "num": "30.27",
+    "num": "31.27",
     "block": "sd-event-streams",
     "topic": "Окна и время",
     "type": "mcq",
@@ -787,7 +787,7 @@
   },
   {
     "id": "sd-event-streams-allowed-lateness",
-    "num": "30.28",
+    "num": "31.28",
     "block": "sd-event-streams",
     "topic": "Окна и время",
     "type": "mcq",
@@ -814,7 +814,7 @@
   },
   {
     "id": "sd-event-streams-late-aggregate",
-    "num": "30.29",
+    "num": "31.29",
     "block": "sd-event-streams",
     "topic": "Окна и время",
     "type": "mcq",
@@ -841,7 +841,7 @@
   },
   {
     "id": "sd-event-streams-late-after-cleanup",
-    "num": "30.31",
+    "num": "31.31",
     "block": "sd-event-streams",
     "topic": "Окна и время",
     "type": "mcq",
@@ -873,7 +873,7 @@
   },
   {
     "id": "sd-event-streams-exactly-once-cost",
-    "num": "30.32",
+    "num": "31.32",
     "block": "sd-event-streams",
     "topic": "Гарантии и стоимость",
     "type": "mcq",
@@ -905,7 +905,7 @@
   },
   {
     "id": "sd-event-streams-case-order-stream",
-    "num": "30.30",
+    "num": "31.30",
     "block": "sd-event-streams",
     "topic": "Сквозной кейс",
     "type": "recall",

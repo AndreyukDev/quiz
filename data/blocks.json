@@ -1,32 +1,242 @@
 [
-  {"id": "java-primitives", "title": "Примитивы и числа", "icon": "🔢", "direction": "java", "order": 1, "complete": true},
-  {"id": "java-boxing", "title": "Автоупаковка", "icon": "📦", "direction": "java", "order": 2, "complete": true},
-  {"id": "java-strings", "title": "Строки и regex", "icon": "🔤", "direction": "java", "order": 3, "complete": true},
-  {"id": "java-equals", "title": "==, equals и hashCode", "icon": "⚖️", "direction": "java", "order": 4, "complete": true},
-  {"id": "java-compare", "title": "Comparable и Comparator", "icon": "↕️", "direction": "java", "order": 5, "complete": true},
-  {"id": "java-oop", "title": "Классы и наследование", "icon": "🧬", "direction": "java", "order": 6, "complete": true},
-  {"id": "java-enum", "title": "Enum", "icon": "🏷️", "direction": "java", "order": 7, "complete": true},
-  {"id": "java-exceptions", "title": "Исключения", "icon": "⚠️", "direction": "java", "order": 8, "complete": true},
-  {"id": "java-class", "title": "Class и instanceof", "icon": "🔍", "direction": "java", "order": 9, "complete": true},
-  {"id": "java-generics", "title": "Generics", "icon": "🧩", "direction": "java", "order": 10, "complete": true},
-  {"id": "java-collections", "title": "Коллекции", "icon": "🗂️", "direction": "java", "order": 11, "complete": true},
-  {"id": "java-streams", "title": "Stream API, Optional и лямбды", "icon": "🌊", "direction": "java", "order": 12, "complete": true},
-  {"id": "java-modern", "title": "Современная Java", "icon": "✨", "direction": "java", "order": 13, "complete": true},
-  {"id": "sd-idempotency", "title": "Идемпотентность и ретраи", "icon": "🔁", "direction": "system-design", "order": 14, "complete": true},
-  {"id": "gitlab-ci", "title": "GitLab CI", "icon": "⚙️", "direction": "git-gitlab", "order": 15, "complete": true},
-  {"id": "gitlab-mr-review", "title": "Ревью MR", "icon": "🔍", "direction": "git-gitlab", "order": 16, "complete": true},
-  {"id": "git", "title": "Git", "icon": "🌿", "direction": "git-gitlab", "order": 17, "complete": true},
-  {"id": "java-time", "title": "Дата и время", "icon": "🕒", "direction": "java", "order": 18, "complete": true},
-  {"id": "java-io-nio", "title": "I/O и NIO", "icon": "📁", "direction": "java", "order": 19, "complete": true},
-  {"id": "java-reflection", "title": "Reflection и аннотации", "icon": "🪞", "direction": "java", "order": 20, "complete": true},
-  {"id": "java-modules", "title": "Модули и упаковка", "icon": "🧩", "direction": "java", "order": 21, "complete": true},
-  {"id": "java-networking", "title": "Сеть и HTTP", "icon": "🌐", "direction": "java", "order": 22, "complete": true},
-  {"id": "concurrency", "title": "Многопоточность", "icon": "🧵", "direction": "java", "order": 23, "complete": true},
-  {"id": "jvm-gc", "title": "JVM, GC и диагностика", "icon": "⚙️", "direction": "java", "order": 24, "complete": true},
-  {"id": "sd-capacity", "title": "Требования и расчёт нагрузки", "icon": "📐", "direction": "system-design", "order": 25, "complete": true},
-  {"id": "sd-boundaries-api", "title": "Границы системы и API", "icon": "🔗", "direction": "system-design", "order": 26, "complete": true},
-  {"id": "sd-storage-models", "title": "Модели данных и хранилища", "icon": "🗄️", "direction": "system-design", "order": 27, "complete": true},
-  {"id": "sd-sharding", "title": "Шардирование и масштабирование данных", "icon": "🧩", "direction": "system-design", "order": 28, "complete": true},
-  {"id": "sd-replication", "title": "Репликация, консистентность и координация", "icon": "🔄", "direction": "system-design", "order": 29, "complete": true},
-  {"id": "sd-event-streams", "title": "Очереди, события и обработка потоков", "icon": "📨", "direction": "system-design", "order": 30, "complete": true}
+  {
+    "id": "java-primitives",
+    "title": "Примитивы и числа",
+    "icon": "🔢",
+    "direction": "java",
+    "order": 1,
+    "complete": true
+  },
+  {
+    "id": "java-boxing",
+    "title": "Автоупаковка",
+    "icon": "📦",
+    "direction": "java",
+    "order": 2,
+    "complete": true
+  },
+  {
+    "id": "java-strings",
+    "title": "Строки и regex",
+    "icon": "🔤",
+    "direction": "java",
+    "order": 3,
+    "complete": true
+  },
+  {
+    "id": "java-equals",
+    "title": "==, equals и hashCode",
+    "icon": "⚖️",
+    "direction": "java",
+    "order": 4,
+    "complete": true
+  },
+  {
+    "id": "java-compare",
+    "title": "Comparable и Comparator",
+    "icon": "↕️",
+    "direction": "java",
+    "order": 5,
+    "complete": true
+  },
+  {
+    "id": "java-oop",
+    "title": "Классы и наследование",
+    "icon": "🧬",
+    "direction": "java",
+    "order": 6,
+    "complete": true
+  },
+  {
+    "id": "java-enum",
+    "title": "Enum",
+    "icon": "🏷️",
+    "direction": "java",
+    "order": 7,
+    "complete": true
+  },
+  {
+    "id": "java-exceptions",
+    "title": "Исключения",
+    "icon": "⚠️",
+    "direction": "java",
+    "order": 8,
+    "complete": true
+  },
+  {
+    "id": "java-class",
+    "title": "Class и instanceof",
+    "icon": "🔍",
+    "direction": "java",
+    "order": 9,
+    "complete": true
+  },
+  {
+    "id": "java-generics",
+    "title": "Generics",
+    "icon": "🧩",
+    "direction": "java",
+    "order": 10,
+    "complete": true
+  },
+  {
+    "id": "java-collections",
+    "title": "Коллекции",
+    "icon": "🗂️",
+    "direction": "java",
+    "order": 11,
+    "complete": true
+  },
+  {
+    "id": "java-streams",
+    "title": "Stream API, Optional и лямбды",
+    "icon": "🌊",
+    "direction": "java",
+    "order": 12,
+    "complete": true
+  },
+  {
+    "id": "java-modern",
+    "title": "Современная Java",
+    "icon": "✨",
+    "direction": "java",
+    "order": 13,
+    "complete": true
+  },
+  {
+    "id": "gitlab-ci",
+    "title": "GitLab CI",
+    "icon": "⚙️",
+    "direction": "git-gitlab",
+    "order": 15,
+    "complete": true
+  },
+  {
+    "id": "gitlab-mr-review",
+    "title": "Ревью MR",
+    "icon": "🔍",
+    "direction": "git-gitlab",
+    "order": 16,
+    "complete": true
+  },
+  {
+    "id": "git",
+    "title": "Git",
+    "icon": "🌿",
+    "direction": "git-gitlab",
+    "order": 17,
+    "complete": true
+  },
+  {
+    "id": "java-time",
+    "title": "Дата и время",
+    "icon": "🕒",
+    "direction": "java",
+    "order": 18,
+    "complete": true
+  },
+  {
+    "id": "java-io-nio",
+    "title": "I/O и NIO",
+    "icon": "📁",
+    "direction": "java",
+    "order": 19,
+    "complete": true
+  },
+  {
+    "id": "java-reflection",
+    "title": "Reflection и аннотации",
+    "icon": "🪞",
+    "direction": "java",
+    "order": 20,
+    "complete": true
+  },
+  {
+    "id": "java-modules",
+    "title": "Модули и упаковка",
+    "icon": "🧩",
+    "direction": "java",
+    "order": 21,
+    "complete": true
+  },
+  {
+    "id": "java-networking",
+    "title": "Сеть и HTTP",
+    "icon": "🌐",
+    "direction": "java",
+    "order": 22,
+    "complete": true
+  },
+  {
+    "id": "concurrency",
+    "title": "Многопоточность",
+    "icon": "🧵",
+    "direction": "java",
+    "order": 23,
+    "complete": true
+  },
+  {
+    "id": "jvm-gc",
+    "title": "JVM, GC и диагностика",
+    "icon": "⚙️",
+    "direction": "java",
+    "order": 24,
+    "complete": true
+  },
+  {
+    "id": "sd-capacity",
+    "title": "Требования и расчёт нагрузки",
+    "icon": "📐",
+    "direction": "system-design",
+    "order": 25,
+    "complete": true
+  },
+  {
+    "id": "sd-boundaries-api",
+    "title": "Границы системы и API",
+    "icon": "🔗",
+    "direction": "system-design",
+    "order": 26,
+    "complete": true
+  },
+  {
+    "id": "sd-storage-models",
+    "title": "Модели данных и хранилища",
+    "icon": "🗄️",
+    "direction": "system-design",
+    "order": 27,
+    "complete": true
+  },
+  {
+    "id": "sd-sharding",
+    "title": "Шардирование и масштабирование данных",
+    "icon": "🧩",
+    "direction": "system-design",
+    "order": 28,
+    "complete": true
+  },
+  {
+    "id": "sd-replication",
+    "title": "Репликация, консистентность и координация",
+    "icon": "🔄",
+    "direction": "system-design",
+    "order": 29,
+    "complete": true
+  },
+  {
+    "id": "sd-idempotency",
+    "title": "Идемпотентность и ретраи",
+    "icon": "🔁",
+    "direction": "system-design",
+    "order": 30,
+    "complete": true
+  },
+  {
+    "id": "sd-event-streams",
+    "title": "Очереди, события и обработка потоков",
+    "icon": "📨",
+    "direction": "system-design",
+    "order": 31,
+    "complete": true
+  }
 ]

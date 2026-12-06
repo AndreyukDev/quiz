@@ -1,7 +1,7 @@
 [
   {
     "id": "sd-idempotency-lost-response",
-    "num": "14.1",
+    "num": "30.1",
     "block": "sd-idempotency",
     "topic": "Неизвестный результат",
     "type": "mcq",
@@ -33,7 +33,7 @@
   },
   {
     "id": "sd-idempotency-intent",
-    "num": "14.2",
+    "num": "30.2",
     "block": "sd-idempotency",
     "topic": "Ключ операции",
     "type": "mcq",
@@ -61,7 +61,7 @@
   },
   {
     "id": "sd-idempotency-atomic-local",
-    "num": "14.3",
+    "num": "30.3",
     "block": "sd-idempotency",
     "topic": "Атомарность",
     "type": "mcq",
@@ -93,7 +93,7 @@
   },
   {
     "id": "sd-idempotency-external-unknown",
-    "num": "14.4",
+    "num": "30.4",
     "block": "sd-idempotency",
     "topic": "Внешний провайдер",
     "type": "recall",
@@ -123,7 +123,7 @@
   },
   {
     "id": "sd-idempotency-changed-amount",
-    "num": "14.5",
+    "num": "30.5",
     "block": "sd-idempotency",
     "topic": "Конфликт параметров",
     "type": "mcq",
@@ -154,7 +154,7 @@
   },
   {
     "id": "sd-idempotency-race",
-    "num": "14.6",
+    "num": "30.6",
     "block": "sd-idempotency",
     "topic": "Параллельные попытки",
     "type": "mcq",
@@ -193,7 +193,7 @@
   },
   {
     "id": "sd-idempotency-expiry",
-    "num": "14.7",
+    "num": "30.7",
     "block": "sd-idempotency",
     "topic": "Срок гарантии",
     "type": "mcq",
@@ -224,7 +224,7 @@
   },
   {
     "id": "sd-idempotency-effect-vs-response",
-    "num": "14.8",
+    "num": "30.8",
     "block": "sd-idempotency",
     "topic": "HTTP-семантика",
     "type": "mcq",
@@ -255,7 +255,7 @@
   },
   {
     "id": "sd-idempotency-key-scope",
-    "num": "14.9",
+    "num": "30.9",
     "block": "sd-idempotency",
     "topic": "Область ключа",
     "type": "mcq",
@@ -282,7 +282,7 @@
   },
   {
     "id": "sd-idempotency-retry-budget",
-    "num": "14.10",
+    "num": "30.10",
     "block": "sd-idempotency",
     "topic": "Политика повторов",
     "type": "recall",
@@ -303,7 +303,7 @@
   },
   {
     "id": "sd-idempotency-restart",
-    "num": "14.11",
+    "num": "30.11",
     "block": "sd-idempotency",
     "topic": "Восстановление ключа",
     "type": "mcq",
@@ -335,7 +335,7 @@
   },
   {
     "id": "sd-idempotency-retry-classification",
-    "num": "14.12",
+    "num": "30.12",
     "block": "sd-idempotency",
     "topic": "Классификация ошибок",
     "type": "recall",
@@ -365,7 +365,7 @@
   },
   {
     "id": "sd-idempotency-two-keys-one-booking",
-    "num": "14.13",
+    "num": "30.13",
     "block": "sd-idempotency",
     "topic": "Бизнес-уникальность",
     "type": "mcq",
@@ -401,7 +401,7 @@
   },
   {
     "id": "sd-idempotency-stuck-pending",
-    "num": "14.14",
+    "num": "30.14",
     "block": "sd-idempotency",
     "topic": "Зависшая попытка",
     "type": "recall",
@@ -430,7 +430,7 @@
   },
   {
     "id": "sd-idempotency-fencing",
-    "num": "14.15",
+    "num": "30.15",
     "block": "sd-idempotency",
     "topic": "Устаревший исполнитель",
     "type": "mcq",
@@ -465,7 +465,7 @@
   },
   {
     "id": "sd-idempotency-regional-race",
-    "num": "14.16",
+    "num": "30.16",
     "block": "sd-idempotency",
     "topic": "Ключ в двух регионах",
     "type": "mcq",
@@ -500,7 +500,7 @@
   },
   {
     "id": "sd-idempotency-expired-indeterminate",
-    "num": "14.17",
+    "num": "30.17",
     "block": "sd-idempotency",
     "topic": "Сверка после TTL",
     "type": "mcq",
@@ -531,7 +531,7 @@
   },
   {
     "id": "sd-idempotency-cached-error",
-    "num": "14.18",
+    "num": "30.18",
     "block": "sd-idempotency",
     "topic": "Повтор ответа об ошибке",
     "type": "mcq",
@@ -562,7 +562,7 @@
   },
   {
     "id": "sd-idempotency-two-notification-paths",
-    "num": "14.19",
+    "num": "30.19",
     "block": "sd-idempotency",
     "topic": "Один эффект из разных каналов",
     "type": "mcq",
@@ -597,7 +597,7 @@
   },
   {
     "id": "sd-idempotency-booking-case",
-    "num": "14.20",
+    "num": "30.20",
     "block": "sd-idempotency",
     "topic": "Сквозной кейс: бронирование",
     "type": "recall",
@@ -626,7 +626,7 @@
   },
   {
     "id": "sd-idempotency-commit-unknown",
-    "num": "14.21",
+    "num": "30.21",
     "block": "sd-idempotency",
     "topic": "Неизвестный результат",
     "type": "mcq",
@@ -662,7 +662,7 @@
   },
   {
     "id": "sd-idempotency-provider-no-guarantee",
-    "num": "14.22",
+    "num": "30.22",
     "block": "sd-idempotency",
     "topic": "Внешний провайдер",
     "type": "recall",
@@ -688,7 +688,7 @@
   },
   {
     "id": "sd-idempotency-retry-after-deadline",
-    "num": "14.23",
+    "num": "30.23",
     "block": "sd-idempotency",
     "topic": "Политика повторов",
     "type": "mcq",
@@ -720,7 +720,7 @@
   },
   {
     "id": "sd-idempotency-layer-amplification",
-    "num": "14.24",
+    "num": "30.24",
     "block": "sd-idempotency",
     "topic": "Политика повторов",
     "type": "mcq",
@@ -751,7 +751,7 @@
   },
   {
     "id": "sd-idempotency-shared-retry-budget",
-    "num": "14.25",
+    "num": "30.25",
     "block": "sd-idempotency",
     "topic": "Политика повторов",
     "type": "mcq",
@@ -782,7 +782,7 @@
   },
   {
     "id": "sd-idempotency-retention-window",
-    "num": "14.26",
+    "num": "30.26",
     "block": "sd-idempotency",
     "topic": "Срок гарантии",
     "type": "mcq",
@@ -813,7 +813,7 @@
   },
   {
     "id": "sd-idempotency-active-cleanup",
-    "num": "14.27",
+    "num": "30.27",
     "block": "sd-idempotency",
     "topic": "Срок гарантии",
     "type": "mcq",
@@ -844,7 +844,7 @@
   },
   {
     "id": "sd-idempotency-parameter-fingerprint",
-    "num": "14.28",
+    "num": "30.28",
     "block": "sd-idempotency",
     "topic": "Конфликт параметров",
     "type": "mcq",
@@ -875,7 +875,7 @@
   },
   {
     "id": "sd-idempotency-result-replay",
-    "num": "14.29",
+    "num": "30.29",
     "block": "sd-idempotency",
     "topic": "Возврат результата",
     "type": "mcq",
@@ -906,7 +906,7 @@
   },
   {
     "id": "sd-idempotency-competing-terminal",
-    "num": "14.30",
+    "num": "30.30",
     "block": "sd-idempotency",
     "topic": "Параллельные попытки",
     "type": "recall",
