@@ -1,0 +1,939 @@
+[
+  {
+    "id": "sd-event-streams-queue-vs-pubsub",
+    "num": "30.1",
+    "block": "sd-event-streams",
+    "topic": "Модели доставки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "На каждую оплаченную покупку нужен один исполнитель для упаковки. Бухгалтерия и аналитика должны получить свои копии сигнала о той же покупке. Как организовать доставку?",
+    "core": true,
+    "options": [
+      "Поместить упаковку, бухгалтерию и аналитику в одну конкурирующую группу",
+      "Создать одну очередь упаковки на каждого работника и публиковать туда покупку всем",
+      "Распределять упаковку между работниками одной очереди или группы, а бухгалтерии и аналитике дать независимые подписки",
+      "Пусть каждый из трёх сервисов ищет необработанные покупки по флагу упаковки"
+    ],
+    "answer": 2,
+    "explanation": "Конкурирующие работники делят поток задач. Независимые подписки имеют собственный прогресс. Гарантии обработки и повторной доставки задаются отдельно.",
+    "sources": [
+      {
+        "title": "Google Cloud Pub/Sub · Publisher–subscriber overview",
+        "url": "https://docs.cloud.google.com/pubsub/docs/pubsub-basics"
+      },
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-retained-log",
+    "num": "30.2",
+    "block": "sd-event-streams",
+    "topic": "Модели доставки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Команда строит проекцию сейчас, а через месяц хочет пересчитать её по тем же событиям. Какое свойство транспорта важно?",
+    "core": true,
+    "options": [
+      "События сохраняются на нужный срок независимо от подтверждения конкретной группой, а потребитель может начать с выбранной позиции",
+      "Событие удаляется после первого ACK, зато работники быстрее освобождают память",
+      "В очереди нет возможности повторной доставки одного события",
+      "Все потребители используют один offset, чтобы всегда шли синхронно"
+    ],
+    "answer": 0,
+    "explanation": "Хранимый журнал даёт независимый прогресс и replay в пределах доступной истории. Подтверждение прочтения в очереди, удаляющей сообщение, не сохраняет его для будущего пересчёта.",
+    "sources": [
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      },
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-at-most-once",
+    "num": "30.3",
+    "block": "sd-event-streams",
+    "topic": "Модели доставки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Воркер подтверждает сообщение до сохранения отчёта. Брокер удаляет подтверждённое сообщение и по контракту не отдаёт его снова. Воркер упал сразу после ACK. Какое окно образуется?",
+    "options": [
+      "Отчёт гарантированно будет обработан повторно",
+      "Брокер подтверждает запись в своей очереди, но ничего не знает о коммите отчёта в БД",
+      "После перезапуска запись появится, если брокер использует FIFO",
+      "Отчёт может не появиться, поскольку сообщение уже подтверждено"
+    ],
+    "answer": 3,
+    "explanation": "Подтверждение до эффекта снижает вероятность повторной обработки ценой возможной потери эффекта. Выбирай такую семантику только там, где потеря приемлема.",
+    "sources": [
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-at-least-once",
+    "num": "30.4",
+    "block": "sd-event-streams",
+    "topic": "Модели доставки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Воркер сохранил отчёт и упал до ACK. Брокер работает по at-least-once. Какой сценарий нужно выдержать?",
+    "core": true,
+    "options": [
+      "Брокер обязательно знает, что БД успела сохранить отчёт, и удаляет сообщение",
+      "То же сообщение может прийти снова, а сохранённый отчёт должен остаться единственным",
+      "Воркер всегда потеряет исходное сообщение без возможности повторной доставки",
+      "Брокер должен откатить внешний коммит перед повторной доставкой"
+    ],
+    "answer": 1,
+    "explanation": "Доставка и бизнес-эффект разделены сбоями. Подтверждай после устойчивого результата и делай повторный эффект безопасным. Устойчивое состояние обработчика нужно проверять при повторе.",
+    "sources": [
+      {
+        "title": "Amazon SQS · At-least-once delivery",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/standard-queues-at-least-once-delivery.html"
+      },
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-visibility-expiry",
+    "num": "30.5",
+    "block": "sd-event-streams",
+    "topic": "Модели доставки",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Сообщение взято из SQS на 30 секунд, работа занимает 45 секунд, исполнителя никто не останавливает. Что может произойти после 30-й секунды?",
+    "options": [
+      "SQS обязательно завершит процесс первого воркера",
+      "Сообщение исчезнет из очереди без ACK",
+      "Сообщение может получить другой воркер, пока первый ещё работает",
+      "Через 30 секунд очередь выдаст первому воркеру новый ID задачи без нового вызова"
+    ],
+    "answer": 2,
+    "explanation": "Истечение времени видимости разрешает новую доставку, но не останавливает первого воркера. Старый receipt handle после повторной выдачи может уже не удалить сообщение. Продление видимости снижает наложение, но обработчик всё равно обязан выдерживать дубли.",
+    "sources": [
+      {
+        "title": "Amazon SQS · Visibility timeout",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-partition-order",
+    "num": "30.6",
+    "block": "sd-event-streams",
+    "topic": "Порядок",
+    "type": "mcq",
+    "level": "senior",
+    "question": "По заказу есть события «создан», «оплачен», «отменён». В журнале гарантирован порядок внутри партиции. Как использовать гарантию для одного заказа?",
+    "core": true,
+    "options": [
+      "Маршрутизировать все события заказа в одну партицию по стабильному ключу и сохранять нужный порядок обработки",
+      "Разносить типы событий по разным партициям и полагаться на общий порядок доставки",
+      "Отправлять по случайной партиции, потому что журнал автоматически упорядочит разные партиции по времени",
+      "Делать отдельную consumer group на каждое состояние, чтобы гарантировать общий порядок завершения"
+    ],
+    "answer": 0,
+    "explanation": "Локальный порядок применим только к выбранной партиции и порядку попадания записей в журнал. Асинхронное выполнение либо независимые продюсеры требуют проверять доменные версии и порядок эффектов.",
+    "sources": [
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      },
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-parallel-completion",
+    "num": "30.7",
+    "block": "sd-event-streams",
+    "topic": "Порядок",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Воркер читает события заказа из одной партиции в порядке 10, 11. Обрабатывает их параллельно: запись результата 11 завершилась раньше 10. Что изменилось относительно порядка журнала?",
+    "options": [
+      "Порядок эффекта гарантирован брокером, раз poll вернул 10 перед 11",
+      "Порядок станет правильным при коммите максимального завершённого offset",
+      "Результат 11 отложится автоматически, пока запрос 10 не завершится в БД",
+      "Порядок фиксации эффектов уже может отличаться. Для строгого порядка сериализуй работу по ключу или проверяй версии переходов"
+    ],
+    "answer": 3,
+    "explanation": "Журнал упорядочивает записи. Планирование асинхронного обработчика и фиксация в другом хранилище управляются отдельно. Незавершённая работа может продолжиться после передачи партиции новому потребителю и повториться после восстановления. Для строгого порядка сериализуй обработку по ключу или проверяй версии.",
+    "sources": [
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      },
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-offset-gap",
+    "num": "30.8",
+    "block": "sd-event-streams",
+    "topic": "Порядок",
+    "type": "mcq",
+    "level": "senior",
+    "question": "У Kafka-потребителя есть записи с offset 10, 11 и 12. Завершились 10 и 12, запись 11 ещё выполняется. Какой максимальный offset безопасно зафиксировать, чтобы не потерять незавершённую работу?",
+    "core": true,
+    "options": [
+      "12",
+      "11",
+      "13",
+      "10"
+    ],
+    "answer": 1,
+    "explanation": "Commit offset — позиция следующего чтения. Максимальный безопасный commit здесь — 11, то есть завершён префикс только до записи 10. После восстановления снова прочитаются и 11, и 12; оба эффекта должны выдерживать повтор.",
+    "sources": [
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-retry-order",
+    "num": "30.9",
+    "block": "sd-event-streams",
+    "topic": "Порядок",
+    "type": "recall",
+    "level": "senior",
+    "question": "Событие `OrderCreated` временно не прошло. Следующее `OrderPaid` поступило из той же партиции. Команда предлагает отправить первое в отдельную retry-очередь и продолжить читать. Что проверить?",
+    "answer_text": "Проверь, допустима ли перестановка для заказа. Если нет, задержи обработку зависимых событий по ключу или сохраняй версии и жди пропущенный переход. Для других ключей можно продолжить, если реализация умеет сохранять прогресс без потери.",
+    "explanation": "Retry-очередь меняет время доставки. Без явной защиты `OrderPaid` может обогнать создание. Остановка всей партиции сохраняет простой порядок, но увеличивает блокировку на головном элементе.",
+    "sources": [
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      },
+      {
+        "title": "AWS Builders’ Library · Avoiding insurmountable queue backlogs",
+        "url": "https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-poison-message",
+    "num": "30.10",
+    "block": "sd-event-streams",
+    "topic": "Ретраи и DLQ",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Одно событие всегда падает на той же проверке схемы. Повтор без изменения кода или данных даёт ту же ошибку, очередь растёт. Что делать?",
+    "core": true,
+    "options": [
+      "Изолировать событие по правилам DLQ с причиной, остановить бесполезные повторы и завести разбор",
+      "Повторять без ограничения, пока случайно не изменится содержимое",
+      "Считать сообщение обработанным успешно и удалять всю диагностическую информацию",
+      "Пропустить событие и оставить только метрику, не сохранив payload и причину для разбора"
+    ],
+    "answer": 0,
+    "explanation": "Транзиентные и постоянные ошибки требуют разных действий. Невалидный payload без исправлений не станет валидным. DLQ сохраняет материал для ремонта и позволяет не держать весь поток на одной ошибке.",
+    "sources": [
+      {
+        "title": "Amazon SQS · Dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      },
+      {
+        "title": "AWS Builders’ Library · Avoiding insurmountable queue backlogs",
+        "url": "https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-dlq-durability",
+    "num": "30.11",
+    "block": "sd-event-streams",
+    "topic": "Ретраи и DLQ",
+    "type": "mcq",
+    "level": "senior",
+    "question": "У приложения есть ручная пересылка проблемных сообщений в DLQ. Оно подтверждает исходное сообщение, а затем пишет его копию в DLQ. Что сломается при падении между шагами?",
+    "options": [
+      "Сообщение будет гарантированно восстановлено из любого лога без отдельного контракта",
+      "Брокер автоматически откатит ACK, если следующий HTTP-вызов DLQ не дошёл",
+      "Появятся только дубли, потеря при таком порядке исключена",
+      "Сообщение может исчезнуть из исходной очереди и не попасть в диагностический поток"
+    ],
+    "answer": 3,
+    "explanation": "SQS предоставляет встроенные redrive-политики. В Kafka отдельной встроенной DLQ нет: приложение публикует проблемную запись в другой топик и само обеспечивает устойчивую запись до фиксации исходного offset. При раздельных шагах допускай дубли или используй поддерживаемую брокером атомарную фиксацию. Если диагностическая копия обязательна, ACK исходника делай после её устойчивого сохранения.",
+    "sources": [
+      {
+        "title": "Amazon SQS · Dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      },
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-dlq-redrive",
+    "num": "30.12",
+    "block": "sd-event-streams",
+    "topic": "Ретраи и DLQ",
+    "type": "recall",
+    "level": "senior",
+    "question": "После исправления десериализатора в DLQ лежит миллион событий. Как безопасно вернуть их в обработку?",
+    "answer_text": "Проверить исправление на малой выборке, ограничить скорость redrive, сохранить бизнес-идентификаторы и порядок там, где он нужен. Следить за ошибками, текущим трафиком и возрастом backlog. Остановить перелив при деградации.",
+    "explanation": "Массовый redrive добавляет трафик к живому потоку. Исправленный обработчик всё равно должен выдерживать повторный эффект и явную политику для устаревших событий.",
+    "sources": [
+      {
+        "title": "Amazon SQS · Configuring a DLQ redrive",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html"
+      },
+      {
+        "title": "Amazon SQS · Dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      },
+      {
+        "title": "AWS Builders’ Library · Avoiding insurmountable queue backlogs",
+        "url": "https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-retry-isolate",
+    "num": "30.13",
+    "block": "sd-event-streams",
+    "topic": "Ретраи и DLQ",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Временный сбой одной зависимости оставил тысячи отложенных задач. Она восстановилась с обычной пропускной способностью. Почему опасно разом сделать все задачи доступными?",
+    "options": [
+      "Возвращение задач автоматически увеличивает пропускную способность зависимости",
+      "DLQ и повторы используют ёмкость только брокера, зависимость их не увидит",
+      "Старые задачи займут ёмкость текущих запросов и могут снова перегрузить зависимость",
+      "Нагрузка будет ограничена числом уникальных payload, даже если все повторы выполняются"
+    ],
+    "answer": 2,
+    "explanation": "Ограничь повторную выдачу и оставь запас для живых задач. Возраст сообщений и темп догонки помогают решить, какие результаты ещё нужны.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library · Avoiding insurmountable queue backlogs",
+        "url": "https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/"
+      },
+      {
+        "title": "Amazon SQS · Configuring a DLQ redrive",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-retention-replay",
+    "num": "30.14",
+    "block": "sd-event-streams",
+    "topic": "Replay и восстановление",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Проекция отстала на десять дней, а журнал хранит историю семь дней. Offset следующего события больше недоступен. Как восстановить полный результат?",
+    "core": true,
+    "options": [
+      "Взять согласованный снимок или полный архив и продолжить с связанной позицией сохранившегося журнала",
+      "Сбросить offset на текущий конец и считать пропущенные изменения обработанными",
+      "Прочитать с самой старой доступной позиции и считать, что она включает всё более раннее",
+      "Увеличить retention сегодня, чтобы брокер вернул уже удалённые события"
+    ],
+    "answer": 0,
+    "explanation": "Replay работает в пределах сохранённой истории. Для восстановления нужен полный источник и совместимая граница продолжения. Увеличение срока хранения не возвращает удалённые записи.",
+    "sources": [
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      },
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-replay-side-effects",
+    "num": "30.15",
+    "block": "sd-event-streams",
+    "topic": "Replay и восстановление",
+    "type": "recall",
+    "level": "senior",
+    "question": "Один обработчик строит отчёт из событий покупки и отправляет клиенту письмо. Нужно пересчитать отчёт за месяц. Как провести replay?",
+    "answer_text": "Запустить пересчёт в отдельной группе или режиме, направить производные данные в отдельное представление и отключить или безопасно отделить внешние эффекты. Проверить результат перед переключением.",
+    "explanation": "Новые offsets позволяют снова прочитать старые события, а не создают новые бизнес-намерения. Историческая покупка не должна снова инициировать письмо только ради пересчёта.",
+    "sources": [
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      },
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-replay-live",
+    "num": "30.16",
+    "block": "sd-event-streams",
+    "topic": "Replay и восстановление",
+    "type": "mcq",
+    "level": "senior",
+    "question": "При пересчёте старых событий в новую проекцию продолжают поступать свежие. Хотим переключить чтение без пробела. Как связать две фазы?",
+    "options": [
+      "Переключить читателей сразу после первого дня replay",
+      "Зафиксировать границу обработки по партициям, догнать свежие события и сверить полноту и лаг до переключения",
+      "Прочитать историю до произвольного wall-clock момента и считать, что обработали все события записи этого дня",
+      "Остановить пересчёт, как только новое представление по размеру совпадёт со старым"
+    ],
+    "answer": 1,
+    "explanation": "Границу журнала лучше выражать позициями источника. Метки событий могут идти с задержкой. Для точной сверки учитывай повторные события и удаления.",
+    "sources": [
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      },
+      {
+        "title": "Apache Flink · Fault Tolerance",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/fault_tolerance/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-checkpoint-scope",
+    "num": "30.17",
+    "block": "sd-event-streams",
+    "topic": "Exactly-once",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Состояние потокового приложения и позиции читаемого журнала записаны в согласованный checkpoint. После падения часть событий читается повторно. Может ли итоговое состояние соответствовать exactly-once?",
+    "options": [
+      "Нет, однократная обработка всегда означает ровно один физический вызов обработчика",
+      "Да даже для произвольного внешнего REST-вызова без поддержки восстановления",
+      "Да, если состояние откатывается до той же точки, а результат восстанавливается или записывается согласованно с гарантией",
+      "Да, если хранить только offset, а состояние после сбоя брать из памяти"
+    ],
+    "answer": 2,
+    "explanation": "Exactly-once может означать эквивалентный итог состояния при повторном выполнении. Совместимость позиции и checkpoint предотвращает повторный учёт. Для внешнего результата нужны гарантии приёмника.",
+    "sources": [
+      {
+        "title": "Apache Flink · Fault Tolerance",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/fault_tolerance/"
+      },
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-kafka-transaction-scope",
+    "num": "30.18",
+    "block": "sd-event-streams",
+    "topic": "Exactly-once",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Приложение читает входной Kafka topic, преобразует записи и пишет в другой Kafka topic. Как связать прогресс чтения с выходными записями в рамках Kafka?",
+    "core": true,
+    "options": [
+      "Фиксировать выход и offsets одной Kafka-транзакцией, а потребителей результата настроить читать только зафиксированные записи",
+      "Подтверждать входные offsets перед записью результата и оставить выходного потребителя без ограничений",
+      "Использовать только idempotent producer для выходных данных, фиксируя offsets независимо",
+      "Увеличить число копий входной партиции, тогда два API-вызова станут атомарны"
+    ],
+    "answer": 0,
+    "explanation": "Kafka-транзакция связывает offsets группы и записи результата. Чтение только зафиксированных данных скрывает отменённые попытки. HTTP-вызовы и внешняя БД вне этой транзакции.",
+    "sources": [
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-exactly-once-http",
+    "num": "30.19",
+    "block": "sd-event-streams",
+    "topic": "Exactly-once",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Потоковый движок восстановил checkpoint, но до сбоя обработчик уже отправил HTTP-запрос на отправку письма. Получатель этого вызова не участвует в транзакции движка. Что можно гарантировать?",
+    "core": true,
+    "options": [
+      "Письмо точно отправлено один раз, потому что checkpoint был включён",
+      "Повтор запроса отправки всегда безопасен, если результат вычисления детерминирован",
+      "Достаточно увеличить длительность checkpoint, чтобы связать его с чужим HTTP-вызовом",
+      "Гарантия checkpoint сама по себе не распространяется на отправку письма. Для безопасного повтора нужна поддержка приёмника или отдельный контракт сверки"
+    ],
+    "answer": 3,
+    "explanation": "Возврат позиции источника позволяет повторно выполнить участок работы. Приёмник мог применить внешний эффект, а движок не мог его отменить. Границы exactly-once указывают явно.",
+    "sources": [
+      {
+        "title": "Apache Flink · Fault Tolerance",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/fault_tolerance/"
+      },
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-sink-commit",
+    "num": "30.20",
+    "block": "sd-event-streams",
+    "topic": "Exactly-once",
+    "type": "recall",
+    "level": "senior",
+    "question": "Команда пишет обновления проекции в хранилище, которое поддерживает запросы upsert по PK. Какие дополнительные условия нужны при повторной обработке, чтобы поздняя запись со старой версией не испортила результат?",
+    "answer_text": "Ключ должен стабильно обозначать актуализируемый результат. Приёмник должен атомарно сравнивать версию источника или другой порядок обновлений и отклонять устаревшие записи. Для недетерминированных результатов нужны дополнительные правила.",
+    "explanation": "Upsert предотвращает дубли строк по ключу. Он сам по себе допускает перезапись новым или старым payload в порядке прихода. Выбор актуальной версии входит в контракт приёмника.",
+    "sources": [
+      {
+        "title": "Apache Flink · Fault Tolerance",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/fault_tolerance/"
+      },
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-bounded-buffer",
+    "num": "30.21",
+    "block": "sd-event-streams",
+    "topic": "Backpressure",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Источник способен выдавать 1 000 событий/с. Следующий этап стабильно принимает 400, а очередь в памяти не ограничена. Как сделать перегрузку управляемой?",
+    "core": true,
+    "options": [
+      "Продолжать чтение, увеличивая размер очереди до предела памяти",
+      "Ускорить подтверждения, чтобы удалять сообщения раньше обработки",
+      "Ограничить буфер и объём незавершённой работы, замедлять или приостанавливать получение по сигналу downstream, а переполнение обрабатывать явно",
+      "Считать, что потребитель сам догонит входной поток при стабильных 400 событиях/с"
+    ],
+    "answer": 2,
+    "explanation": "Backpressure связывает скорость получения с доступной ёмкостью. Если источник замедлить нельзя, нужен оговорённый способ буферизации, отказа или сброса нагрузки. Бесконечный буфер только откладывает сбой.",
+    "sources": [
+      {
+        "title": "Reactive Streams · Specification",
+        "url": "https://www.reactive-streams.org/"
+      },
+      {
+        "title": "AWS Builders’ Library · Avoiding insurmountable queue backlogs",
+        "url": "https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-demand",
+    "num": "30.22",
+    "block": "sd-event-streams",
+    "topic": "Backpressure",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Подписчик в модели Reactive Streams запросил 8 событий и получил 5. Нового `request` ещё не было, подписка активна и не завершена. Сколько дополнительных сигналов `onNext` разрешено до нового запроса?",
+    "options": [
+      "Не более трёх",
+      "Не более восьми",
+      "Пять, по числу уже доставленных",
+      "Сколько угодно после освобождения одного буфера"
+    ],
+    "answer": 0,
+    "explanation": "Demand ограничивает накопленное число событий. После пяти доставленных из восьми остаётся три. Это ограничение выдачи, а не гарантия, что источник уже располагает тремя событиями.",
+    "sources": [
+      {
+        "title": "Reactive Streams · Specification",
+        "url": "https://www.reactive-streams.org/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-lag-age",
+    "num": "30.23",
+    "block": "sd-event-streams",
+    "topic": "Backpressure",
+    "type": "mcq",
+    "level": "senior",
+    "question": "В очереди A 100 000 свежих задач, а в очереди B 100 ожидающих задач, самой старой из которых два часа. По продукту задача должна начать обработку не позже десяти минут. Какой сигнал полезнее для этого требования?",
+    "options": [
+      "Само число сообщений без учёта их возраста",
+      "Число исправных CPU на брокере",
+      "Минимальное время обработки одного уже завершённого сообщения",
+      "Возраст старейшей задачи, ещё ожидающей запуска, и распределение времени ожидания до старта"
+    ],
+    "answer": 3,
+    "explanation": "Размер очереди и возраст имеют разный смысл. Старые задачи могут нарушить требование даже в небольшой очереди. Сопоставляй возраст, темпы прихода и обработки.",
+    "sources": [
+      {
+        "title": "AWS Builders’ Library · Avoiding insurmountable queue backlogs",
+        "url": "https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-pause-budget",
+    "num": "30.24",
+    "block": "sd-event-streams",
+    "topic": "Backpressure",
+    "type": "recall",
+    "level": "senior",
+    "question": "Потребитель прочитал пакет, пул работников занят, а новая порция не помещается в ограниченную очередь. Какие величины нужно учитывать при паузе получения?",
+    "answer_text": "Сколько сообщений уже в работе, сколько можно хранить, как сохраняется прогресс и как поддерживается работоспособность подписки во время паузы. Возобновлять получение после освобождения ёмкости.",
+    "explanation": "Слишком большой prefetch скрывает нагрузку в памяти потребителя и удерживает сообщения у него. Работоспособность подписки и подтверждение обработки должны оставаться частью плана.",
+    "sources": [
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      },
+      {
+        "title": "Reactive Streams · Specification",
+        "url": "https://www.reactive-streams.org/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-event-time",
+    "num": "30.25",
+    "block": "sd-event-streams",
+    "topic": "Окна и время",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Платёж совершён в 10:04, брокер получил его в 10:06, обработчик увидел в 10:07. Какому окну принадлежит запись, если метрика считает сделки по event time и окна пятиминутные?",
+    "core": true,
+    "options": [
+      "[10:05, 10:10) по времени получения брокером",
+      "[10:05, 10:10) по времени обработки",
+      "[10:00, 10:05)",
+      "Обеим пятиминуткам, так как между ними есть задержка"
+    ],
+    "answer": 2,
+    "explanation": "Окно выбирается по времени события. Задержка влияет на способ доставки результата окна и обработку опоздания, а не на принадлежность события к исходному интервалу.",
+    "sources": [
+      {
+        "title": "Apache Beam · Programming Guide",
+        "url": "https://beam.apache.org/documentation/programming-guide/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-watermark-meaning",
+    "num": "30.26",
+    "block": "sd-event-streams",
+    "topic": "Окна и время",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Watermark пересёк конец окна. Что из этого следует для приложения с event-time окнами?",
+    "options": [
+      "Оператор может выпустить результат по заданным триггерам. Более ранние по event time события всё ещё могут опоздать",
+      "Источник физически больше не в состоянии послать события из этого окна",
+      "Система обязана сразу удалить всё состояние окна при любом allowed lateness",
+      "Watermark гарантирует, что все выходы этого окна уже устойчиво записаны в БД"
+    ],
+    "answer": 0,
+    "explanation": "Watermark выражает прогресс event time. Сигнал об окончании окна позволяет сформировать результат. Политика опоздания и состояние внешнего приёмника определяются отдельно.",
+    "sources": [
+      {
+        "title": "Apache Beam · Programming Guide",
+        "url": "https://beam.apache.org/documentation/programming-guide/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-watermark-minimum",
+    "num": "30.27",
+    "block": "sd-event-streams",
+    "topic": "Окна и время",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Оператор объединяет два активных входа: watermarks 10:10 и 10:04. Его прогресс вычисляется минимумом входных значений. Когда он сможет продвинуть прогресс до 10:10?",
+    "options": [
+      "Сразу, потому что нужно брать максимум",
+      "После того как первый вход получит хотя бы одно новое событие любого времени",
+      "Сразу, потому что watermark вычисляется по системным часам оператора",
+      "Когда второй вход тоже достигнет 10:10 или будет исключён правилами idleness"
+    ],
+    "answer": 3,
+    "explanation": "Медленный вход ограничивает общий прогресс. В Flink простаивающий вход можно пометить idle согласно настройкам. При возобновлении его голоса события могут оказаться поздними относительно уже выпущенного результата.",
+    "sources": [
+      {
+        "title": "Apache Flink · Generating Watermarks",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/event-time/generating_watermarks/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-allowed-lateness",
+    "num": "30.28",
+    "block": "sd-event-streams",
+    "topic": "Окна и время",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Окно [10:00, 10:05) уже выпустило первичный результат. Состояние хранится до watermark 10:10, поздние корректировки включены. Событие с event time 10:04 пришло при watermark 10:08. Что произойдёт?",
+    "options": [
+      "Оно переносится в окно [10:05, 10:10) по watermark",
+      "Оно относится к тому же окну и может обновить его результат согласно настройкам триггера",
+      "Оно обязано потеряться, поскольку первичный результат уже выпущен",
+      "Оператор должен откатить глобальный watermark до 10:04"
+    ],
+    "answer": 1,
+    "explanation": "Оно позднее относительно первого выпуска, но допуск для этого окна ещё не исчерпан. После очистки состояния нужен другой оговорённый путь, например отдельный поток опоздавших событий.",
+    "sources": [
+      {
+        "title": "Apache Beam · Programming Guide",
+        "url": "https://beam.apache.org/documentation/programming-guide/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-late-aggregate",
+    "num": "30.29",
+    "block": "sd-event-streams",
+    "topic": "Окна и время",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Окно прислало накопительный итог 100, после поздних событий отправило новый накопительный итог 107 для того же ключа. Как обновлять внешнюю проекцию?",
+    "options": [
+      "Прибавить 107 к 100, получив 207",
+      "Сохранить только первый результат, даже если контракт обещает корректировки",
+      "Заменить 100 на 107 для того же ключа и окна с учётом порядка обновлений",
+      "Считать 107 количеством новых событий после первого выпуска"
+    ],
+    "answer": 2,
+    "explanation": "Накопительный выпуск содержит предыдущий вклад. Приёмник должен понимать, получает ли он полный итог или приращение. Для полной суммы применяй замену с защитой от старой версии.",
+    "sources": [
+      {
+        "title": "Apache Beam · Programming Guide",
+        "url": "https://beam.apache.org/documentation/programming-guide/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-late-after-cleanup",
+    "num": "30.31",
+    "block": "sd-event-streams",
+    "topic": "Окна и время",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Состояние окна [10:00, 10:05) удалено после allowed lateness. Затем пришло событие с event time 10:04. Контракт требует не терять такие события. Что должен предусматривать пайплайн?",
+    "core": true,
+    "options": [
+      "Вернуть глобальный watermark назад и автоматически пересчитать все окна",
+      "Отнести событие к следующему окну по времени получения",
+      "Отправить его по отдельному пути для поздних событий или запустить пересчёт по договорённой политике; удалённое состояние само не восстановится",
+      "Сохранить событие в том же окне без состояния и считать результат корректным"
+    ],
+    "answer": 2,
+    "explanation": "После очистки состояния оператору может быть не из чего собрать исправленный итог. Если поздние события нужны бизнесу, сохраняй их отдельно для сверки или пересчёта. Отбрасывание тоже допустимо только как явная политика с метрикой.",
+    "sources": [
+      {
+        "title": "Apache Beam · Programming Guide",
+        "url": "https://beam.apache.org/documentation/programming-guide/"
+      },
+      {
+        "title": "Apache Flink · Generating Watermarks",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/datastream/event-time/generating_watermarks/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-exactly-once-cost",
+    "num": "30.32",
+    "block": "sd-event-streams",
+    "topic": "Гарантии и стоимость",
+    "type": "mcq",
+    "level": "senior",
+    "question": "Kafka-пайплайн обрабатывает каждую запись, пишет результат в Kafka и не имеет внешних эффектов. Команда хочет включить транзакции везде «на всякий случай». Что нужно оценить перед решением?",
+    "core": true,
+    "options": [
+      "Транзакции бесплатны, поэтому их всегда следует включать",
+      "Нужны ли атомарность выходных записей и offsets и оправдывает ли она накладные расходы транзакций и задержку фиксации относительно требований к повтору",
+      "Транзакции гарантируют один внешний HTTP-вызов даже после таймаута",
+      "Транзакции Kafka устраняют необходимость в checkpoint и контроле восстановления в любом потоковом движке"
+    ],
+    "answer": 1,
+    "explanation": "Kafka-транзакции дают атомарность для чтения и записи внутри поддерживаемой границы, но добавляют координацию и могут влиять на latency и пропускную способность. Сравни это с идемпотентным результатом и допустимым окном повтора. Для внешней БД или HTTP-сервиса гарантия сама по себе не распространяется.",
+    "sources": [
+      {
+        "title": "Apache Kafka · Design, Message Delivery Semantics",
+        "url": "https://kafka.apache.org/43/design/design/"
+      },
+      {
+        "title": "Apache Flink · Fault Tolerance",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/fault_tolerance/"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  },
+  {
+    "id": "sd-event-streams-case-order-stream",
+    "num": "30.30",
+    "block": "sd-event-streams",
+    "topic": "Сквозной кейс",
+    "type": "recall",
+    "level": "senior",
+    "question": "Платёжные события идут в доставку и отчётность. Повторы возможны, часть платежей запаздывает, а пересчёт не должен повторно создавать доставку. Какими будут независимые контракты?",
+    "answer_text": "Разделить прогресс доставки и отчётности. Для доставки привязать порядок к ключу заказа, фиксировать эффект перед подтверждением и выдерживать повтор. Для отчёта считать по event time, согласовать watermark и поздние обновления. Replay отчёта выполнять отдельно от внешних эффектов доставки, а постоянные ошибки изолировать в DLQ.",
+    "explanation": "Проверь восстановление после записи до ACK, повтор того же события, пропуск партиции, пересчёт истории и опоздавшие события после первого результата окна. У приёмников разные требования к свежести и корректировкам.",
+    "sources": [
+      {
+        "title": "Apache Kafka · KafkaConsumer, Offsets and Consumer Groups",
+        "url": "https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html"
+      },
+      {
+        "title": "Apache Flink · Fault Tolerance",
+        "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/fault_tolerance/"
+      },
+      {
+        "title": "Apache Beam · Programming Guide",
+        "url": "https://beam.apache.org/documentation/programming-guide/"
+      },
+      {
+        "title": "Amazon SQS · Dead-letter queues",
+        "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html"
+      }
+    ],
+    "verified": {
+      "by": "claude-code-and-codex",
+      "at": "2026-12-06"
+    }
+  }
+]
