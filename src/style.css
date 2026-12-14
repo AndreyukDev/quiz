@@ -70,7 +70,9 @@ pre.code{font-family:var(--mono);font-size:13.5px;line-height:1.45;background:va
 
 .verdict{font-weight:700;margin:4px 0 8px}.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}
 .expl{border-left:3px solid var(--accent);padding:2px 0 2px 12px;margin:12px 0}
-.expl ul{margin:4px 0 8px;padding-left:20px}
+.expl h3{font-size:14px;font-weight:700;margin:14px 0 6px}
+.expl ul{margin:4px 0 8px;padding-left:20px}.expl li{margin:6px 0}
+.expl pre.code{margin:8px 0 10px}
 .answer-text{background:var(--code-bg);border-radius:10px;padding:12px;margin:0 0 12px}
 .answer-text ul{margin:4px 0;padding-left:20px}
 .sources{font-size:13px;color:var(--muted);margin-top:10px}
